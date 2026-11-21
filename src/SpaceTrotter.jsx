@@ -677,7 +677,7 @@ fn photoW(o:vec3f,i:u32)->vec3f{let A=TLB[i*2u];let C=TLB[i*2u+1u];let b=BD[u32(
  let up=normalize(qr(q,v.w-b[0].xyz));let L=normalize(qr(q,g.sun.xyz-b[0].xyz));let gdl=dot(up,L);let E=g.sc.rgb*b[1].z*2.;let day=smoothstep(-.12,.25,gdl);
  let skyC=normalize(b[12].xyz+vec3f(1e-4))*.75+vec3f(.25);// the photo already holds its light and shade: scale it by the sunlight that reaches it
  var col=al*E*(.95*smoothstep(-.04,.22,gdl)*sunT(b,up,L)+.03*day+.002);
- let d=length(v.w);let f=1.-exp(-d/(R*.02));col=mix(col,E*skyC*.05*day,f*.8);return vec4f(col,1.);}
+ let d=length(v.w);let f=1.-exp(-d/(R*.025));let hz=E*skyC*mix(.16,.06,clamp(-gdl*4.,0.,1.))*day*sunT(b,up,L)+E*skyC*.004;col=mix(col,hz,f*.85);return vec4f(col,1.);}// distance haze in the colour of the sky at the horizon
 @vertex fn vsC(@location(0) o:vec3f,@location(1) hr:f32,@location(2) nr:vec4f,@location(3) cl:vec4f,@location(4) bo:vec4f,@builtin(instance_index) i:u32)->CV{
  let A=TLB[i*2u];let C=TLB[i*2u+1u];let sl=u32(C.w);let b=BD[sl].d;let n=normalize(A.xyz+o);
  let wp=cityW(o,hr,bo.xyz,i);let L=normalize(qr(qc(b[2]),g.sun.xyz-b[0].xyz));
@@ -1198,7 +1198,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     const sx = gF[32] - ex, sy = gF[33] - ey, sz = gF[34] - ez; return -(sx * ex + sy * ey + sz * ez) / (dc * Math.hypot(sx, sy, sz)); }; // sine of the Sun's height at the camera
   // photorealistic 3D: on by default (menu switch, remembered)
   const g3d = { id: 'g3d', on: (() => { if (typeof location === 'undefined' || location.protocol === 'file:' || /[?&]nog3d\b/.test(location.search)) return false; if (/[?&]g3d\b/.test(location.search)) return true; try { return localStorage.getItem('spacetrotter.g3d') !== '0'; } catch (e) { return true; } })(), photo: true, mf: 16, root: null, fly: 0, nT: 0, nV: 0, texB: 0, vis: false, use: 0, err: 0, q: '', at: null, key: '', session: '', credit: '',
-    maxD: 60000, sse: 12, vmax: 3e6, active: (la, lo, alt) => alt <= 12000 && sunUp() > -0.03, rootUrl: g3dEndpoint, px: () => canvas.clientHeight || H, // daylight only: at night the OSM city with lit windows looks better
+    maxD: 100000, sse: 12, vmax: 3e6, active: (la, lo, alt) => alt <= 12000 && sunUp() > -0.03, rootUrl: g3dEndpoint, px: () => canvas.clientHeight || H, // daylight only: at night the OSM city with lit windows looks better
     fx: (u) => { const s = /[?&]session=([^&]+)/.exec(u); if (s) g3d.session = s[1]; let r = u; if (!/[?&]key=/.test(r)) r += (r.includes('?') ? '&' : '?') + 'key=' + g3d.key; if (g3d.session && !/[?&]session=/.test(r)) r += '&session=' + g3d.session; return r; } };
   async function g3dEndpoint() { const r = await fetch('https://api.cesium.com/v1/assets/2275207/endpoint?access_token=' + ION_TOKEN); if (!r.ok) throw new Error('ion ' + r.status); const j = await r.json(); const u = j.options && j.options.url; if (!u) throw new Error('no url'); g3d.key = new URL(u).searchParams.get('key') || ''; return u; } // Google Photorealistic 3D Tiles through Cesium ion
   async function ionEndpoint() { const r = await fetch('https://api.cesium.com/v1/assets/96188/endpoint?access_token=' + ION_TOKEN); if (!r.ok) throw new Error('ion ' + r.status); const j = await r.json(); osm.at = j.accessToken; osm.q = j.url.includes('?') ? j.url.slice(j.url.indexOf('?')) : ''; return j.url; }
