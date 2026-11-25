@@ -599,7 +599,7 @@ fn star(b:array<vec4f,16>,ro:vec3f,rd:vec3f,rdw:vec3f,dn:f32,an:f32,pa:f32)->FO{
    if(tx>0.&&hm/(max(te,1e-7)*pa)>.6){var t=te;var hit=true;let fm=max(te*pa,hm*.02);
     OCM=mix(5.,7.,g.fx.z);for(var i=0;i<72;i++){let p=ro+rd*t;let r=length(p);let d=r-1.-terr(b,p/r,fm*4.).h;if(d<t*pa*.35){break;}t+=d*.55;if(t>tx){hit=false;break;}}
     tS=select(-1.,t,hit);if(hit){cov=1.;}OCM=16.;}}}
- var acc=vec4f(0.);var tD=1e30;let ringOn=b[13].y>0.;let fpS=max(tS,1e-7)*pa;
+ var acc=vec4f(0.);var tD=1e30;var fzA=0.;let ringOn=b[13].y>0.;let fpS=max(tS,1e-7)*pa;
  // ---- surface ----
  if(tS>0.){let p=ro+rd*tS;let n=normalize(p);var N=n;var col:vec3f;var spec=0.;var em=vec3f(0.);var rough=.3;
   if(gas){col=gasCol(b,n,fpS);}else{
@@ -630,6 +630,7 @@ fn star(b:array<vec4f,16>,ro:vec3f,rd:vec3f,rdw:vec3f,dn:f32,an:f32,pa:f32)->FO{
   if(spec>0.){let Hh=normalize(L+V);let nh=max(dot(N,Hh),0.);let a2=rough*rough*rough*rough;let dd=nh*nh*(a2-1.)+1.;
    let F=.02+.98*pow(1.-max(dot(V,Hh),0.),5.);c+=E*sT*spec*a2/(PI*dd*dd)*F*.25*max(ndl,0.)/max(dot(N,V),.15);
    let Rr=reflect(rd,N);let el=clamp(dot(Rr,n),0.,1.);let skyR=E*skyC*mix(.15,.05,sqrt(el))*day+E*.0012;let Fw=.02+.98*pow(1.-max(dot(normalize(n+N),V),0.),5.);c=mix(c,skyR,clamp(Fw,0.,1.)*.85)+E*vec3f(.003,.011,.016)*day*sT*(1.-Fw);}// water mirrors the sky, more at grazing angles
+  if(SHB.p.z>.5&&v.id==u32(SHB.p.w)){fzA=smoothstep(2500.,7000.,tS*R);}
   acc=vec4f(c+em,1.)*cov;tD=tS;}
  // ---- clouds ----
  if(b[11].w>0.){let ch=b[15].z;let cc=(an-ch)*(dn+1.+ch);let dd=bb*bb-cc;
@@ -653,8 +654,9 @@ fn star(b:array<vec4f,16>,ro:vec3f,rd:vec3f,rdw:vec3f,dn:f32,an:f32,pa:f32)->FO{
  if(rC.a>0.&&atm&&tR>(t0+t1)*.5){acc=rC+(1.-rC.a)*acc;rC=vec4f(0.);tD=min(tD,tR);}
  if(atm&&t1>t0){let A=atmo(b,ro,rd,t0,t1,L,dt,E);let veil=clamp(dot(A.c,vec3f(.3,.5,.2))*5.,0.,1.);acc=vec4f(A.c+A.t*acc.rgb,1.-(1.-acc.a)*dot(A.t,vec3f(.3333))*(1.-veil));if(t0>1e-6){tD=min(tD,t0);}}// daylit sky drowns out the stars; inside the air the depth stays at the ground, so buildings in front are not hidden
  if(rC.a>0.){acc=rC+(1.-rC.a)*acc;tD=min(tD,tR);}
+ if(fzA>0.&&H>0.){let up=normalize(ro);let rh=normalize(rd-up*dot(rd,up)+up*.002);let th=isph(ro,rh,1.+H);let A2=atmo(b,ro,rh,max(th.x,0.),th.y,L,dt,E);let vl=clamp(dot(A2.c,vec3f(.3,.5,.2))*5.,0.,1.);acc=mix(acc,vec4f(A2.c,1.-dot(A2.t,vec3f(.3333))*(1.-vl)),fzA);}// photorealistic city on: far ground takes the sky's colour right at the horizon, so the city's edge fades into it
  if(acc.a<.002&&max(acc.r,max(acc.g,acc.b))<.0004){discard;}
- let push=select(0.,SHB.p.z,v.id==u32(SHB.p.w)&&tS>0.&&tD>=tS);return FO(acc,select(zdep(max(tD,1e-9)*R,rdw),1e-9,push>.5));}// with the photorealistic city on, our ground is the backdrop: behind everything, seen only where Google has nothing
+ let push=select(0.,SHB.p.z,v.id==u32(SHB.p.w)&&tS>0.&&tD>=tS);return FO(acc,select(zdep(max(tD,1e-9)*R,rdw),1e-9,push>.5));}// far away our ground gives way to the sky: Google's city fades into the horizon haze, the Moon is not cut// with the photorealistic city on, our ground is the backdrop: behind everything, seen only where Google has nothing
 // exact ground height under the ship for collision (same terrain function as the raymarch)
 @compute @workgroup_size(1) fn csProbe(){let b=BD[u32(PRB.i.w)].d;OCM=7.;let r=terr(b,normalize(PRB.i.xyz),select(max(b[4].w,1e-4)*.08,1e-5,b[12].w>.5));PRB.o=vec4f(r.h,r.f,r.m,1.);}
 // ================= 3D CITY (real buildings, rasterised; base sits on the same terrain the ground raymarch draws) =================
@@ -677,7 +679,9 @@ fn photoW(o:vec3f,i:u32)->vec3f{let A=TLB[i*2u];let C=TLB[i*2u+1u];let b=BD[u32(
  let up=normalize(qr(q,v.w-b[0].xyz));let L=normalize(qr(q,g.sun.xyz-b[0].xyz));let gdl=dot(up,L);let E=g.sc.rgb*b[1].z*2.;let day=smoothstep(-.12,.25,gdl);
  let skyC=normalize(b[12].xyz+vec3f(1e-4))*.75+vec3f(.25);// the photo already holds its light and shade: scale it by the sunlight that reaches it
  var col=al*E*(.95*smoothstep(-.04,.22,gdl)*sunT(b,up,L)+.03*day+.002);
- let d=length(v.w);let f=1.-exp(-d/(R*.025));let hz=E*skyC*mix(.16,.06,clamp(-gdl*4.,0.,1.))*day*sunT(b,up,L)+E*skyC*.004;col=mix(col,hz,f*.85);return vec4f(col,1.);}// distance haze in the colour of the sky at the horizon
+ let H=b[11].x;if(H>0.){let rdw=normalize(v.w);let rd=qr(q,rdw);let ro=qr(q,-b[0].xyz/R);let tA=isph(ro,rd,1.+H);let t1=min(tA.y,length(v.w)/R);let t0=max(tA.x,0.);// the same aerial perspective as our own ground and sky
+  let dt=fract(52.98*fract(dot(v.p.xy,vec2f(.0671,.00584))));if(t1>t0){let A=atmo(b,ro,rd,t0,t1,L,dt,E);col=A.c+A.t*col;}
+  let fz=smoothstep(3000.,9000.,length(v.w));if(fz>0.){let u=normalize(ro);let rh=normalize(rd-u*dot(rd,u)+u*.002);let th=isph(ro,rh,1.+H);let A2=atmo(b,ro,rh,max(th.x,0.),th.y,L,dt,E);col=mix(col,A2.c,fz);}}return vec4f(col,1.);}// far off, the city melts into the horizon haze our far ground also shows
 @vertex fn vsC(@location(0) o:vec3f,@location(1) hr:f32,@location(2) nr:vec4f,@location(3) cl:vec4f,@location(4) bo:vec4f,@builtin(instance_index) i:u32)->CV{
  let A=TLB[i*2u];let C=TLB[i*2u+1u];let sl=u32(C.w);let b=BD[sl].d;let n=normalize(A.xyz+o);
  let wp=cityW(o,hr,bo.xyz,i);let L=normalize(qr(qc(b[2]),g.sun.xyz-b[0].xyz));
