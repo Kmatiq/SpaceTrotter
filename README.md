@@ -30,6 +30,7 @@ textures, models or libraries to download apart from React. Everything you see i
 - See photorealistic 3D cities (Google) by day, in more than 2,500 cities.
 - Take guided tours, search for places, and look up constellations from a dark spot on Earth.
 - Collect passport stamps and badges.
+- Stand in Spain for the total solar eclipse of 12 August 2026 (and other eclipses) at the right minute.
 - See tonight's real northern and southern lights (live NOAA forecast).
 - Fly up to the ISS, Tiangong and Hubble where they are right now (live orbits).
 - Warp to other stars and galaxies.

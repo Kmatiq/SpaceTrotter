@@ -218,6 +218,17 @@ const JPL = { mercury: [0.38709927, 3.7e-7, 0.20563593, 1.906e-5, 7.00497902, -0
   halley: [17.834, 0, 0.96714, 0, 162.26, 0, 236.16, 477.97, 169.75, 0, 58.42, 0], // 1P/Halley, perihelion 1986-02-09
   neptune: [30.06992276, 0.00026291, 0.00859048, 5.105e-5, 1.77004347, 0.00035372, -55.12002969, 218.45945325, 44.96476227, -0.32241464, 131.78422574, -0.00508664] };
 /* Guided tours (tourist mode). Each stop is a landmark name from PLACES (p) or a body id (b), with a short story. */
+/* Sky events: name | where & when | what to look at (sun = solar eclipse, moon = lunar eclipse, else a body id) | moment of greatest eclipse (UTC) | site lat, lon, elevation m | totality (s) */
+export const SKY_EVENTS = [
+  ['Total solar eclipse', '12 Aug 2026 - Burgos, Spain, totality at sunset', 'sun', '2026-08-12T18:28:00Z', 42.34, -3.7, 860, 100],
+  ['Total solar eclipse', '12 Aug 2026 - Reykjavik, Iceland', 'sun', '2026-08-12T17:48:00Z', 64.15, -21.94, 30, 60],
+  ['Total solar eclipse', '2 Aug 2027 - Luxor, Egypt, over 6 minutes dark', 'sun', '2027-08-02T10:07:00Z', 25.69, 32.64, 80, 380],
+  ['Total solar eclipse', '8 Apr 2024 - Dallas, USA', 'sun', '2024-04-08T18:42:00Z', 32.78, -96.8, 140, 231],
+  ['Total lunar eclipse', '31 Dec 2028 - Tokyo, a red Moon for New Year', 'moon', '2028-12-31T16:52:00Z', 35.68, 139.69, 40],
+  ['Total lunar eclipse', '3 Mar 2026 - Honolulu', 'moon', '2026-03-03T11:33:00Z', 21.31, -157.86, 10],
+  ['Total lunar eclipse', '7 Sep 2025 - New Delhi', 'moon', '2025-09-07T18:11:00Z', 28.61, 77.21, 216],
+  ['Great conjunction', '21 Dec 2020 - Jupiter and Saturn side by side, London', 'jupiter', '2020-12-21T16:45:00Z', 51.5, -0.13, 20],
+];
 export const TOURS = [
   { name: 'Capitals of Europe', desc: 'Six great cities seen from the air.', stops: [
     { p: 'Stockholm', t: 'Built on 14 islands where Lake Malaren meets the Baltic Sea.' },
@@ -351,7 +362,7 @@ export const LANDMARKS3D = [
 ];
 /* ============================== WGSL (single module, all entry points) ============================== */
 const WGSL = /*wgsl*/`
-struct G{vp:mat4x4f,rt:vec4f,up:vec4f,fw:vec4f,res:vec4f,sun:vec4f,sc:vec4f,mi:vec4f,ss:vec4f,wp:vec4f,fx:vec4f,wv:vec4f,gx:vec4f,hA:vec4f,hE:vec4f,hN:vec4f,hU:vec4f,hT:vec4f};
+struct G{vp:mat4x4f,rt:vec4f,up:vec4f,fw:vec4f,res:vec4f,sun:vec4f,sc:vec4f,mi:vec4f,ss:vec4f,wp:vec4f,fx:vec4f,wv:vec4f,gx:vec4f,hA:vec4f,hE:vec4f,hN:vec4f,hU:vec4f,hT:vec4f,oA:vec4f,oB:vec4f};// oA/oB: eclipse casters (Earth, Moon) cam-rel + radius
 struct Body{d:array<vec4f,16>};
 struct Inst{a:vec4f,q:vec4f,b:vec4f};
 struct Hud{a:vec4f,c:vec4f,b:vec4f};
@@ -399,6 +410,14 @@ ${GX_WGSL}
 fn ray(f:vec2f)->vec3f{let n=vec2f(f.x*g.res.z*2.-1.,1.-f.y*g.res.w*2.);return normalize(g.fw.xyz+n.x*g.rt.w*g.rt.xyz+n.y*g.up.w*g.up.xyz);}
 fn zdep(t:f32,rd:vec3f)->f32{return clamp(g.fw.w/max(t*dot(rd,g.fw.xyz),1e-30),0.,1.);}// reversed-Z, infinite far
 const AUK=.035;
+// eclipses: sunlight left at a world point (cam-rel) after Earth and the Moon block part of the Sun's disc; Earth's umbra is lit red by sunsets all around it
+fn ecl(pw:vec3f)->vec3f{if(g.oA.w<=0.){return vec3f(1.);}
+ let sv=g.sun.xyz-pw;let ds=length(sv);let sd=sv/ds;let an=asin(min(g.sun.w/ds,1.));var f=vec3f(1.);
+ for(var k=0;k<2;k++){let o=select(g.oB,g.oA,k==0);let cv=o.xyz-pw;let dc=length(cv);if(o.w<=0.||dc<o.w*1.06||dot(cv,sd)<=0.||dc>ds){continue;}
+  let ae=asin(min(o.w/dc,1.));let th=acos(clamp(dot(cv,sd)/dc,-1.,1.));
+  var vis:f32;if(ae>=an){vis=smoothstep(ae-an,ae+an,th);}else{vis=mix(1.-ae*ae/(an*an),1.,smoothstep(an-ae,an+ae,th));}
+  if(k==0){f=f*vis+vec3f(.5,.13,.05)*.04*(1.-vis);}else{f*=vis;}}
+ return f;}
 fn isph(o:vec3f,d:vec3f,r:f32)->vec2f{let b=dot(o,d);let c=dot(o,o)-r*r;let h=b*b-c;if(h<0.){return vec2f(1e30,-1e30);}let s=sqrt(h);return vec2f(-b-s,-b+s);}
 fn cube(v:u32)->vec3f{let f=v/6u;let a=f>>1u;let s=select(1.,-1.,(f&1u)==1u);var U=array(vec2f(-1,-1),vec2f(1,-1),vec2f(1,1),vec2f(-1,-1),vec2f(1,1),vec2f(-1,1));let u=U[v%6u];var p=vec3f(0.);p[a]=s;p[(a+1u)%3u]=u.x*s;p[(a+2u)%3u]=u.y;return p;}
 fn vsq(v:u32)->vec4f{let p=vec2f(f32((v<<1u)&2u),f32(v&2u))*2.-1.;return vec4f(p,0.,1.);}
@@ -619,7 +638,7 @@ fn aur(ro:vec3f,rd:vec3f,tmax:f32,L:vec3f,dt:f32)->vec3f{
    if(aa<0.){let f=fbm(n*b[5].w*3.+vec3f(9.),5.,.55).x;col=mix(col,b[7].xyz,smoothstep(.18,.38,f)*min(-aa,1.));em+=vec3f(1.,.32,.05)*smoothstep(.46,.56,f)*3.*-aa;}
    if(b[10].w>0.&&!wat&&mm>.5&&mm<1.5){let nl=nlight(n,fpS);if(nl>=0.){let nt=smoothstep(.08,-.18,dot(n,L));let zd=log2(6.2832/(256.*fpS));let k=smoothstep(7.5,11.,zd);let lu=dot(A.rgb,vec3f(.3,.55,.15));let sat=max(A.r,max(A.g,A.b))-min(A.r,min(A.g,A.b));let urb=smoothstep(.03,.12,lu)*smoothstep(.1,.03,sat);let LS=select(2.4e5,1.2e6,zd>15.);let pc=n*LS;let ci=floor(pc);let fr=pc-ci;let hh=hu(vec3i(ci));let lp=vec3f(f32(hh&255u),f32((hh>>8u)&255u),f32((hh>>16u)&255u))*(1./255.);let px=fpS*LS;let pt=smoothstep(.2+px*.5,0.,length(fr-lp))*step(.5,f32(hh>>24u)*(1./255.));let sp=mix(pt*2.5,.15,smoothstep(.25,.9,px));em+=vec3f(1.,.66,.33)*pow(nl,1.3)*mix(1.,(.05+2.6*urb)*(.06+1.5*sp),k*select(0.,1.,A.w>.5))*b[10].w*.17*mix(2.5,1.,smoothstep(4.,8.,zd))*nt;}}
    if(b[10].w>0.&&!wat&&!(mm>.5&&mm<1.5&&nlight(n,fpS)>=0.)){let ci=fbm(n*70.,6.,.6).x;em+=vec3f(1.,.62,.28)*smoothstep(.3,.6,ci)*smoothstep(-.05,.3,select(m,.3,A.w>.5))*b[10].w*.06*smoothstep(.08,-.18,dot(n,L))*select(smoothstep(.03,.1,T.f-ol),1.,A.w>.5);}}
-  var sT=sunT(b,p,L);if(SHB.p.x>.5&&v.id==u32(SHB.p.w)){sT*=shad(b[0].xyz+qr(b[2],p*R+n*SHB.p.y*1.5));}
+  var sT=sunT(b,p,L)*ecl(b[0].xyz+qr(b[2],p*R));if(SHB.p.x>.5&&v.id==u32(SHB.p.w)){sT*=shad(b[0].xyz+qr(b[2],p*R+n*SHB.p.y*1.5));}
   if(ringOn&&abs(L.y)>1e-4){let tr=-p.y/L.y;if(tr>0.){let rq=p+L*tr;sT*=1.-ringD(b,length(rq.xz),.01)*b[13].z*.9;}}
   if(b[11].w>0.){let ch=b[15].z;sT*=1.-.7*cloud(b,normalize(p+L*(ch/max(dot(n,L),.15))),.01);}
   let ndl=dot(N,L);let gdl=dot(n,L);
@@ -638,7 +657,7 @@ fn aur(ro:vec3f,rd:vec3f,tmax:f32,L:vec3f,dt:f32)->vec3f{
    if(t<1e29&&t>0.&&(tS<0.||t<tS)){let pc=ro+rd*t;let nc=normalize(pc);var a=cloud(b,nc,t*pa)*.9;
     let rel=1.;let thk=select(mix(1.,1.15,a),mix(1.,.5,a*a),an<ch);// thick clouds: bright tops from above, grey bellies from below
     a=1.-pow(1.-a,1./max(abs(dot(nc,rd)),.4));let nl=dot(nc,L);
-    let cc2=vec3f(1.)*E*(max(nl,0.)*.9*rel*thk+.1*smoothstep(-.2,.2,nl))*sunT(b,pc,L)+E*.01;
+    let cc2=vec3f(1.)*E*(max(nl,0.)*.9*rel*thk+.1*smoothstep(-.2,.2,nl))*sunT(b,pc,L)*ecl(b[0].xyz+qr(b[2],pc*R))+E*.01;
     acc=vec4f(cc2*a,a)+(1.-a)*acc;tD=min(tD,t);}}}
  // ---- rings ----
  var rC=vec4f(0.);var tR=-1.;
@@ -651,7 +670,7 @@ fn aur(ro:vec3f,rd:vec3f,tmax:f32,L:vec3f,dt:f32)->vec3f{
  let H=b[11].x;var tA=vec2f(1e30,-1e30);if(H>0.){tA=isph(ro,rd,1.+H);}
  let atm=tA.y>0.&&tA.x<tA.y;let t0=max(tA.x,0.);let t1=select(tA.y,min(tA.y,tS),tS>0.);
  if(rC.a>0.&&atm&&tR>(t0+t1)*.5){acc=rC+(1.-rC.a)*acc;rC=vec4f(0.);tD=min(tD,tR);}
- if(atm&&t1>t0){let A=atmo(b,ro,rd,t0,t1,L,dt,E);let veil=clamp(dot(A.c,vec3f(.3,.5,.2))*5.,0.,1.);acc=vec4f(A.c+A.t*acc.rgb,1.-(1.-acc.a)*dot(A.t,vec3f(.3333))*(1.-veil));if(t0>1e-6){tD=min(tD,t0);}}// daylit sky drowns out the stars; inside the air the depth stays at the ground, so buildings in front are not hidden
+ if(atm&&t1>t0){let A0=atmo(b,ro,rd,t0,t1,L,dt,E);let A=AT(A0.c*ecl(b[0].xyz+qr(b[2],(ro+rd*(t0+t1)*.5)*R)),A0.t);let veil=clamp(dot(A.c,vec3f(.3,.5,.2))*5.,0.,1.);acc=vec4f(A.c+A.t*acc.rgb,1.-(1.-acc.a)*dot(A.t,vec3f(.3333))*(1.-veil));if(t0>1e-6){tD=min(tD,t0);}}// daylit sky drowns out the stars; inside the air the depth stays at the ground, so buildings in front are not hidden
  if(b[10].w>0.){acc=vec4f(acc.rgb+aur(ro,rd,select(1e9,tS,tS>0.),L,dt)*AUK,acc.a);}
  if(rC.a>0.){acc=rC+(1.-rC.a)*acc;tD=min(tD,tR);}
  if(acc.a<.002&&max(acc.r,max(acc.g,acc.b))<.0004){discard;}
@@ -1017,9 +1036,9 @@ async function createEngine(canvas, systemId, opts = {}) {
   const U = GPUBufferUsage, T = GPUTextureUsage, VF = GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT;
 
   // ---- preallocated CPU mirrors + GPU buffers ----
-  const gF = new Float32Array(84), bodyF = new Float32Array(MAXB * BSTR), instF = new Float32Array(MAXI * ISTR), hudF = new Float32Array(MAXH * HSTR);
+  const gF = new Float32Array(92), bodyF = new Float32Array(MAXB * BSTR), instF = new Float32Array(MAXI * ISTR), hudF = new Float32Array(MAXH * HSTR);
   const buf = (size, usage) => device.createBuffer({ size, usage });
-  const gBuf = buf(336, U.UNIFORM | U.COPY_DST), bBuf = buf(bodyF.byteLength, U.STORAGE | U.COPY_DST);
+  const gBuf = buf(368, U.UNIFORM | U.COPY_DST), bBuf = buf(bodyF.byteLength, U.STORAGE | U.COPY_DST);
   const iBuf = buf(instF.byteLength, U.STORAGE | U.COPY_DST), hBuf = buf(hudF.byteLength, U.STORAGE | U.COPY_DST);
 
   // ---- glyph atlas (procedural: system monospace font rasterised once) ----
@@ -1589,7 +1608,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     if (pitch) { qaxis(dq, 0, 1, 0, 0, pitch); qmul(sq, 0, ship.q, 0, dq, 0); ship.q.set(sq); }
   }
   const TSF = 0.25, TSR = 1 / 86400; let TS = TSF, jd0 = Date.now() / 86400000 + 2440587.5; // game seconds -> real days (fast: 6 h per second; real time: 1:1)
-  const el6 = new Float64Array(6), kp = new Float64Array(3); let eSpin0 = 0; const satJ = Date.now() / 86400000 + 2440587.5, wrapA = (x) => x - 6.283185307179586 * Math.round(x / 6.283185307179586); // fast-mode Earth spin offset, set so the game opens on a sunlit Europe
+  const el6 = new Float64Array(6), kp = new Float64Array(3); let evO = null, evJ = 0; const ev3 = new Float64Array(3); let eSpin0 = 0; const satJ = Date.now() / 86400000 + 2440587.5, wrapA = (x) => x - 6.283185307179586 * Math.round(x / 6.283185307179586); // fast-mode Earth spin offset, set so the game opens on a sunlit Europe
   const jdNow = () => jd0 + simT * TS;
   function jplSet(b, T) { const j = b.jpl; for (let k = 0; k < 6; k++) el6[k] = j[k * 2] + j[k * 2 + 1] * T; }
   function jplPos(E, o) { // point on the real orbit at eccentric anomaly E -> game frame, distance compressed with the system's au() law
@@ -1611,6 +1630,7 @@ async function createEngine(canvas, systemId, opts = {}) {
       if (b.id === 'luna') { // real lunar phase/position (low-precision mean elements), compressed distance kept
         const Lm = (218.316 + 13.176396 * dd) * D2R, Mm = (134.963 + 13.064993 * dd) * D2R, Fm = (93.272 + 13.22935 * dd) * D2R, lon = Lm + 6.289 * D2R * Math.sin(Mm), lat = 5.128 * D2R * Math.sin(Fm), p = b.parent * 3;
         pos[o] = pos[p] + b.a * Math.cos(lat) * Math.cos(lon); pos[o + 1] = pos[p + 1] + b.a * Math.sin(lat); pos[o + 2] = pos[p + 2] - b.a * Math.cos(lat) * Math.sin(lon);
+        if (evO && Math.abs(jd - evJ) < 0.17) evMoon(o, b, jd); // during a chosen eclipse: the Moon follows the real eclipse track
         qaxis(tq, 0, 0, 0, 1, b.tilt); qaxis(sq, 0, 0, 1, 0, lon + Math.PI); qmul(bq, i * 4, tq, 0, sq, 0); continue; } // tidally locked: same face to Earth
       if (b.norad) { const se = SATS[b.norad]; if (!se) continue; // real satellite: Earth-fixed position on the scaled Earth; in fast mode, satellite time follows the fast Earth spin so the ground track stays right
         const pe = b.parent, pb = sys.list[pe], js = TS === TSR ? jd : satJ + ((6.283185307179586 * t) / pb.spinP + wrapA(eSpin0 - GMST(satJ))) / (6.283185307179586 * 1.00273790935), ks = pb.R / 6371.0088;
@@ -2330,6 +2350,8 @@ async function createEngine(canvas, systemId, opts = {}) {
     gF[24] = fw[0]; gF[25] = fw[1]; gF[26] = fw[2]; gF[27] = near; gF[28] = W; gF[29] = H; gF[30] = 1 / W; gF[31] = 1 / H;
     const sx = pos[0] - cam[0], sy = pos[1] - cam[1], sz = pos[2] - cam[2], sR = sys.list[0].R, sd = Math.hypot(sx, sy, sz), st = sys.list[0].star;
     gF[32] = sx; gF[33] = sy; gF[34] = sz; gF[35] = sR; gF[36] = st.color[0]; gF[37] = st.color[1]; gF[38] = st.color[2]; gF[39] = st.intensity;
+    { const ea = sys.idx.earth, mo = sys.idx.luna; gF[87] = gF[91] = 0; // eclipse casters
+      if (ea !== undefined && mo !== undefined) { for (let j = 0; j < 3; j++) { gF[84 + j] = pos[ea * 3 + j] - cam[j]; gF[88 + j] = pos[mo * 3 + j] - cam[j]; } gF[87] = sys.list[ea].R; gF[91] = sys.list[mo].R; } }
     gF[40] = simT % 10000; gF[41] = warpVis; gF[42] = exposure; gF[43] = (2 * ty) / H;
     if (project(sx, sy, sz)) { gF[44] = scr[0] / W; gF[45] = scr[1] / H; gF[46] = Math.max(2, (sR / scr[2]) / ty * H * 0.5); gF[47] = 1; gF[50] = (near * sd) / (Math.max(sd - sR, 1) * scr[2]); }
     else gF[47] = 0;
@@ -2507,6 +2529,23 @@ async function createEngine(canvas, systemId, opts = {}) {
     jd0 = b.jd - 3 / 24 - simT * TS; // arrive in the evening; the last hours run fast once there
     const lt = new Date((b.jd - 2440587.5) * 86400000 + skyT.site[2] / 15 * 3600000); skyT.when = lt.toISOString().slice(0, 10) + ' ' + lt.toISOString().slice(11, 16) + ' local';
     skyT.lmk = sys.lm.findIndex((m) => m.name === SKY_LM[b.s]); if (skyT.lmk >= 0) goPlace(skyT.lmk); else { skyT.phase = 'dusk0'; } }
+  function evSite(e) { const eb = sys.idx.earth, o = eb * 3, R = sys.list[eb].R, la = e[4] * D2R, lo = e[5] * D2R; // site position (world) for an event
+    qrot(t3, 0, bq, eb * 4, Math.cos(la) * Math.cos(lo), Math.sin(la), -Math.cos(la) * Math.sin(lo)); return [pos[o] + t3[0] * R, pos[o + 1] + t3[1] * R, pos[o + 2] + t3[2] * R]; }
+  function evMoon(o, b, jd) { // our Sun looks ~7x wider than the real one, so the track is sped up to match: contacts and totality keep their real length
+    const ea = sys.idx.earth, eo = ea * 3, sun = sys.list[0], dtH = (jd - evJ) * 24, wgt = Math.min(1, Math.max(0, (4 - Math.abs(dtH)) / 1.5)); let x, y, z;
+    if (evO[2] === 'sun') { const S = evSite(evO), dS = Math.hypot(S[0], S[1], S[2]), as = Math.asin(sun.R / dS), w = 0.45 * D2R * as / (0.267 * D2R), k = 1 + (evO[7] * 0.45 / 3600 * D2R) / (2 * 0.267 * D2R);
+      qaxis(tq, 0, 0, 1, 0, w * dtH); qrot(ev3, 0, tq, 0, -S[0] / dS, -S[1] / dS, -S[2] / dS); const D = b.R / Math.tan(as * k);
+      x = S[0] + ev3[0] * D; y = S[1] + ev3[1] * D; z = S[2] + ev3[2] * D; }
+    else { const l = Math.hypot(pos[eo], pos[eo + 1], pos[eo + 2]), w = 0.508 * D2R * 3.1; qaxis(tq, 0, 0, 1, 0, w * dtH); qrot(ev3, 0, tq, 0, pos[eo] / l, pos[eo + 1] / l, pos[eo + 2] / l);
+      x = pos[eo] + ev3[0] * b.a; y = pos[eo + 1] + ev3[1] * b.a; z = pos[eo + 2] + ev3[2] * b.a; }
+    pos[o] += (x - pos[o]) * wgt; pos[o + 1] += (y - pos[o + 1]) * wgt; pos[o + 2] += (z - pos[o + 2]) * wgt; }
+  function skyEvent(i) { const e = SKY_EVENTS[i]; if (!e || sys.def.id !== 'sol') return; audioInit(); skyEnd(); tr.k = -1; cruise = false; charge = -1; ap.on = false; ap.pend = false;
+    if (TS !== TSR) { jd0 += simT * (TS - TSR); TS = TSR; }
+    const jdE = Date.parse(e[3]) / 86400000 + 2440587.5, bi = e[2] === 'sun' ? sys.idx.sun : e[2] === 'moon' ? sys.idx.luna : sys.idx[e[2]];
+    evO = e[2] === 'sun' || e[2] === 'moon' ? e : null; evJ = jdE; jd0 = jdE - (e[2] === 'sun' ? (e[7] / 2 + 70) / 86400 : 0) - simT * TS; updateOrbits(simT); // solar: arrive a minute before totality
+    const S = evSite(e), vx = pos[bi * 3] - S[0], vy = pos[bi * 3 + 1] - S[1], vz = pos[bi * 3 + 2] - S[2], vl = Math.hypot(vx, vy, vz), hp = skyHP(vx / vl, vy / vl, vz / vl, e[4] * D2R, e[5] * D2R);
+    placeAt('earth', e[4], e[5], e[6] * 0.4 + 120, Math.max(hp[1], 4), hp[0]); target = bi;
+    banner(e[0].toUpperCase() + ' - ' + e[1].split(' - ')[0].toUpperCase() + ', ' + e[3].slice(11, 16) + ' UTC', false); }
   const skyHP = (dx, dy, dz, la, lo) => { // world direction -> [heading, pitch] (degrees) at lat/lon on Earth
     const q = sys.idx.earth * 4; tq[0] = -bq[q]; tq[1] = -bq[q + 1]; tq[2] = -bq[q + 2]; tq[3] = bq[q + 3]; qrot(t3, 0, tq, 0, dx, dy, dz);
     const de = -t3[0] * Math.sin(lo) - t3[2] * Math.cos(lo), dn = -t3[0] * Math.sin(la) * Math.cos(lo) + t3[1] * Math.cos(la) + t3[2] * Math.sin(la) * Math.sin(lo), du = t3[0] * Math.cos(la) * Math.cos(lo) + t3[1] * Math.sin(la) - t3[2] * Math.cos(la) * Math.sin(lo);
@@ -2608,7 +2647,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     tourStep: (d) => { if (tr.k < 0) return; const n = TOURS[tr.k].stops.length, i = tr.i + d; if (i >= n) { passStamp('tours', TOURS[tr.k].name, 'Tour: ' + TOURS[tr.k].name); tr.k = -1; ap.on = ap.pend = false; chime(true); return; } tr.i = Math.max(0, i); tourGo(); },
     tourStop: () => { tr.k = -1; ap.on = ap.pend = false; },
     places: () => sys.lm.map((m, k) => ({ k, name: m.name, kind: LMK[m.kind], kc: m.kind, body: sys.list[m.bi].name, bid: sys.list[m.bi].id, lat: m.lat, lon: m.lon })), goPlace,
-    constellations: () => CONSTELLATIONS.map((c, i) => ({ i, id: c.id, name: c.name, ra: c.ra, dec: c.dec })), skyTrip: (i) => skyTrip(i), skyEnd: () => skyEnd(),
+    constellations: () => CONSTELLATIONS.map((c, i) => ({ i, id: c.id, name: c.name, ra: c.ra, dec: c.dec })), skyTrip: (i) => skyTrip(i), skyEvent: (i) => skyEvent(i), skyEvents: () => SKY_EVENTS.map((e, i) => ({ i, name: e[0], sub: e[1], when: e[3] })), skyEnd: () => skyEnd(),
     stars: () => STARS.map((st, k) => ({ sk: k, name: st.name, ly: st.ly, planets: !!st.planets, gen: String(st.id).startsWith('gx'), kind: st.gal ? 'Galaxy' : 'Star', body: k === here ? 'you are here' : starDir(k, sd3).toFixed(1) + ' ly', here: k === here })),
     warpTo: (k) => warpTo(k),
     galaxyOpen: () => { if (bench.on || wp.on) return; mp.on = false; gx.on = true; gx.t = 0; gx.focus = 0; gx.dist = 150000; gx.sel = -1; mp.ptrs.clear(); tc.jid = tc.lid = -1; tc.jx = tc.jy = 0; },
@@ -2693,6 +2732,7 @@ function findTree(eng, ui) {
       node('Nearest stars', 'within 20 light-years', S.filter((x) => !x.here && x.kind === 'Star' && !x.gen && x.ly < 20).sort((a, b) => a.ly - b.ly).map(st)),
       node('Stars with planets', null, S.filter((x) => !x.here && x.kind === 'Star' && x.planets).sort((a, b) => a.ly - b.ly).map(st))]),
     node('Galaxies', 'the Milky Way and its neighbours', S.filter((x) => x.kind === 'Galaxy' && !x.here).map(st)),
+    ui.inSol ? node('Sky events', 'eclipses and a conjunction, at the right place and minute', eng.skyEvents().map((e) => ({ name: e.name, sub: e.sub, go: () => eng.skyEvent(e.i) }))) : null,
     ui.inSol ? node('Night sky', 'a constellation, seen from a dark site at night', SKY_SEASONS.map(([l, s, f]) => node(l, s, CS.filter((c) => (l === 'Southern sky' ? south(c) : !south(c) && f(c))).map((c) => ({ name: c.name, sub: 'Constellation · night-sky trip', go: () => eng.skyTrip(c.i) }))))) : null,
   ].filter(Boolean);
 }
