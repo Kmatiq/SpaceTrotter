@@ -26,6 +26,9 @@ registerStarSystem({
       atmosphere: { height: 0.025, rayleigh: [0.058, 0.135, 0.33], mie: 0.025, g: 0.8, clouds: 0.38, cloudHeight: 0.0035, cloudSpeed: 0.02 } },
     { id: 'luna', name: 'Luna', fact: 'Always shows the same face to Earth.', type: 'moon', parent: 'earth', radius: 0.273, orbit: { pr: 14, period: 400, inc: 5, phase: 2 }, spin: { period: 400, tilt: 1.5 },
       surface: { c: [[0.44, 0.43, 0.42], [0.17, 0.17, 0.18], 0, 0, 0], scale: 1.6, height: 0.003, craters: 0.55, craterScale: 8, mix: 1.8, seed: 11, maps: 'moon' } },
+    { id: 'iss', name: 'ISS', fact: 'The International Space Station: 109 m wide, 400 km up, crewed since 2000.', type: 'station', parent: 'earth', size: 55, norad: 25544, model: 0 },
+    { id: 'tiangong', name: 'Tiangong', fact: "China's space station, crewed since 2021.", type: 'station', parent: 'earth', size: 30, norad: 48274, model: 1 },
+    { id: 'hubble', name: 'Hubble', fact: 'Space telescope since 1990. Its mirror is 2.4 m across.', type: 'station', parent: 'earth', size: 8, norad: 20580, model: 2 },
     { id: 'mars', name: 'Mars', fact: 'Home to Olympus Mons, 2.5x taller than Everest.', type: 'planet', radius: 0.532, orbit: { au: 1.52, period: 2100, inc: 1.8, phase: 4.1 }, spin: { period: 620, tilt: 25 },
       surface: { c: [[0.46, 0.18, 0.07], [0.24, 0.11, 0.06], 0, [0.92, 0.9, 0.86], 0], scale: 2, height: 0.007, craters: 0.35, craterScale: 7, mix: 1.1, caps: 0.9, seed: 5, maps: 'mars' },
       atmosphere: { height: 0.018, rayleigh: [0.05, 0.03, 0.018], mie: 0.04, g: 0.65 } },
@@ -707,21 +710,33 @@ fn sb(p:vec3f,b:vec3f)->f32{let q=abs(p)-b;return length(max(q,vec3f(0.)))+min(m
 fn sb2(p:vec2f,b:vec2f)->f32{let q=abs(p)-b;return length(max(q,vec2f(0.)))+min(max(q.x,q.y),0.);}
 fn rock(p:vec3f,sd:f32)->f32{let q=p*vec3f(1.,1.3+.5*fract(sd*7.1),1.1+.35*fract(sd*3.7));
  return (length(q)-.6+fbm(p*1.7+vec3f(sd*13.),LO,.5).x*.28)*.55;}
-fn station(p0:vec3f)->vec2f{
- let p=ry(p0,g.mi.x*.06);let rx=length(p.xz);let q=vec2f(rx-.62,p.y);
- var d=sb2(q,vec2f(.05,.065))-.012;var m=1.;
- let an=atan2(p.z,p.x);let sg=PI/24.;let ra=(fract(an/sg)-.5)*sg*rx;
- d=min(d,max(sb2(q,vec2f(.068,.085))-.004,abs(ra)-.007));
- let s6=PI/3.;let a6=(fract(an/s6+.5)-.5)*s6;let ps=vec3f(rx*cos(a6),p.y,rx*sin(a6));
- d=min(d,length(vec3f(ps.x-clamp(ps.x,.1,.58),ps.y,ps.z))-.016);
- d=min(d,sb(vec3f(rx-.36,p.y,ra*0.+ps.z),vec3f(.012,.05,.012)));
- d=min(d,max(rx-.13,abs(p.y)-.075)-.01);
- d=min(d,max(rx-.032,abs(p.y)-.93));
- d=min(d,length(vec2f(rx-.07,p.y-.86))-.012);
- let pp=vec3f(abs(p.x)-.34,abs(p.y)-.6,p.z);let so=sb(pp,vec3f(.27,.003,.085));
- d=min(d,sb(vec3f(p.x,abs(p.y)-.6,p.z),vec3f(.62,.006,.006)));
+var<private> SA:f32;
+fn rx2(v:vec2f,a:f32)->vec2f{let c=cos(a);let s=sin(a);return vec2f(c*v.x-s*v.y,s*v.x+c*v.y);}
+fn station(p:vec3f,md:f32)->vec2f{var d:f32;var so:f32;var m=1.;
+ if(md<.5){
+  d=sb(p,vec3f(.98,.02,.02));
+  d=min(d,max(length(p.xy-vec2f(0.,-.055))-.038,abs(p.z+.02)-.4));
+  d=min(d,max(length(p.yz-vec2f(-.055,.2))-.034,abs(p.x)-.17));
+  d=min(d,sb(vec3f(abs(p.x)-.36,p.y,p.z+.13),vec3f(.07,.003,.11)));
+  let q0=vec3f(abs(abs(p.x)-.7)-.12,p.y,p.z);let w=rx2(q0.yz,-SA);let q=vec3f(q0.x,w);
+  d=min(d,max(length(q.xy)-.005,abs(q.z)-.38));
+  so=sb(vec3f(q.x,q.y,abs(q.z)-.215),vec3f(.05,.002,.165));
+ }else if(md<1.5){
+  d=max(length(p.xy)-.075,abs(p.z+.02)-.3);
+  d=min(d,length(p-vec3f(0.,0.,.33))-.085);
+  d=min(d,max(length(p.yz-vec2f(0.,.33))-.075,abs(abs(p.x)-.42)-.33));
+  d=min(d,max(length(p.xy)-.05,abs(p.z+.4)-.09));
+  let q0=vec3f(abs(p.x)-.68,p.y,p.z-.33);let w=rx2(q0.yz,-SA);let q=vec3f(q0.x,w);
+  d=min(d,max(length(q.xy)-.006,abs(q.z)-.95));
+  so=min(sb(vec3f(q.x,q.y,abs(q.z)-.5),vec3f(.06,.002,.44)),sb(vec3f(abs(p.x)-.28,p.y,p.z+.22),vec3f(.18,.002,.045)));
+ }else{
+  d=min(max(length(p.xy)-.26,abs(p.z)-.8),max(length(p.xy)-.3,abs(p.z+.55)-.25));
+  d=max(d,-max(length(p.xy)-.22,abs(p.z-.8)-.2));
+  let q0=vec3f(abs(p.x)-.47,p.y,p.z+.1);let w=rx2(q0.yz,-SA);let q=vec3f(q0.x,w);
+  d=min(d,max(length(q.yz)-.012,abs(q.x)-.2));
+  so=sb(q,vec3f(.16,.002,.44));
+ }
  if(so<d){d=so;m=3.;}
- let nl=length(vec3f(p.x,abs(p.y)-.94,p.z))-.012;if(nl<d){d=nl;m=4.;}
  return vec2f(d,m);}
 fn ship(p:vec3f)->vec2f{let px=vec3f(abs(p.x),p.y,p.z);
  var d=length(p/vec3f(.17,.11,.75))*.11-.11;var m=5.;
@@ -731,7 +746,7 @@ fn ship(p:vec3f)->vec2f{let px=vec3f(abs(p.x),p.y,p.z);
  let gl=length((p-vec3f(0.,.07,-.3))/vec3f(.09,.07,.2))*.07-.07;if(gl<d){d=gl;m=7.;}
  let ex=max(length(px.xy-vec2f(.2,0.))-.055,abs(p.z-.83)-.01);if(ex<d){d=ex;m=8.;}
  return vec2f(d,m);}
-fn mp(p:vec3f,t:f32,sd:f32)->vec2f{if(t<.5){return vec2f(rock(p,sd),1.);}if(t<1.5){return station(p);}if(t<2.5){return vec2f(rock(p,sd),6.);}return ship(p);}
+fn mp(p:vec3f,t:f32,sd:f32)->vec2f{if(t<.5){return vec2f(rock(p,sd),1.);}if(t<1.5){return station(p,sd);}if(t<2.5){return vec2f(rock(p,sd),6.);}return ship(p);}
 fn snrm(p:vec3f,t:f32,sd:f32,e:f32)->vec3f{let k=vec2f(1.,-1.);
  return normalize(k.xyy*mp(p+k.xyy*e,t,sd).x+k.yyx*mp(p+k.yyx*e,t,sd).x+k.yxy*mp(p+k.yxy*e,t,sd).x+k.xxx*mp(p+k.xxx*e,t,sd).x);}
 fn slab(ro:vec3f,rd:vec3f)->vec2f{let iv=1./rd;let a=(-1.-ro)*iv;let c=(1.-ro)*iv;let n=min(a,c);let f=max(a,c);return vec2f(max(max(n.x,n.y),n.z),min(min(f.x,f.y),f.z));}
@@ -742,17 +757,15 @@ fn slab(ro:vec3f,rd:vec3f)->vec2f{let iv=1./rd;let a=(-1.-ro)*iv;let c=(1.-ro)*i
   return FO(vec4f(vec3f(.4,.36,.32)*E*max(v.im*v.im,.012)*.6*(1.-px*px)*(.4+.6*max(dot(Lw,-normalize(s.a.xyz)),0.)),1.),zdep(length(s.a.xyz),rdw));}
  let qi=qc(s.q);let sc=s.a.w;let ro=qr(qi,-s.a.xyz)/sc;let rd=qr(qi,rdw);let L=qr(qi,Lw);
  let tb=slab(ro,rd);if(tb.y<max(tb.x,0.)){discard;}
- let pa=g.mi.w;var t=max(tb.x,0.);var hit=false;var m=0.;LO=clamp(log2(.5/(max(t,1e-4)*pa*1.7))+1.,3.,7.);
+ let pa=g.mi.w;var t=max(tb.x,0.);var hit=false;var m=0.;SA=s.b.w;LO=clamp(log2(.5/(max(t,1e-4)*pa*1.7))+1.,3.,7.);
  let sf=select(.9,1.,ty>.5&&ty<1.5);
  for(var k=0;k<128;k++){let r=mp(ro+rd*t,ty,sd);if(r.x<max(t*pa*.4,2e-5)){hit=true;m=r.y;break;}t+=r.x*sf;if(t>tb.y){break;}}
  if(!hit){discard;}
  let p=ro+rd*t;let n=snrm(p,ty,sd,max(t*pa*.5,1e-4));let V=-rd;
  var al=vec3f(.5);var em=vec3f(0.);var sp=.1;
  if(m<1.5){if(ty<.5){al=mix(vec3f(.3,.27,.24),vec3f(.46,.4,.33),fract(sd*5.3))*(.8+.35*vn(p*24.).x);sp=.03;}
-  else{let pr=ry(p,g.mi.x*.06);let pn=step(vec3f(.5),fract(pr*vec3f(41.,37.,43.)));al=vec3f(.68,.7,.73)*(.82+.1*(pn.x+pn.y-pn.z));sp=.35;
-   let rx=length(pr.xz);let wq=vec2f(rx-.62,pr.y);
-   if(abs(wq.x)<.075&&abs(wq.y)<.05){let an=atan2(pr.z,pr.x);let w=step(.45,fract(an*130.))*step(.6,fract(pr.y*45.+.5))*step(.55,hf(vec3i(i32(an*130.),i32(pr.y*45.),3)))*step(.045,abs(wq.x));em=vec3f(1.,.8,.5)*w*1.2;}}}
- else if(m<3.5){al=vec3f(.03,.05,.13);sp=1.;}
+  else{al=select(vec3f(.74,.74,.71),vec3f(.86,.84,.8),sd>1.5)*(.86+.14*vn(p*30.).x);sp=.4;}}
+ else if(m<3.5){al=select(vec3f(.03,.05,.13),vec3f(.2,.12,.05),sd<.5);sp=1.;}
  else if(m<4.5){let bl=step(.8,fract(g.mi.x*.7+sd));em=select(vec3f(.1,2.,.3),vec3f(2.,.15,.1),p.y>0.)*bl*6.;}
  else if(m<5.5){al=vec3f(.55,.56,.6)*(1.-.5*step(abs(p.x),.03)*step(p.y,0.));sp=.4;}
  else if(m<6.5){al=vec3f(.22,.21,.21)*(.8+.4*vn(p*20.).x);sp=.05;}
@@ -894,6 +907,31 @@ const f2h = (x) => { const s = x < 0 ? 0x8000 : 0; x = Math.abs(x); if (!(x >= 6
 
 /* ============================== SYSTEM COMPILATION (runs only on switch) ============================== */
 const MAXB = 64, MAXI = 4096, MAXH = 12000, BSTR = 64, ISTR = 12, HSTR = 12;
+// Real satellites: CelesTrak mean elements (OMM JSON), propagated with Kepler + J2 secular drift (+ drag term) - km-level for a few days.
+const TLEKEY = 'spacetrotter.tle', MU = 398600.4418, RE = 6378.137, J2 = 1.08263e-3;
+function satEl(o) { const n = o.MEAN_MOTION * 2 * Math.PI / 86400, a = Math.cbrt(MU / (n * n)), e = o.ECCENTRICITY, i = o.INCLINATION * Math.PI / 180, p = a * (1 - e * e), k = 1.5 * J2 * (RE / p) ** 2 * n, si = Math.sin(i) ** 2;
+  return { jd: Date.parse(o.EPOCH + (/Z$/.test(o.EPOCH) ? '' : 'Z')) / 86400000 + 2440587.5, n, a, e, i, O: o.RA_OF_ASC_NODE * Math.PI / 180, w: o.ARG_OF_PERICENTER * Math.PI / 180, M: o.MEAN_ANOMALY * Math.PI / 180,
+    dO: -k * Math.cos(i), dw: k * (2 - 2.5 * si), dM: n + k * Math.sqrt(1 - e * e) * (1 - 1.5 * si), dd: (o.MEAN_MOTION_DOT || 0) * 2 * Math.PI }; }
+function satECEF(s, jd, out) { // -> Earth-fixed km (x to 0 deg lon, z north)
+  const dt = (jd - s.jd) * 86400, td = jd - s.jd, M = s.M + s.dM * dt + s.dd * td * td, w = s.w + s.dw * dt, O = s.O + s.dO * dt; let E = M;
+  for (let k = 0; k < 6; k++) E -= (E - s.e * Math.sin(E) - M) / (1 - s.e * Math.cos(E));
+  const xp = s.a * (Math.cos(E) - s.e), yp = s.a * Math.sqrt(1 - s.e * s.e) * Math.sin(E), cw = Math.cos(w), sw = Math.sin(w), cO = Math.cos(O), sO = Math.sin(O), ci = Math.cos(s.i), sI = Math.sin(s.i);
+  const x = (cw * cO - sw * sO * ci) * xp + (-sw * cO - cw * sO * ci) * yp, y = (cw * sO + sw * cO * ci) * xp + (-sw * sO + cw * cO * ci) * yp, z = sw * sI * xp + cw * sI * yp;
+  const th = (280.46061837 + 360.98564736629 * (jd - 2451545)) * Math.PI / 180, c = Math.cos(th), sn = Math.sin(th);
+  out[0] = x * c + y * sn; out[1] = -x * sn + y * c; out[2] = z; }
+const SATS = {}, SATIDS = [25544, 48274, 20580]; // NORAD ids -> parsed elements, shared by every compile of the Solar System
+async function loadSats(done) { // CelesTrak asks clients to cache: refresh at most every 12 h; elements older than 10 days are not used (drag makes them drift)
+  let c = null; try { c = JSON.parse(localStorage.getItem(TLEKEY)); } catch (e) { /* storage unavailable */ }
+  if (!c || !c.d || Date.now() - c.t > 432e5) {
+    const r = await Promise.all(SATIDS.map((id) => fetch('https://celestrak.org/NORAD/elements/gp.php?CATNR=' + id + '&FORMAT=json').then((x) => (x.ok ? x.json() : null)).catch(() => null)));
+    const d = {}; r.forEach((a, k) => { if (Array.isArray(a) && a[0] && a[0].MEAN_MOTION) d[SATIDS[k]] = a[0]; });
+    if (Object.keys(d).length) { c = { t: Date.now(), d: Object.assign({}, c && c.d, d) }; try { localStorage.setItem(TLEKEY, JSON.stringify(c)); } catch (e) { /* storage unavailable */ } }
+  }
+  if (!c || !c.d) return; const now = Date.now() / 86400000 + 2440587.5;
+  for (const id of SATIDS) if (c.d[id]) { const el = satEl(c.d[id]); if (Math.abs(now - el.jd) < 10) SATS[id] = el; }
+  done();
+}
+const GMST = (jd) => (280.46061837 + 360.98564736629 * (jd - 2451545)) * Math.PI / 180;
 function compileSystem(def) {
   const S = def.scale, rad = (re) => S.radius * Math.pow(re, S.radiusExp), au = (a) => S.au * Math.pow(a, S.auExp);
   const st = def.star, list = [{ id: st.id, name: st.name, type: 'star', R: rad(st.radius), parent: -1, star: st, def: { fact: st.fact }, tilt: 0, spinP: 1e9, a: 0, ecc: 0, inc: 0, node: 0 }];
@@ -904,7 +942,7 @@ function compileSystem(def) {
     const R = b.type === 'station' || b.type === 'comet' ? b.size : rad(b.radius);
     list.push({ id: b.id, name: b.name, type: b.type, R, parent: p, def: b,
       a: o.au ? au(o.au) : (o.pr || 0) * list[p].R, period: o.period || 1e9, inc: (o.inc || 0) * D2R, node: (o.node || 0) * D2R, phase: o.phase || 0, ecc: o.ecc || 0,
-      spinP: (b.spin && b.spin.period) || 1e9, tilt: ((b.spin && b.spin.tilt) || 0) * D2R, jpl: def.id === 'sol' ? JPL[b.id] : undefined });
+      spinP: (b.spin && b.spin.period) || 1e9, tilt: ((b.spin && b.spin.tilt) || 0) * D2R, norad: b.norad, off: !!b.norad, jpl: def.id === 'sol' ? JPL[b.id] : undefined });
     const L = list[list.length - 1]; if (L.jpl) { L.a = au(L.jpl[0]); L.ecc = L.jpl[2]; }
   }
   for (const b of list) {
@@ -1520,7 +1558,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     if (pitch) { qaxis(dq, 0, 1, 0, 0, pitch); qmul(sq, 0, ship.q, 0, dq, 0); ship.q.set(sq); }
   }
   const TSF = 0.25, TSR = 1 / 86400; let TS = TSF, jd0 = Date.now() / 86400000 + 2440587.5; // game seconds -> real days (fast: 6 h per second; real time: 1:1)
-  const el6 = new Float64Array(6), kp = new Float64Array(3); let eSpin0 = 0; // fast-mode Earth spin offset, set so the game opens on a sunlit Europe
+  const el6 = new Float64Array(6), kp = new Float64Array(3); let eSpin0 = 0; const satJ = Date.now() / 86400000 + 2440587.5, wrapA = (x) => x - 6.283185307179586 * Math.round(x / 6.283185307179586); // fast-mode Earth spin offset, set so the game opens on a sunlit Europe
   const jdNow = () => jd0 + simT * TS;
   function jplSet(b, T) { const j = b.jpl; for (let k = 0; k < 6; k++) el6[k] = j[k * 2] + j[k * 2 + 1] * T; }
   function jplPos(E, o) { // point on the real orbit at eccentric anomaly E -> game frame, distance compressed with the system's au() law
@@ -1543,6 +1581,12 @@ async function createEngine(canvas, systemId, opts = {}) {
         const Lm = (218.316 + 13.176396 * dd) * D2R, Mm = (134.963 + 13.064993 * dd) * D2R, Fm = (93.272 + 13.22935 * dd) * D2R, lon = Lm + 6.289 * D2R * Math.sin(Mm), lat = 5.128 * D2R * Math.sin(Fm), p = b.parent * 3;
         pos[o] = pos[p] + b.a * Math.cos(lat) * Math.cos(lon); pos[o + 1] = pos[p + 1] + b.a * Math.sin(lat); pos[o + 2] = pos[p + 2] - b.a * Math.cos(lat) * Math.sin(lon);
         qaxis(tq, 0, 0, 0, 1, b.tilt); qaxis(sq, 0, 0, 1, 0, lon + Math.PI); qmul(bq, i * 4, tq, 0, sq, 0); continue; } // tidally locked: same face to Earth
+      if (b.norad) { const se = SATS[b.norad]; if (!se) continue; // real satellite: Earth-fixed position on the scaled Earth; in fast mode, satellite time follows the fast Earth spin so the ground track stays right
+        const pe = b.parent, pb = sys.list[pe], js = TS === TSR ? jd : satJ + ((6.283185307179586 * t) / pb.spinP + wrapA(eSpin0 - GMST(satJ))) / (6.283185307179586 * 1.00273790935), ks = pb.R / 6371.0088;
+        b.off = Math.abs(js - se.jd) > 10; if (b.off) continue; // only near the elements' epoch (it's a real position, not a guess)
+        for (let h = 0; h < 2; h++) { satECEF(se, js + h * 2 / 86400, kp); qrot(h ? t3 : sq, 0, bq, pe * 4, kp[0] * ks, kp[2] * ks, -kp[1] * ks); }
+        pos[o] = pos[pe * 3] + sq[0]; pos[o + 1] = pos[pe * 3 + 1] + sq[1]; pos[o + 2] = pos[pe * 3 + 2] + sq[2];
+        const ul = Math.hypot(sq[0], sq[1], sq[2]); qlook(bq, i * 4, t3[0] - sq[0], t3[1] - sq[1], t3[2] - sq[2], sq[0] / ul, sq[1] / ul, sq[2] / ul); continue; } // flies modules-first, belly to Earth
       let M = b.phase + (6.283185307179586 * t) / b.period, x, z;
       if (b.ecc > 0) { let E = M; for (let k = 0; k < 6; k++) E -= (E - b.ecc * Math.sin(E) - M) / (1 - b.ecc * Math.cos(E)); x = b.a * (Math.cos(E) - b.ecc); z = b.a * Math.sqrt(1 - b.ecc * b.ecc) * Math.sin(E); }
       else { x = b.a * Math.cos(M); z = b.a * Math.sin(M); }
@@ -1702,7 +1746,7 @@ async function createEngine(canvas, systemId, opts = {}) {
   const occluded = (px, py, pz, skip) => { const pl = Math.hypot(px, py, pz); if (pl < 1e-6) return false; const ux = px / pl, uy = py / pl, uz = pz / pl;
     for (let k = 0; k < nocc; k++) { const i = occ[k]; if (i === skip) continue; const o = i * 3, cx = pos[o] - cam[0], cy = pos[o + 1] - cam[1], cz = pos[o + 2] - cam[2], R = sys.list[i].R, tca = cx * ux + cy * uy + cz * uz;
       if (tca < 0) continue; const d2 = cx * cx + cy * cy + cz * cz - tca * tca; if (d2 < R * R && tca - Math.sqrt(R * R - d2) < pl) return true; } return false; };
-  const hidden = (i) => { const o = i * 3; return occluded(pos[o] - cam[0], pos[o + 1] - cam[1], pos[o + 2] - cam[2], i); };
+  const hidden = (i) => { const o = i * 3; return sys.list[i].off || occluded(pos[o] - cam[0], pos[o + 1] - cam[1], pos[o + 2] - cam[2], i); };
   const lab = (t, x, y) => { ts(t); tout(x, y + 3 * hs, 15 * hs, 0.5, 0.72, 0.9, 0.85, 0); }; // dim panel label
   const tanY = () => Math.tan(fov / 2);
   const project = (x, y, z) => { // camera-relative f64 point -> screen px in scr[], returns false if behind
@@ -1727,7 +1771,7 @@ async function createEngine(canvas, systemId, opts = {}) {
   const bodyCol = (i) => { const b = sys.list[i], c = b.type === 'star' ? b.star.color : b.type === 'station' ? null : b.def.surface && b.def.surface.c && b.def.surface.c[0];
     if (!c) { col3[0] = 0.55; col3[1] = 0.8; col3[2] = 1; } else for (let j = 0; j < 3; j++) col3[j] = Math.min(1, Math.pow(c[j], 0.6) * (b.type === 'star' ? 1.3 : 1.15)); return col3; };
   const lx = new Float32Array(MAXB), ly = new Float32Array(MAXB), lv = new Uint8Array(MAXB), lbx = new Float32Array(64 * 3);
-  const inMap = (i) => i === mp.focus || sys.list[i].parent === mp.focus;
+  const inMap = (i) => !sys.list[i].off && (i === mp.focus || sys.list[i].parent === mp.focus);
   const mapR = (i, pr, s) => { const b = sys.list[i]; return Math.max(pr, (i === mp.focus && i ? 10 : b.type === 'star' ? 9 : b.type === 'planet' ? Math.max(3.5, Math.min(9, 3 + Math.log10(b.R / 2e5) * 2.5)) : b.type === 'moon' ? 4 : 3) * s); };
   function mapPick(x, y) { let bi = -1, bd = (40 * hs) ** 2;
     for (let i = 0; i < sys.n; i++) { if (!inMap(i)) continue; const o = i * 3; if (!project(pos[o] - cam[0], pos[o + 1] - cam[1], pos[o + 2] - cam[2])) continue;
@@ -1790,7 +1834,7 @@ async function createEngine(canvas, systemId, opts = {}) {
   }
   function mapHud(s) { // HUD while the camera is out in map view: bright orbits, coloured markers, labels, the ship
     const fa = smooth(0.25, 1, mp.a), f = mp.focus;
-    for (let i = 1; i < sys.n; i++) if (sys.list[i].parent === f) orbitPath(i, i === target ? 0.5 : 0.4, i === target ? 1 : 0.7, i === target ? 0.8 : 1, fa * (i === target ? 0.85 : sys.list[i].type === 'comet' ? 0.3 : 0.45), (i === target ? 2 : 1.3) * s);
+    for (let i = 1; i < sys.n; i++) if (sys.list[i].parent === f && !sys.list[i].norad) orbitPath(i, i === target ? 0.5 : 0.4, i === target ? 1 : 0.7, i === target ? 0.8 : 1, fa * (i === target ? 0.85 : sys.list[i].type === 'comet' ? 0.3 : 0.45), (i === target ? 2 : 1.3) * s);
     for (let i = 0; i < sys.n; i++) {
       if (!inMap(i)) continue; const o = i * 3; if (!project(pos[o] - cam[0], pos[o + 1] - cam[1], pos[o + 2] - cam[2])) continue;
       const b = sys.list[i], x = scr[0], y = scr[1], pr = (b.R / scr[2]) / tanY() * H * 0.5, r = mapR(i, pr, s), c = bodyCol(i);
@@ -2083,7 +2127,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     // reference frame (sphere of influence): deepest body whose SOI contains the ship
     const ro = ship.ref * 3; abs[0] = pos[ro] + ship.off[0]; abs[1] = pos[ro + 1] + ship.off[1]; abs[2] = pos[ro + 2] + ship.off[2];
     let nr = 0, best = Infinity;
-    for (let i = 1; i < sys.n; i++) { const b = sys.list[i]; if (b.soi < best && dist(i) < b.soi) { best = b.soi; nr = i; } }
+    for (let i = 1; i < sys.n; i++) { const b = sys.list[i]; if (!b.off && b.soi < best && dist(i) < b.soi) { best = b.soi; nr = i; } }
     if (nr !== ship.ref) { const o = nr * 3; ship.off[0] = abs[0] - pos[o]; ship.off[1] = abs[1] - pos[o + 1]; ship.off[2] = abs[2] - pos[o + 2]; ship.ref = nr; }
     { // co-rotate with solid bodies so the ground doesn't slide underneath (ship pos, velocity and attitude follow the spin)
       const rb = sys.list[ship.ref], q = ship.ref * 4, solid = rb.sphere && rb.type !== 'star' && !(rb.def.surface && rb.def.surface.gas);
@@ -2184,8 +2228,9 @@ async function createEngine(canvas, systemId, opts = {}) {
     abs[0] = pos[ship.ref * 3] + ship.off[0]; abs[1] = pos[ship.ref * 3 + 1] + ship.off[1]; abs[2] = pos[ship.ref * 3 + 2] + ship.off[2];
     const v0 = Math.hypot(ship.vel[0], ship.vel[1], ship.vel[2]); const cityLow = prValid && prBody === sys.idx.earth && (g3d.vis || osm.vis || city.vis); clr += ((cityLow ? 0.45 : 25) + Math.min(v0, 12000) * 0.04 - clr) * Math.min(1, dt * 3); // more terrain clearance at speed; down to eye height (~2 m real) over a city
     for (let i = 0; i < sys.n; i++) {
+      if (sys.list[i].off) continue;
       const b = sys.list[i], d = dist(i), o = i * 3, gas = b.def && b.def.surface && b.def.surface.gas;
-      const mr = i === prBody && prValid ? b.R * (1 + prH) + clr : b.type === 'station' ? b.R * 1.1 : b.type === 'star' ? b.R * 1.03 : gas ? b.R * 1.004 : b.R + clr;
+      const mr = i === prBody && prValid ? b.R * (1 + prH) + clr : b.type === 'station' ? b.R * 0.5 : b.type === 'star' ? b.R * 1.03 : gas ? b.R * 1.004 : b.R + clr;
       if (bench.on || d > mr * 1.5 + 1e4) continue;
       const nx = (abs[0] - pos[o]) / d, ny = (abs[1] - pos[o + 1]) / d, nz = (abs[2] - pos[o + 2]) / d, vr = ship.vel[0] * nx + ship.vel[1] * ny + ship.vel[2] * nz;
       const vd = 3 + Math.max(d - mr, 0) * 1.2; // max descent rate shrinks smoothly to 3 m/s at the floor → gentle settle instead of a crash
@@ -2232,7 +2277,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     qrot(rt, 0, camQ, 0, 1, 0, 0); qrot(up, 0, camQ, 0, 0, 1, 0); qrot(fw, 0, camQ, 0, 0, 0, -1);
     const spd = bench.on ? Math.hypot(bench.v[0], bench.v[1], bench.v[2]) : cruise ? cruiseV : Math.hypot(ship.vel[0], ship.vel[1], ship.vel[2]);
     if (!bench.on) for (let i = 0; i < sys.n; i++) { // exploration log: get close to discover
-      if (disc[i]) continue; const b = sys.list[i];
+      if (disc[i] || sys.list[i].off) continue; const b = sys.list[i];
       if (dist(i) < (b.sphere ? Math.max(b.arrive * 1.3, 4 * b.R) : 15 * b.R)) {
         disc[i] = 1; nDisc++; toastI = i; toastT = 5; toastAll = nDisc === sys.n; chime(toastAll); saveLog();
       }
@@ -2284,9 +2329,10 @@ async function createEngine(canvas, systemId, opts = {}) {
       return li;
     };
     for (let i = 1; i < sys.n; i++) {
-      const b = sys.list[i], p = i * 3; if (b.sphere) continue;
+      const b = sys.list[i], p = i * 3; if (b.sphere || b.off) continue;
       const x = pos[p] - cam[0], y = pos[p + 1] - cam[1], z = pos[p + 2] - cam[2];
-      if (b.type === 'station') { qaxis(tq, 0, 1, 0, 0, b.inc * 0.5); inst(x, y, z, b.R, tq, 0, 1, i * 0.37, lightAt(pos[p], pos[p + 1], pos[p + 2], b.parent), 0); }
+      if (b.type === 'station') { const q = i * 4; tq[0] = -bq[q]; tq[1] = -bq[q + 1]; tq[2] = -bq[q + 2]; tq[3] = bq[q + 3]; qrot(t3, 0, tq, 0, -pos[p], -pos[p + 1], -pos[p + 2]); // solar wings turn about the truss (local x) to face the Sun
+        inst(x, y, z, b.R, bq, q, 1, b.def.model || 0, lightAt(pos[p], pos[p + 1], pos[p + 2], b.parent), Math.atan2(t3[2], t3[1])); }
       else { qaxis(tq, 0, 0.3, 0.9, 0.3, simT * 0.05); qnorm(tq, 0); inst(x, y, z, b.R, tq, 0, 2, 0.71, lightAt(pos[p], pos[p + 1], pos[p + 2], 0), 0); }
     }
     if (thirdPerson && !bench.on) inst(abs[0] - cam[0], abs[1] - cam[1], abs[2] - cam[2], 22, ship.q, 0, 3, 0.5, lightAt(abs[0], abs[1], abs[2], ship.ref), ship.thrust);
@@ -2384,6 +2430,7 @@ async function createEngine(canvas, systemId, opts = {}) {
   const onReadErr = () => { rdBusy = false; };
 
   switchStarSystem(STAR_SYSTEMS[systemId] ? systemId : 'sol');
+  loadSats(() => updateOrbits(simT));
   resize(); raf = requestAnimationFrame(tick);
 
   function placeAt(id, lat, lon, altM, pitchDeg, headDeg) { // ship above a real location, looking along a compass heading, pitched up/down
@@ -2513,8 +2560,8 @@ async function createEngine(canvas, systemId, opts = {}) {
       date: new Date((jdNow() - 2440587.5) * 86400000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC', realTime: TS === TSR, photo, con: conMode, buildings: city.on, shadows: shadowsOn, photo3d: g3d.on, osm: osm.vis, g3d: g3d.vis ? g3d.credit || 'Google' : '', world3d: osm.on, sky: skyT.saved ? { name: CONSTELLATIONS[skyT.ci].name, site: skyT.site[0], when: skyT.when, phase: skyT.phase } : null, city: city.vis || (gF[67] > 0 && gF[43] > 0 && (dist(sys.idx.earth) - sys.list[sys.idx.earth].R) < sys.list[sys.idx.earth].R * 0.004), galaxy: gx.on ? { focus: gx.focus, sel: gx.sel < 0 ? null : { i: gx.sel, name: GALAXIES[gx.sel].name, fact: GALAXIES[gx.sel].fact, ly: GALAXIES[gx.sel].ly, home: gx.sel === 0 ? !STARS[here].gal : STARS[here].id === GALAXIES[gx.sel].id }, far: gx.dist > 600000 } : null, warp: wp.on, wsel: wsel < 0 ? null : { k: wsel, name: STARS[wsel].name, fact: STARS[wsel].fact, ly: starDir(wsel, sd3), known: !!STARS[wsel].planets }, auto: ap.on || ap.pend ? sys.lm[ap.k].name : null, third: thirdPerson, sound: au.on, touch: tc.on, help: showHelp, stats: showStats, bench: bench.on, system: sys.def.name, landed,
       map: { on: mp.on, a: mp.a, focus: sys.list[mp.focus].id, focusName: sys.list[mp.focus].name, sel: mp.sel < 0 ? null : (() => { const b = sys.list[mp.sel];
         return { id: b.id, name: b.name, type: b.type, dist: dist(mp.sel) - b.R, fact: b.def && b.def.fact, found: !!disc[mp.sel], kids: sys.list.some((x) => x.parent === mp.sel) && mp.sel !== mp.focus }; })() } }; },
-    bodies: () => sys.list.map((b, i) => ({ id: b.id, name: b.name, type: b.type, parent: b.parent >= 0 ? sys.list[b.parent].id : null, dist: dist(i) - b.R, found: !!disc[i],
-      color: b.type === 'star' ? b.star.color : (b.def.surface && b.def.surface.c && b.def.surface.c[0]) || null })),
+    bodies: () => sys.list.map((b, i) => b.off ? null : ({ id: b.id, name: b.name, type: b.type, parent: b.parent >= 0 ? sys.list[b.parent].id : null, dist: dist(i) - b.R, found: !!disc[i],
+      color: b.type === 'star' ? b.star.color : (b.def.surface && b.def.surface.c && b.def.surface.c[0]) || null })).filter(Boolean),
     cruiseTo: (id) => { const i = sys.idx[id]; if (i === undefined || bench.on) return false; audioInit(); setTgt(i); // from the map: lock + charge (or retarget an active cruise)
       if (cruise || charge >= 0) return true; if (dist(i) > sys.list[i].arrive * 1.2) { charge = 1.2; cruiseV = 0; return true; } return false; },
     mapOpen: () => { if (mp.on || bench.on) return; mp.on = true; mp.sel = -1; mp.focus = 0; mp.zoom = 0.6; mp.b = 1; mp.pitch = 1.05; mp.yaw = Math.atan2(-fw0[0], -fw0[2]); mp.ptrs.clear(); tc.jid = tc.lid = -1; tc.jx = tc.jy = 0; },
@@ -2596,11 +2643,11 @@ function findTree(eng, ui) {
   const st = (x) => ({ name: x.name, sub: x.kind + ' · ' + x.body, go: () => eng.warpTo(x.sk) });
   const node = (label, sub, x) => { const k = (x || []).filter(Boolean); if (!k.length) return null; return 'label' in k[0] ? { label, sub, children: k } : { label, sub, items: k }; }; // items have a name, sub-categories a label
   const on = (bid, f) => P.filter((p) => p.bid === bid && f(p)).map(pl);
-  const planets = []; B.filter((b) => b.type === 'planet').forEach((p) => { planets.push(bo(p, 0)); B.filter((m) => m.parent === p.id && m.type === 'moon').forEach((m) => planets.push(bo(m, 1))); });
+  const planets = []; B.filter((b) => b.type === 'planet').forEach((p) => { planets.push(bo(p, 0)); B.filter((m) => m.parent === p.id && (m.type === 'moon' || m.type === 'station')).forEach((m) => planets.push(bo(m, 1))); });
   const hel = P.find((p) => p.name === 'Helsinki' && p.bid === 'earth'), south = (c) => c.dec < -40;
   return [
     node(ui.inSol ? 'Solar System' : ui.system + ' system', 'the star, planets, moons, comets', [
-      node(ui.inSol ? 'The Sun' : 'The star', null, B.filter((b) => b.type === 'star').map((b) => bo(b, 0))), node('Planets & moons', null, planets),
+      node(ui.inSol ? 'The Sun' : 'The star', null, B.filter((b) => b.type === 'star').map((b) => bo(b, 0))), node('Planets, moons & space stations', null, planets),
       node('Comets', null, B.filter((b) => b.type === 'comet').map((b) => bo(b, 0)))]),
     node('Earth', 'cities, wonders, mountains, seas, dark-sky sites', [
       node('Cities', 'by region', REGIONS.map((r) => node(r, null, on('earth', (p) => p.kc === 'c' && region(p) === r)))),
@@ -2697,7 +2744,7 @@ function FindPanel({ eng, ui, q, setQ, onClose, cache }) {
     <div style={{ padding: '8px 14px', fontSize: 11, color: C.dim, borderTop: '1px solid ' + C.line }}>{res ? 'GO flies you there: cruise to the planet, then an automatic descent' : 'Pick a category, or type to search everything'}</div>
   </div>);
 }
-const TYPE_LBL = { star: 'Star', planet: 'Planet', moon: 'Moon', station: 'Station', comet: 'Comet' };
+const TYPE_LBL = { star: 'Star', planet: 'Planet', moon: 'Moon', station: 'Spacecraft', comet: 'Comet' };
 function GalaxyUI({ eng, gv, wsel }) { // DOM chrome for the galaxy view
   const selT = useRef(0), last = useRef(null), key = (gv.sel && gv.sel.name) || (wsel && wsel.name) || null;
   if (key !== last.current) { last.current = key; selT.current = performance.now(); }
