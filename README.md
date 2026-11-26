@@ -1,22 +1,23 @@
 # SpaceTrotter
 
-**The real Solar System in your browser, in under 170 KB.**
+**The real Solar System in your browser, in under 180 KB.**
 
 Fly your own ship from orbit down to street level: real satellite imagery and terrain, real 3D cities, planets
 where they are today, 900 real stars and other galaxies. No install, no account. It runs on phones too.
 
-**▶ Play: https://kmatiq.github.io/SpaceTrotter/** · [Download as one file](https://kmatiq.github.io/SpaceTrotter/spacetrotter.html) (435 KB, double-click to play)
+**▶ Play: https://kmatiq.github.io/SpaceTrotter/** · [Download as one file](https://kmatiq.github.io/SpaceTrotter/spacetrotter.html) (465 KB, double-click to play)
 
 <p align="center">
+  <img src="docs/screenshots/paris_3d.jpg" width="49%" alt="Paris in photorealistic 3D at golden hour">
+  <img src="docs/screenshots/nyc_3d.jpg" width="49%" alt="Manhattan in photorealistic 3D">
   <img src="docs/screenshots/earth_orbit.jpg" width="49%" alt="Earth from orbit">
   <img src="docs/screenshots/eclipse.jpg" width="49%" alt="Total solar eclipse">
-  <img src="docs/screenshots/sunrise.jpg" width="49%" alt="Sunrise over Earth's limb">
   <img src="docs/screenshots/saturn.jpg" width="49%" alt="Saturn and its rings">
 </p>
 
 ## Tiny
 
-The whole game (engine, shaders, UI and data) is **one 447 KB JavaScript file, 167 KB gzipped**. There are no
+The whole game (engine, shaders, UI and data) is **one 471 KB JavaScript file, 178 KB gzipped**. There are no
 textures, models or libraries to download apart from React. Everything you see is either generated on the GPU
 (WebGPU) or streamed as open data while you fly.
 
