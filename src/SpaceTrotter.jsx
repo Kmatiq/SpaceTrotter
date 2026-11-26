@@ -593,7 +593,7 @@ fn star(b:array<vec4f,16>,ro:vec3f,rd:vec3f,rdw:vec3f,dn:f32,an:f32,pa:f32)->FO{
  if(ds>=0.&&bb<0.){tS=c0/(-bb+sqrt(ds));}
  cov=clamp(.5-(bm-1.)/fpc,0.,1.);if(tS<0.&&cov>0.){tS=tc;}
  // terrain heightfield raymarch (real silhouettes close-up)
- let hm=select(max(b[4].w+b[8].x*.3/max(b[8].y,1.),select(0.,select(.013,.017,b[12].w>2.5),b[12].w>1.5)),0.,gas);// map relief bound (Moon / Mars altimetry)
+ let hm=select(max(b[4].w+b[8].x*.3/max(b[8].y,1.),select(0.,select(.013,.017,b[12].w>2.5),b[12].w>1.5)),0.,gas||(SHB.p.z>.5&&v.id==u32(SHB.p.w)));// map relief bound (Moon / Mars altimetry); none while the photorealistic city covers the ground (our terrain is only its backdrop then)
  if(hm>0.){let ct=(an-hm)*(dn+1.+hm);let d2=bb*bb-ct;
   if(d2>0.){let sq=sqrt(d2);let te=select(ct/(-bb+sq),0.,ct<0.);let tx=-bb+sq;
    if(tx>0.&&hm/(max(te,1e-7)*pa)>.6){var t=te;var hit=true;let fm=max(te*pa,hm*.02);
@@ -636,8 +636,7 @@ fn star(b:array<vec4f,16>,ro:vec3f,rd:vec3f,rdw:vec3f,dn:f32,an:f32,pa:f32)->FO{
  if(b[11].w>0.){let ch=b[15].z;let cc=(an-ch)*(dn+1.+ch);let dd=bb*bb-cc;
   if(dd>0.){let sq=sqrt(dd);let t=select(select(cc/(-bb+sq),1e30,bb>0.),-bb+sq,cc<0.);
    if(t<1e29&&t>0.&&(tS<0.||t<tS)){let pc=ro+rd*t;let nc=normalize(pc);var a=cloud(b,nc,t*pa)*.9;
-    let Lt=normalize(L-nc*dot(L,nc)+vec3f(1e-6));let a2=cloud(b,normalize(nc+Lt*ch*1.5),t*pa)*.9;// relief: cover a little towards the Sun shades the far side, lights the rims
-    let rel=clamp(1.-(a2-a)*3.,.5,1.2);let thk=select(mix(1.,1.15,a),mix(1.,.5,a*a),an<ch);// thick clouds: bright tops from above, grey bellies from below
+    let rel=1.;let thk=select(mix(1.,1.15,a),mix(1.,.5,a*a),an<ch);// thick clouds: bright tops from above, grey bellies from below
     a=1.-pow(1.-a,1./max(abs(dot(nc,rd)),.4));let nl=dot(nc,L);
     let cc2=vec3f(1.)*E*(max(nl,0.)*.9*rel*thk+.1*smoothstep(-.2,.2,nl))*sunT(b,pc,L)+E*.01;
     acc=vec4f(cc2*a,a)+(1.-a)*acc;tD=min(tD,t);}}}
@@ -825,7 +824,7 @@ fn slab(ro:vec3f,rd:vec3f)->vec2f{let iv=1./rd;let a=(-1.-ro)*iv;let c=(1.-ro)*i
 fn vpos(p:vec2i)->vec3f{let d=textureLoad(dep,p,0);let r=ray(vec2f(p)+.5);return r*(g.fw.w/max(d,1e-30))/dot(r,g.fw.xyz);}// view-space position (camera at origin) from the reversed-Z depth
 fn ssao(p:vec2i,mx:vec2i)->f32{let d0=textureLoad(dep,p,0);if(d0<=0.){return 1.;}let P=vpos(p);let z=dot(P,g.fw.xyz);if(z>4000.||z<.05){return 1.;}// ambient occlusion: darker corners, alleys and folds (screen space, from depth only)
  let N0=cross(vpos(min(p+vec2i(1,0),mx))-P,vpos(min(p+vec2i(0,1),mx))-P);let nl=length(N0);if(nl<1e-12){return 1.;}let N=N0/nl*select(1.,-1.,dot(N0,P)>0.);
- let rw=clamp(z*.03,.4,6.);let rp=rw*g.res.y*.5/(z*g.up.w);if(rp<1.5){return 1.;}let ns=select(6,12,g.fx.z>.5);let rot=f32((p.x&3)*4+(p.y&3))*.3927;
+ let rw=clamp(z*.03,.4,6.);let rp=rw*g.res.y*.5/(z*g.up.w);if(rp<1.5){return 1.;}let ns=select(5,8,g.fx.z>.5);let rot=f32((p.x&3)*4+(p.y&3))*.3927;
  var occ=0.;for(var i=0;i<ns;i++){let a=rot+f32(i)*2.39996;let s=rp*sqrt((f32(i)+.5)/f32(ns));let q=clamp(p+vec2i(vec2f(cos(a),sin(a))*s),vec2i(0),mx);
   let v=vpos(q)-P;let l=length(v);if(l>1e-6){occ+=max(dot(v,N)/l-.15,0.)*(1.-smoothstep(rw*.6,rw*1.6,l));}}
  return 1.-clamp(occ/f32(ns)*2.6,0.,.75)*(1.-smoothstep(1500.,4000.,z));}
@@ -1047,7 +1046,7 @@ async function createEngine(canvas, systemId, opts = {}) {
   const bgP = device.createBindGroup({ layout: bglP, entries: [{ binding: 0, resource: { buffer: probeBuf } }] });
 
   // ---- render targets (recreated only on resize) ----
-  let W = 0, H = 0, hdrT, depT, bg1, outT = null, dyn = 1, dynT = 0, fAvg = 1 / 60;
+  let W = 0, H = 0, hdrT, depT, bg1, outT = null, dyn = 1, dynT = 0, dynDrop = 99, fAvg = 1 / 60;
   const resize = () => {
     const dpr = opts.renderScale || (tc.on ? 1 : Math.min(window.devicePixelRatio || 1, 2)) * dyn; // phones: 1 canvas px per CSS px; dyn = adaptive resolution
     const w = Math.max(1, Math.round(canvas.clientWidth * dpr)), h = Math.max(1, Math.round(canvas.clientHeight * dpr));
@@ -1219,8 +1218,9 @@ async function createEngine(canvas, systemId, opts = {}) {
     srcFetch(S, url).then((r) => r.json()).then((j) => { const r = cityNode(j.root, url, T, S.fx || ((u) => withQ(u, S.q)), n !== S && n.add); if (n === S) S.root = r; else { n.kids = [r]; n.st = 3; } })
       .catch(() => { S.err++; n.st = 4; n.rt = performance.now() + 30000; }).finally(() => { S.fly--; }); }
   const tileFree = (tl) => { tl.buf.destroy(); if (tl.parts) for (const p of tl.parts) if (p.tex) p.tex.destroy(); };
+  const decQ = []; const decodeSlot = () => new Promise((r) => decQ.push(r)); // tile decodes wait their turn: a few per frame, no hitches when many arrive at once
   function srcTile(S, n) { if (S.fly >= (S.mf || 8)) return; n.st = 1; S.fly++; let net = true;
-    srcFetch(S, n.url).then((r) => r.arrayBuffer()).then((ab) => { net = false; return cityDecode(ab, n, S); })
+    srcFetch(S, n.url).then((r) => r.arrayBuffer()).then((ab) => { net = false; return decodeSlot().then(() => cityDecode(ab, n, S)); })
       .then((tl) => { n.tile = tl; n.st = tl ? 3 : 4; if (tl) { S.nT++; S.nV += tl.n; S.texB = (S.texB || 0) + (tl.bytes || 0); } })
       .catch((e) => { S.err++; n.st = 4; if (net) n.rt = performance.now() + 30000; else if (S.err < 5) console.warn('3D tile skipped:', n.url, e); }) // network trouble: try again in 30 s; a tile we cannot read stays out
       .finally(() => { S.fly--; }); }
@@ -1242,6 +1242,7 @@ async function createEngine(canvas, systemId, opts = {}) {
         w.onerror = () => { for (const j of dracoJobs.values()) j[1](new Error('draco worker failed')); dracoJobs.clear(); }; w.postMessage({ wasm }, [wasm]); return w; }); }
     return dracoW.then((w) => new Promise((res, rej) => { const id = ++dracoSeq; dracoJobs.set(id, [res, rej]); w.postMessage({ id, bytes, attrs }, [bytes.buffer]); }));
   }
+  const radOf = (of, st, n) => { let m = 0; for (let i = 0; i < n; i++) { const o = i * st, r = of[o] * of[o] + of[o + 1] * of[o + 1] + of[o + 2] * of[o + 2]; if (r > m) m = r; } return Math.sqrt(m); }; // reach of a tile from its anchor (game m)
   async function cityDecode(ab, n, S) { // glb or b3dm -> interleaved vertex buffer (anchor-relative sphere position f32x3, height above base f32, normal snorm8x4, colour unorm8x4)
     const dv = new DataView(ab); let g0 = 0, rtc = null, top = null;
     if (dv.getUint32(0, true) === 0x6d643362) { const ftj = dv.getUint32(12, true), ftb = dv.getUint32(16, true), btj = dv.getUint32(20, true), btb = dv.getUint32(24, true); // 'b3dm' (3D Tiles 1.0): feature + batch tables, then the glb
@@ -1302,7 +1303,7 @@ async function createEngine(canvas, systemId, opts = {}) {
       const hs = Math.imul((Math.round(cla[f] * 1e5) * 73856093) ^ (Math.round(clo[f] * 1e5) * 19349663), 2654435761) >>> 0; // stable per building (lowest corner), same in every LOD
       ou[k + 20] = hs & 255; ou[k + 21] = (hs >>> 8) & 255; ou[k + 22] = (hs >>> 16) & 255; ou[k + 23] = 0; w++; }
     const gb = device.createBuffer({ size: out.byteLength, usage: U.VERTEX | U.COPY_DST }); device.queue.writeBuffer(gb, 0, out);
-    return { buf: gb, n: nk, A: [ax, ay, az], use: 0 };
+    return { buf: gb, n: nk, A: [ax, ay, az], use: 0, rad: radOf(of, 8, nk) };
   }
   // EGM96 geoid height (m) on a 4 degree grid (lat -88..88, lon -180..176), from egm96-universal (MIT): Google's heights are above the ellipsoid, ours above sea level
   const GEOID = "rqrqrrqrstuuvwwyz{~~{zyyxxxy{||xttiiijijjjkmnoruvwxx{~ ¢¡ ¢££¤§¦¤¢£¤¢ |xvtqmllkkhikkjbbcca__dhlqtuyzyz~£¤¥¤¤¦¨ª«­­««ª«ª«ª©©¦¤££¢¢~zwupljfdeehdedd`_\\]^_`acfhknqtx}~¡¥¤¦¨«ª®¯­®¯³²´¸¸´¶µ³²²°«­­ª¦¢~{yvskkheeifgdbdacdeffgilnpsvyz} ¥§§§¤¥¥¥¥¤££¤¤¤¦¨©ª¬­­­®¯´¶·¸¼ÃÀ½»·²¯®«¨¨¢{yuupkikiggedklmnopqstuvwy{}¢¨¯³´¯®¯®­­«ª©¨¨¨©«¯°±³²³´µ¸º»»»»»¹¸µ´°¬¨¢ |yvuurttuuronlpqrtvy{}~¥«¯²²³°®´´¶´«³²°®­­®°´¶·¸»»¾ÀÀ¿¿¾¿½½ºº·³©¥ ~}}{wspoyyz|~£¢­¬°¯¯°¯°±³³­³³´¶·¶¶´´¸»½¾ÁÄÇÇÇÅÃÂÁÀ¿½¶±­¨£~}yy¢¥©¨«ª©¥££¤©­­°²µ·¹º¸¸¸¼¿ÂÃÃÄÉÍÍÌÉÈÄÂÁÄÂº´®©£ ¤©°ª©¨¢ ¤©®³·º¹¶µµ¸¸¼¾¿ÁÇÉÊÊËËÉÄÂÆÁ¼·²­¦ ¨§¢¦¨°®©¨¡¨®´¸·¶´³³¶¹»¾¿¿ÁÊÌÊÊÉÅÀ½¼º¶²­§¡ ¨ª³­¦£¡ ¥©³³¬¬¨ ¨®³¶µ´±¯±´¸º»¾ÀÀÀÄÉÈÅ¿»¹·³¯«¥|||~¡£¨°²®µ¶°¬§¢ ¥ª³µ°¯«¢ §¬°²°°°¯±µ·¹½ºº¼¹ºÀÀÀ»¶µ±¬©¤zwuxwz¤®§¬®´¹½ÂÊº¶¯©¤¡¥«­³·¯­¦ ¤¨«®®­°²µ¶¹½ÁÀ½µ¶±¸µ²´±­ª¦¡{vuw¨«¶»¶»½ÃÇÈÎ·¼±ª¤¡£¦¬«Á¶²©¥¢¦ª¬­¯³¶·¹¾¼½¾¶­§¦ª¥¦¥¦¢{xwxw|¦­·¾ÆÂÄÇÌÎÎÐË½²ª¦¡ ¢¦¬¯Æ¹²§¡¦ª«®±¶µ·¿¸´±ª¤ £ }zsrsw~¡¥´½ÁÍÏÌÎÐÕÓÒÐÒ»³«§£ ¦­±É¼²§¤ª«¬®°³·¸´¬¨}vpqnnpy¢©³·ÀÌÒ×ØÕ×ÚÑßÙÒË´²ª§¥£¥«ÈÇ´¯ ¤¨ª«¬¬­µ²¬¥ ~tlhchhmu}¬¹ÁÅÍÒÜÝÝÜÛÙÞÞØÉÀ¹°¬¨¥¡¢¾½»³© ¥¨ª«©©¬¯³¨yund\\ZZ]dr}¤«µÃËÔÚÜâáàááÚÛ×Ï»¶²¯­ª§¦¢ §ª¶²¨¢©­­­«§¦©¨yvzwrg_VLKOXdtª¹¿ÄËÈÑáåééãâÛÖÏÇÂ¶±°¯¯¬¬«¨¤®ª³«¥¬±°°°ª¦¡urrrf[SHA@GUg}©¶ÁÎ×ÖÙÔêëéïèÞÖÎÇÀ»³±­­®®¯¬©¤¡¬°±¥¤¨«°±±°¯¯¬¦ummi_UK?97ATi¨¸ÇÕØÕæçâæåàÙÙÏÈÂ»·¯¯¬¬­¯­ª¥¡¥¬¹¤}¢§ª®°³·³°¯°¬£shg_UG<74?Uk}¡±¿ÒÙâßæãáßÜÓÒÍÄ½·³­ª©ª­¬¨¤ }{{¢©­§ysv¥«±µ¼À¹¸·´°§jjdTF>:>BUdz¦·ÄÔåÛÞÝÝÙÙÒÌÅ½ºµ±©©©ª©¦£{vtv{¥~morx¦­±º¿½º¶²´¯ª£¢|qeXLDDAET`p«½ÏØÕÔÖÓÄÍÇÂ¾¹µ±¬¥¦¦¨¦£¡|vrpszytapt~£­µ·¼ºº»¶³³¯«©©¥¡zj`TNMKKVbo{¢²ÇÇËÌÏÑÔÂÇ½ºµ°«©¢¢¦§§¦°ztpnrxuccoqx«±µ·¿¿¹¹½º·µ´¬«ª§¥ |{sja][Z_`gny§³½ÂÅÊÏÏÂÂº´­©¦¥¢¥¥¢ ytpory|njjlr|£¬±µºÁÄ¿¹»ÀÁº¹´¬«ª§¦ }yopkgddfgmw~ ¯³»ÃÅÌ»Àº²«¥ ~xsqrszqllopw ¨¯µ¸¹½ÊÅÄÂºº»»¼·²­¬°¨~ron_im|y¨µ½¿ÄÉ¼º°©£|wutu}|skovy¦µ¼ÁÄ¿ÄÆÉÏÑÇ¾»¾»»´©¯³­sp{yw|{|£°»¸ÂÈ»´«¦}ywvw|~}vrty¬ºÇÍÏÍÇÍÍËÌÍÊÉÅ½³º®³·´«ª~|wropt|¢®¹¼ÂÄ´±¨¡|zz}}||{{|}¥±¾ÉÕÙ×ÒÏÌÖÒÑÎÌÊËÀÇÅÄ¾»´¡{wvuf^\\^fgoz¡¬¶·½Ä­²ª£zzy|¦°ºÄÎ×ÞÝÚÖÐÑÌÏÑÏÈÊËÆÁ·¯³¥zxrpmj^ddjpy§²¶¹¼½±§¨¡¡¢¢¡~{yx{ «¹ÂÈÑØßÞÜØÔÓÑÍÌÏËÌÉÄ¿·²ª}{usqkpnors|¥®±µ¶´²³ §¡¢¥¤¦©¨¥¢}ztsrw¢¯¸ÂÍÔÙÜÜÛØÚÖÔÌÊÊÉÅ¿º¶³¬¨¤yuruuvyw|¢§®°²°°²¶ ¦¤¤ ¡£«­¯ª¥§¤ |vroorw¦²½ÇÏØÛÛÜÛÜÕØÔÍÉÇÃ¾·µ²¯­ª¦£~{zyxvvz~¤ª­¬®°°³³¥¦ £¦¨ª­­§«©¨¦¡}ytomort~£¬¶¿ÊÏÔÛÞÝÛÚØÖÔÎËËÂ¹±±­®¬©©¥¢~}~{|~¢¤ª¬¬¯­¬«§¢£££¥¨¨ª­«©¦£~yssvwy|¬³ºÆÐÍÔÖÜßáßÜ×ÒÐÉÈÂ¼¶¯°®­«¨¦¢¡¤§©¨©ª©¨¦££  ¢¤¥§¦£}{|§±·¹ÂÉÎÖ×ÙÙÜÛÙÕÑÏÍÇÇ¼½·³°¯«¨¦¡¢££¤¥¦¤¤ ¥ª¯·¸¾ÃÅÉÎÐÑÓÕÔÓÓÒÑÎÊÇÄ½¶²¯¬¨¥£  ¡    £©¬®°³·¼¾ÀÄÇÊÍÆÄÅÉÊÉÉÉÈÅÃ¼¹µ±®ª¨¥£¡    ¡¡¡¡ ¢¢¡¡ £¡ ¡¤©§§­¬§¦«°µ¹»¾ÀÂÃÁ¾¾½¾ÀÀÀÁÁÁ¿¼º·µ³°®¬ª©§¥£¢¢      ¡¡ ¡¤¥¥¥¦¦¦¦¦§§¦¦§§¨¨©ª««¬­­®¯±²²³´µ¶···¸¹¹¹¸¸¹¹¹¹¹¸¸··¶µ´³²±°¯®­¬«ª©©¨¨¨¨§¨§§¨§¥¥¤¤¥§¦¥¤££££¤©©©©©©ªªªªª««««¬¬¬¬¬­­®®¯¯¯°°±±±°°°¯¯°°°°°°°°°°°¯¯¯¯¯¯¯¯®®®®­­­­¬¬¬¬««««ªª©©©ª«¬­­¬«©©©©©©";
@@ -1333,7 +1334,7 @@ async function createEngine(canvas, systemId, opts = {}) {
       else parts.push({ first, count: p.cnt, tex: null, bg: parts.find((q) => q.tex === tex).bg }); });
     for (const b of bmp.values()) if (b.width) b.close();
     const gb = device.createBuffer({ size: out.byteLength, usage: U.VERTEX | U.COPY_DST }); device.queue.writeBuffer(gb, 0, out);
-    return { buf: gb, n: nv, A: [ax, ay, az], use: 0, ph: true, parts: parts.filter((q) => q.count), bytes, cr: (J.asset && J.asset.copyright) || 'Google' };
+    return { buf: gb, n: nv, A: [ax, ay, az], use: 0, rad: radOf(of, 5, nv), ph: true, parts: parts.filter((q) => q.count), bytes, cr: (J.asset && J.asset.copyright) || 'Google' };
   }
   function cityRegionDist(bv, la, lo, alt) { const cla = Math.min(bv[3], Math.max(bv[1], la)), clo = Math.min(bv[2], Math.max(bv[0], lo)), R = 6371008.8;
     const dz = alt > bv[5] ? alt - bv[5] : alt < bv[4] ? bv[4] - alt : 0; return Math.max(1, Math.hypot((la - cla) * R, (lo - clo) * R * Math.cos(la), dz)); }
@@ -1347,6 +1348,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     const sla = Math.sin(la), NN = 6378137 / Math.sqrt(1 - 6.69437999014e-3 * sla * sla), cE = [(NN + alt) * Math.cos(la) * Math.cos(lo), (NN + alt) * Math.cos(la) * Math.sin(lo), (NN * (1 - 6.69437999014e-3) + alt) * sla]; // camera in ECEF (real metres)
     const ndist = (n) => { if (n.bv) return cityRegionDist(n.bv, la, lo, alt); const b = n.box, dx = cE[0] - b[0], dy = cE[1] - b[1], dz = cE[2] - b[2]; let s = 0;
       for (let k = 3; k < 12; k += 3) { const L = Math.hypot(b[k], b[k + 1], b[k + 2]) || 1, pr = Math.abs((dx * b[k] + dy * b[k + 1] + dz * b[k + 2]) / L) - L; if (pr > 0) s += pr * pr; } return Math.max(1, Math.sqrt(s)); };
+    const mD = S === city ? S.maxD : Math.min(S.maxD, Math.max(6000, 1.15 * Math.sqrt(2 * Math.max(alt, 1) * 6371008.8) + 2000)); // no further than just past the horizon (low down that is only a few km)
     S.use++; const n0 = city.n, sseK = S.px() / (2 * Math.tan(fov / 2)), hd = Math.atan(Math.hypot(Math.tan(fov / 2) * W / H, Math.tan(fov / 2))), thr = S.sse * (S.k || 1) * (tc.on ? 1.6 : 1);
     const visible = (n) => { if (!n.ctr) { if (n.box) { const b = n.box, gq = geoOf(b[0], b[1], b[2]), rr = R0 + gq[2] * KS, cg = Math.cos(gq[0]); n.ctr = [cg * Math.cos(gq[1]) * rr, Math.sin(gq[0]) * rr, -cg * Math.sin(gq[1]) * rr, Math.hypot(Math.hypot(b[3], b[4], b[5]), Math.hypot(b[6], b[7], b[8]), Math.hypot(b[9], b[10], b[11])) * KS + 50]; }
         else { const bv = n.bv, a = (bv[1] + bv[3]) / 2, b = (bv[0] + bv[2]) / 2, ca = Math.cos(a); n.ctr = [ca * Math.cos(b) * R0, Math.sin(a) * R0, -ca * Math.sin(b) * R0, 0.5 * Math.hypot((bv[3] - bv[1]) * R0, (bv[2] - bv[0]) * R0 * ca, (bv[5] - bv[4]) * KS) + 50]; } }
@@ -1356,10 +1358,10 @@ async function createEngine(canvas, systemId, opts = {}) {
     const want = (n, pri) => { if (n.rt && n.st === 4 && performance.now() > n.rt) { n.st = 0; n.rt = 0; } if (!n.st) { if (S.skip && n.kind && S.skip(n)) n.st = 4; else rq.push([pri, n]); } };
     const all = (ks) => { let ok = true; for (const k of ks) if (!ready(k)) ok = false; return ok; }; // every child asked for at once (no short-circuit), so they load in parallel
     const ready = (n) => { if (n.tile) n.tile.use = S.use; if (n.kind === 2) { want(n, (S.photo ? 0 : 1e7) + dNow); return n.st >= 3; } if (n.kind === 1) { want(n, (S.photo ? 0 : 5e6) + dNow); return n.st === 4 || (n.st === 3 && all(n.kids)); } return all(n.kids); };
-    const pre = (n, depth, lv) => { if (lv < 0 || depth > 40) return; const d = ndist(n); if (d > S.maxD || !visible(n)) return; dNow = d; // look ahead below a tile still waiting for its children: deep tiles near the camera load in parallel, not level by level
+    const pre = (n, depth, lv) => { if (lv < 0 || depth > 40) return; const d = ndist(n); if (d > mD || !visible(n)) return; dNow = d; // look ahead below a tile still waiting for its children: deep tiles near the camera load in parallel, not level by level
       if (n.kind === 1) { if (n.st === 3) n.kids.forEach((k) => pre(k, depth + 1, lv)); else want(n, 2e6 + d); return; } if (n.kind === 2 && !n.st) want(n, 3e6 + d); if (n.kind !== 2 || n.st === 3) { if (n.kids.length && (n.kind !== 2 || (n.ge * sseK) / d > thr)) n.kids.forEach((k) => pre(k, depth + 1, lv - 1)); } };
     const draw = (n) => { if (n.st === 3 && n.tile && city.n < MAXDR) { n.tile.use = S.use; city.draws[city.n++] = n.tile; } else want(n, dNow); };
-    const visit = (n, depth) => { if (depth > 40) return; const d = ndist(n); if (d > S.maxD || !visible(n)) return; if (n.tile) n.tile.use = S.use;
+    const visit = (n, depth) => { if (depth > 40) return; const d = ndist(n); if (d > mD || !visible(n)) return; if (n.tile) n.tile.use = S.use;
       dNow = d; if (n.kind === 1) { if (n.st === 3) n.kids.forEach((k) => visit(k, depth + 1)); else want(n, d); return; }
       const refine = n.kids.length > 0 && (n.kind !== 2 || (n.ge * sseK) / d > thr);
       if (!refine) { if (n.kind === 2) draw(n); return; }
@@ -1367,9 +1369,9 @@ async function createEngine(canvas, systemId, opts = {}) {
       if (rk) n.kids.forEach((k) => visit(k, depth + 1)); else if (S.photo) n.kids.forEach((k) => pre(k, depth + 1, 6)); };
     visit(S.root, 0); S.vis = city.n > n0;
     if (S.photo && S.vis) { const cc = {}; for (let i = n0; i < city.n; i++) for (const s of (city.draws[i].cr || '').split(';')) { const k = s.trim(); if (k) cc[k] = (cc[k] || 0) + 1; } S.credit = Object.keys(cc).sort((a, b) => cc[b] - cc[a]).join('; '); } // the data credits of what is on screen
-    { let dv = 0, db = 0; for (let i = n0; i < city.n; i++) { dv += city.draws[i].n; db += city.draws[i].bytes || 0; } const f = Math.max(dv / S.vmax, db / (tc.on ? 1.6e8 : 4e8)); S.k = f > 0.7 ? Math.min(6, (S.k || 1) * 1.04) : f < 0.45 ? Math.max(1, (S.k || 1) / 1.01) : S.k || 1; } // detail follows the vertex budget
+    { let dv = 0, db = 0; for (let i = n0; i < city.n; i++) { dv += city.draws[i].n; db += city.draws[i].bytes || 0; } const f = Math.max(dv / S.vmax, db / (tc.on ? 1e8 : 4e8)); S.k = f > 0.7 ? Math.min(6, (S.k || 1) * 1.04) : f < 0.45 ? Math.max(1, (S.k || 1) / 1.01) : S.k || 1; } // detail follows the vertex budget
     rq.sort((a, b) => a[0] - b[0]); for (let i = 0; i < rq.length && S.fly < (S.mf || 8); i++) { const n = rq[i][1]; if (n.st) continue; if (n.kind === 1) srcJson(S, n, n.url, n.T); else srcTile(S, n); }
-    const tmax = tc.on ? 1.6e8 : 4e8; // texture bytes (photorealistic tiles)
+    const tmax = tc.on ? 1e8 : 4e8; // texture bytes (photorealistic tiles)
     if (S.nV > S.vmax || (S.texB || 0) > tmax) { const all = []; const walk = (n) => { if (n.tile) all.push(n); if (n.kind !== 1 || n.st === 3) n.kids.forEach(walk); }; walk(S.root); all.sort((a, b) => a.tile.use - b.tile.use); // evict least recently drawn
       for (const n of all) { if ((S.nV <= S.vmax * 0.75 && (S.texB || 0) <= tmax * 0.75) || n.tile.use === S.use) break; tileFree(n.tile); S.nV -= n.tile.n; S.texB = (S.texB || 0) - (n.tile.bytes || 0); S.nT--; n.tile = null; n.st = 0; } }
   }
@@ -1403,66 +1405,6 @@ async function createEngine(canvas, systemId, opts = {}) {
     m[2] = -sx * k4; m[6] = -sy * k4; m[10] = -sz * k4; m[14] = 0.5 + cS * k4; m[3] = 0; m[7] = 0; m[11] = 0; m[15] = 1;
     m[16] = 1; m[17] = tx; device.queue.writeBuffer(shBuf, 0, shF);
   }
-  // ---- live Helsinki transit: HSL high-frequency positioning (MQTT over WebSocket, CC BY 4.0), only the cells around the camera ----
-  const hsl = { on: (() => { if (typeof location !== 'undefined' && /[?&]notransit\b/.test(location.search)) return false; try { return localStorage.getItem('spacetrotter.transit') !== '0'; } catch (e) { return true; } })(),
-    ws: null, open: false, subs: new Set(), veh: new Map(), buf: null, cap: 0, tile: null, vis: false, last: 0, away: 0, tSub: 0, fails: 0, retry: 0, n: 0 };
-  const HSLC = { bus: [0, 0.48, 0.79, 12, 2.55, 3.1], tram: [0, 0.6, 0.37, 30, 2.4, 3.6], train: [0.55, 0.28, 0.6, 75, 3.2, 4.4], metro: [1, 0.39, 0.1, 88, 3.2, 3.7], ferry: [0, 0.73, 0.89, 26, 8, 5], ubus: [0, 0.48, 0.79, 12, 2.55, 3.1] }; // HSL colours; length, width, height (m)
-  const mqStr = (s) => { const b = new TextEncoder().encode(s); return [b.length >> 8, b.length & 255, ...b]; };
-  const mqPkt = (h, body) => { const len = []; let n = body.length; do { let d = n % 128; n = Math.floor(n / 128); if (n) d |= 128; len.push(d); } while (n); return new Uint8Array([h, ...len, ...body]); };
-  let mqId = 1;
-  function hslConnect() { const ws = new WebSocket('wss://mqtt.hsl.fi:443/', ['mqtt']); ws.binaryType = 'arraybuffer'; hsl.ws = ws; hsl.open = false; hsl.subs.clear();
-    ws.onopen = () => { ws.send(mqPkt(0x10, [...mqStr('MQTT'), 4, 2, 0, 60, ...mqStr('spacetrotter-' + Math.random().toString(36).slice(2, 10))])); hsl.open = true; hsl.fails = 0; };
-    ws.onmessage = (e) => { const d = new Uint8Array(e.data), td = new TextDecoder(); let i = 0; while (i < d.length) { const h = d[i++]; let m = 1, len = 0, b; do { b = d[i++]; len += (b & 127) * m; m *= 128; } while (b & 128 && i < d.length); const end = i + len;
-      if (h >> 4 === 3) { const tl = (d[i] << 8) | d[i + 1], topic = td.decode(d.subarray(i + 2, i + 2 + tl)), mode = topic.split('/')[6]; if (HSLC[mode]) try { const v = JSON.parse(td.decode(d.subarray(i + 2 + tl, end))).VP; if (v && v.lat && v.long) hslPos(mode, v); } catch (er) { /* skip */ } } i = end; } };
-    ws.onclose = ws.onerror = () => { if (hsl.ws === ws) { hsl.ws = null; hsl.open = false; hsl.retry = performance.now() + 5000 * Math.min(12, 2 ** hsl.fails++); } }; }
-  function hslPos(mode, v) { const k = v.oper + '/' + v.veh, now = performance.now(); let o = hsl.veh.get(k);
-    if (!o) { o = { mode, lat: v.lat, lon: v.long, hdg: v.hdg || 0, dl: v.lat, dn: v.long, dh: v.hdg || 0 }; hsl.veh.set(k, o); }
-    o.mode = mode; o.lat = v.lat; o.lon = v.long; o.hdg = v.hdg ?? o.hdg; o.spd = v.spd || 0; o.t = now; o.desi = v.desi; }
-  const hslCells = (la, lo, alt) => { // geohash cells of the HSL topic around the camera: 0.01 degree close up, 0.1 degree higher
-    const fine = alt < 2500, st = fine ? 0.01 : 0.1, rl = fine ? 3 : 1, rn = fine ? 5 : 1, out = [], dla = la / D2R, dlo = lo / D2R;
-    for (let a = -rl; a <= rl; a++) for (let b = -rn; b <= rn; b++) { const y = dla + a * st, x = dlo + b * st; if (y < 59.9 || y > 60.6 || x < 24.2 || x > 25.6) continue;
-      const yi = Math.floor(y), xi = Math.floor(x), fy = String(Math.floor((y - yi) * 100 + 1e-6)).padStart(2, '0'), fx = String(Math.floor((x - xi) * 100 + 1e-6)).padStart(2, '0');
-      out.push('/hfp/v2/journey/ongoing/vp/+/+/+/+/+/+/+/+/+/' + yi + ';' + xi + '/' + fy[0] + fx[0] + (fine ? '/' + fy[1] + fx[1] : '') + '/#'); }
-    return [...new Set(out)]; };
-  function hslFrame(eb, dc) {
-    hsl.vis = false; if (eb === undefined || !hsl.on || gx.a > 0.5 || mp.a > 0.5 || bench.on) { hslIdle(); return; }
-    const o = eb * 3, q = eb * 4, R0 = sys.list[eb].R, KS = R0 / 6371008.8; tq[0] = -bq[q]; tq[1] = -bq[q + 1]; tq[2] = -bq[q + 2]; tq[3] = bq[q + 3];
-    qrot(t3, 0, tq, 0, (cam[0] - pos[o]) / dc, (cam[1] - pos[o + 1]) / dc, (cam[2] - pos[o + 2]) / dc);
-    const la = Math.asin(Math.max(-1, Math.min(1, t3[1]))), lo = Math.atan2(-t3[2], t3[0]), alt = (dc - R0) / KS, now = performance.now();
-    if (alt > 8000 || Math.abs(la / D2R - 60.2) > 0.4 || Math.abs(lo / D2R - 24.9) > 0.75) { hslIdle(); return; } hsl.away = 0;
-    if (!hsl.ws && now > hsl.retry) hslConnect();
-    if (hsl.open && now > hsl.tSub) { hsl.tSub = now + 1500; const want = hslCells(la, lo, alt), add = want.filter((s) => !hsl.subs.has(s)), del = [...hsl.subs].filter((s) => !want.includes(s));
-      if (add.length) { hsl.ws.send(mqPkt(0x82, [mqId >> 8, mqId & 255, ...add.flatMap((s) => [...mqStr(s), 0])])); mqId = (mqId % 65000) + 1; add.forEach((s) => hsl.subs.add(s)); }
-      if (del.length) { hsl.ws.send(mqPkt(0xa2, [mqId >> 8, mqId & 255, ...del.flatMap((s) => mqStr(s))])); mqId = (mqId % 65000) + 1; del.forEach((s) => hsl.subs.delete(s)); } }
-    if (hsl.open && now - hsl.last > 30000) { hsl.last = now; try { hsl.ws.send(new Uint8Array([0xc0, 0])); } catch (e) { /* closed */ } } // keep-alive
-    // vehicles: dead reckoning between the 1 Hz updates, eased towards each new fix
-    const dtf = Math.min(0.1, (now - (hsl.tf || now)) / 1000); hsl.tf = now; const list = [];
-    for (const [k, v] of hsl.veh) { if (now - v.t > 25000) { hsl.veh.delete(k); continue; } const age = Math.min(4, (now - v.t) / 1000), dd = v.spd * age, ch = Math.cos(v.hdg * D2R), sh = Math.sin(v.hdg * D2R);
-      const pl = v.lat + (dd * ch) / 111320, pn = v.lon + (dd * sh) / (111320 * Math.cos(v.lat * D2R)), e = Math.min(1, dtf * 4); v.dl += (pl - v.dl) * e; v.dn += (pn - v.dn) * e; let dh = ((v.hdg - v.dh + 540) % 360) - 180; v.dh = (v.dh + dh * Math.min(1, dtf * 3) + 360) % 360;
-      if (v.mode === 'metro' && v.dn < 24.975) continue; // the metro runs in tunnels west of Kalasatama
-      const dy = (v.dl - la / D2R) * 111320, dx = (v.dn - lo / D2R) * 111320 * Math.cos(la); if (dx * dx + dy * dy < 9e6 + alt * alt * 4) list.push(v); }
-    if (!list.length) return;
-    const VPV = 108, nv = list.length * VPV; if (nv > hsl.cap) { if (hsl.buf) hsl.buf.destroy(); hsl.cap = Math.ceil(nv * 1.5); hsl.buf = device.createBuffer({ size: hsl.cap * 32, usage: U.VERTEX | U.COPY_DST }); hsl.arr = new ArrayBuffer(hsl.cap * 32); }
-    const Rg = R0, la0 = 60.17 * D2R, lo0 = 24.94 * D2R, ax = Math.cos(la0) * Math.cos(lo0) * Rg, ay = Math.sin(la0) * Rg, az = -Math.cos(la0) * Math.sin(lo0) * Rg;
-    const of = new Float32Array(hsl.arr), ob = new Int8Array(hsl.arr), ou = new Uint8Array(hsl.arr), oh = new Uint16Array(hsl.arr); let w = 0;
-    const box = (E, N, UP, cx, cy, px, py, pz, hl, hw, z0, z1, col) => { // oriented box: centre (px,py,pz), half length along heading, half width, heights z0..z1 (m)
-      const c = [[-hl, -hw], [hl, -hw], [hl, hw], [-hl, hw]], P = (i, z) => { const [a, b] = c[i]; const ex = a * cx - b * cy, ny = a * cy + b * cx; return [px + (E[0] * ex + N[0] * ny) * KS, py + (E[1] * ex + N[1] * ny) * KS, pz + (E[2] * ex + N[2] * ny) * KS, z]; };
-      const quad = (p0, p1, p2, p3, nx, ny, nz) => { for (const p of [p0, p1, p2, p0, p2, p3]) { const o2 = w * 8, k = w * 32; of[o2] = p[0] - ax; of[o2 + 1] = p[1] - ay; of[o2 + 2] = p[2] - az; of[o2 + 3] = p[3] * KS;
-        ob[k + 16] = Math.round(nx * 127); ob[k + 17] = Math.round(ny * 127); ob[k + 18] = Math.round(nz * 127); ou[k + 20] = col[0] * 255; ou[k + 21] = col[1] * 255; ou[k + 22] = col[2] * 255; ou[k + 23] = 255;
-        oh[w * 16 + 12] = f2h(px - p[0]); oh[w * 16 + 13] = f2h(py - p[1]); oh[w * 16 + 14] = f2h(pz - p[2]); w++; } }; // the whole vehicle on one ground height
-      const fw = [E[0] * cx + N[0] * cy, E[1] * cx + N[1] * cy, E[2] * cx + N[2] * cy], rt = [-E[0] * cy + N[0] * cx, -E[1] * cy + N[1] * cx, -E[2] * cy + N[2] * cx];
-      quad(P(0, z0), P(1, z0), P(1, z1), P(0, z1), -rt[0], -rt[1], -rt[2]); quad(P(1, z0), P(2, z0), P(2, z1), P(1, z1), fw[0], fw[1], fw[2]);
-      quad(P(2, z0), P(3, z0), P(3, z1), P(2, z1), rt[0], rt[1], rt[2]); quad(P(3, z0), P(0, z0), P(0, z1), P(3, z1), -fw[0], -fw[1], -fw[2]);
-      quad(P(0, z1), P(1, z1), P(2, z1), P(3, z1), UP[0], UP[1], UP[2]); quad(P(0, z0), P(3, z0), P(2, z0), P(1, z0), -UP[0], -UP[1], -UP[2]); };
-    for (const v of list) { const C = HSLC[v.mode], vla = v.dl * D2R, vlo = v.dn * D2R, cl = Math.cos(vla), px = cl * Math.cos(vlo) * Rg, py = Math.sin(vla) * Rg, pz = -cl * Math.sin(vlo) * Rg;
-      const E = [-Math.sin(vlo), 0, -Math.cos(vlo)], N = [-Math.sin(vla) * Math.cos(vlo), Math.cos(vla), Math.sin(vla) * Math.sin(vlo)], UP = [cl * Math.cos(vlo), Math.sin(vla), -cl * Math.sin(vlo)], h = v.dh * D2R;
-      const cx = Math.sin(h), cy = Math.cos(h), L = C[3] / 2, Wd = C[4] / 2, Hh = C[5]; // heading: clockwise from north
-      box(E, N, UP, cx, cy, px, py, pz, L, Wd, 0.25, Hh * 0.42, C); box(E, N, UP, cx, cy, px, py, pz, L * 0.97, Wd + 0.03, Hh * 0.42, Hh * 0.78, [0.07, 0.09, 0.12]); // body below, dark window band, coloured roof
-      box(E, N, UP, cx, cy, px, py, pz, L, Wd, Hh * 0.78, Hh, C); }
-    device.queue.writeBuffer(hsl.buf, 0, hsl.arr, 0, w * 32); hsl.n = list.length;
-    if (city.n < MAXDR) { hsl.tile = hsl.tile || { use: 0 }; hsl.tile.buf = hsl.buf; hsl.tile.n = w; hsl.tile.A = [ax, ay, az]; city.draws[city.n++] = hsl.tile; hsl.vis = true; }
-  }
-  function hslIdle() { if (hsl.ws && (hsl.away = hsl.away || performance.now()) && performance.now() - hsl.away > 20000) { try { hsl.ws.close(); } catch (e) { /* closed */ } hsl.ws = null; hsl.open = false; hsl.veh.clear(); } } // left the area: hang up after 20 s
   function drawsUpload(eb) { if (!city.n || eb === undefined) return; const o = eb * 3, q = eb * 4, KS = sys.list[eb].R / 6371008.8; // per-draw anchors (city tiles + landmarks), camera-relative in f64
     for (let i = 0; i < city.n; i++) { const t = city.draws[i], e = i * 8; qrot(t3, 0, bq, q, t.A[0], t.A[1], t.A[2]);
       tlF[e] = t.A[0]; tlF[e + 1] = t.A[1]; tlF[e + 2] = t.A[2]; tlF[e + 3] = KS; tlF[e + 4] = pos[o] + t3[0] - cam[0]; tlF[e + 5] = pos[o + 1] + t3[1] - cam[1]; tlF[e + 6] = pos[o + 2] + t3[2] - cam[2]; tlF[e + 7] = slotOf[eb]; }
@@ -1493,7 +1435,7 @@ async function createEngine(canvas, systemId, opts = {}) {
         of[o] = cl * Math.cos(lo) * Rg - ax; of[o + 1] = Math.sin(la) * Rg - ay; of[o + 2] = -cl * Math.sin(lo) * Rg - az; of[o + 3] = p[2] < 0.01 ? -8 * KS : p[2] * KS;
         ob[k + 16] = Math.round((E[0] * nx + N[0] * ny + UP[0] * nz) * 127); ob[k + 17] = Math.round((E[1] * nx + N[1] * ny + UP[1] * nz) * 127); ob[k + 18] = Math.round((E[2] * nx + N[2] * ny + UP[2] * nz) * 127);
         ou[k + 20] = Math.round(col[0] * 255); ou[k + 21] = Math.round(col[1] * 255); ou[k + 22] = Math.round(col[2] * 255); ou[k + 23] = col[3] || 255; v++; } } // alpha 200..255: fixed colour + surface pattern id (255 plain), no city facade
-    const gb = device.createBuffer({ size: out.byteLength, usage: U.VERTEX | U.COPY_DST }); device.queue.writeBuffer(gb, 0, out); return { buf: gb, n: nv, A: [ax, ay, az] }; }
+    const gb = device.createBuffer({ size: out.byteLength, usage: U.VERTEX | U.COPY_DST }); device.queue.writeBuffer(gb, 0, out); return { buf: gb, n: nv, A: [ax, ay, az], rad: radOf(of, 8, nv) }; }
   const lmTiles = [];
   function lmFrame(eb, dc) { if (eb === undefined || gx.a > 0.5 || mp.a > 0.5 || bench.on) return; const o = eb * 3, q = eb * 4, R0 = sys.list[eb].R, KS = R0 / 6371008.8; if ((dc - R0) / KS > 40000) return;
     tq[0] = -bq[q]; tq[1] = -bq[q + 1]; tq[2] = -bq[q + 2]; tq[3] = bq[q + 3]; qrot(t3, 0, tq, 0, (cam[0] - pos[o]) / dc, (cam[1] - pos[o + 1]) / dc, (cam[2] - pos[o + 2]) / dc);
@@ -2156,8 +2098,9 @@ async function createEngine(canvas, systemId, opts = {}) {
     avgDt += (rawDt - avgDt) * 0.05;
     if (!opts.offscreen && !opts.renderScale && !bench.on && rawDt < 0.5) { // adaptive resolution: hold ~45+ fps by scaling the render target
       fAvg += (rawDt - fAvg) * 0.08; dynT += rawDt;
-      if (dynT > 1 && fAvg > 1 / 40 && dyn > 0.5) { dyn = Math.max(0.5, dyn * 0.85); dynT = 0; }
-      else if (dynT > 3 && fAvg < 1 / 56 && dyn < 1) { dyn = Math.min(1, dyn * 1.1); dynT = 0; }
+      if (dynT > 1 && fAvg > 1 / 40 && dyn > 0.5) { dyn = Math.max(0.5, dyn * 0.85); dynT = 0; dynDrop = 0; }
+      else if (dynT > 6 && dynDrop > 15 && fAvg < 1 / 57 && dyn < 1) { dyn = Math.min(1, dyn * 1.08); dynT = 0; } // up again only after a long calm spell: each change re-creates the frame buffers (a hitch), so no see-sawing
+      dynDrop += rawDt;
     }
     resize();
     if (bench.on) { if (bench.n < NSLOT) bench.cpu[bench.n] = rawDt * 1000; }
@@ -2407,7 +2350,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     // ---- encode ----
     if (frame % 2 === 0) tiles();
     const enc = device.createCommandEncoder();
-    { const eb = sys.idx.earth, dE = eb === undefined ? 1 : dist(eb); city.n = 0; srcFrame(g3d, eb, dE); if (g3d.vis) g3d.seen = performance.now(); if (g3d.vis || (g3d.on && performance.now() - (g3d.seen || -1e9) < 4000 && g3d.active && g3d.root)) { city.vis = osm.vis = false; } else { srcFrame(city, eb, dE); srcFrame(osm, eb, dE); lmFrame(eb, dE); } hslFrame(eb, dE); drawsUpload(eb); }
+    { const eb = sys.idx.earth, dE = eb === undefined ? 1 : dist(eb); for (let k = tc.on ? 1 : 2; k > 0 && decQ.length; k--) decQ.shift()(); city.n = 0; srcFrame(g3d, eb, dE); if (g3d.vis) g3d.seen = performance.now(); if (g3d.vis || (g3d.on && performance.now() - (g3d.seen || -1e9) < 4000 && g3d.active && g3d.root)) { city.vis = osm.vis = false; } else { srcFrame(city, eb, dE); srcFrame(osm, eb, dE); lmFrame(eb, dE); } drawsUpload(eb); }
     passTick();
     // ground probe: nearest solid body, direction in its local (spin) frame
     let doProbe = false;
@@ -2423,8 +2366,9 @@ async function createEngine(canvas, systemId, opts = {}) {
     }
     if (shF[16] > 0.5 && city.n) { shAtt.view = shAtt.view || shTex.createView(); const sp = enc.beginRenderPass(shDesc); sp.setBindGroup(0, bg0); sp.setPipeline(shadowP); // sun's view of the buildings
       for (let k = 0; k < city.n; k++) { if (city.draws[k].ph) continue; sp.setVertexBuffer(0, city.draws[k].buf); sp.draw(city.draws[k].n, 1, 0, k); } sp.end(); }
-    const hmDo = hm.want && !hm.busy && city.n; if (hmDo) { const hp = enc.beginRenderPass(hmDesc); hp.setBindGroup(0, bg0); // buildings seen from straight above the ship
-      for (const ph of [false, true]) { let set = false; for (let k = 0; k < city.n; k++) { const d = city.draws[k]; if (!!d.ph !== ph) continue; if (!set) { hp.setPipeline(ph ? hmPhotoP : hmCityP); set = true; } hp.setVertexBuffer(0, d.buf); hp.draw(d.n, 1, 0, k); } }
+    const hmDo = hm.want && !hm.busy && city.n && (frame & 1) === 0; if (hmDo) { const hp = enc.beginRenderPass(hmDesc); hp.setBindGroup(0, bg0); // buildings seen from straight above the ship: only the tiles that reach it
+      const rp = ship.ref * 3, sx = pos[rp] + ship.off[0] - cam[0], sy = pos[rp + 1] + ship.off[1] - cam[1], sz = pos[rp + 2] + ship.off[2] - cam[2];
+      for (const ph of [false, true]) { let set = false; for (let k = 0; k < city.n; k++) { const d = city.draws[k]; if (!!d.ph !== ph) continue; const e = k * 8; if (d.rad !== undefined && Math.hypot(tlF[e + 4] - sx, tlF[e + 5] - sy, tlF[e + 6] - sz) > d.rad + HMS * 1.5) continue; if (!set) { hp.setPipeline(ph ? hmPhotoP : hmCityP); set = true; } hp.setVertexBuffer(0, d.buf); hp.draw(d.n, 1, 0, k); } }
       hp.end(); enc.copyTextureToBuffer({ texture: hmTex, aspect: 'depth-only' }, { buffer: hmRd, bytesPerRow: HMN * 4 }, [HMN, HMN]); }
     let p = enc.beginRenderPass(sceneDesc);
     p.setBindGroup(0, bg0); p.setBindGroup(1, bgS);
@@ -2584,14 +2528,14 @@ async function createEngine(canvas, systemId, opts = {}) {
       qrot(t3, 0, tq, 0, (cam[0] - pos[o]) / dc, (cam[1] - pos[o + 1]) / dc, (cam[2] - pos[o + 2]) / dc); lat = Math.asin(Math.max(-1, Math.min(1, t3[1]))) / D2R; lon = Math.atan2(-t3[2], t3[0]) / D2R; }
       return { ms: (jdNow() - 2440587.5) * 86400000, real: TS === TSR, lat, lon }; },
     setWhen: (ms) => { TS = TSR; jd0 = ms / 86400000 + 2440587.5 - simT * TSR; }, // a chosen moment, then real time from there
-    transitToggle: () => { hsl.on = !hsl.on; try { localStorage.setItem('spacetrotter.transit', hsl.on ? '1' : '0'); } catch (e) { /* private mode */ } }, get transit() { return { on: hsl.on, open: hsl.open, subs: hsl.subs.size, vehicles: hsl.veh.size, drawn: hsl.n, vis: hsl.vis }; }, g3dToggle: () => { g3d.on = !g3d.on; try { localStorage.setItem('spacetrotter.g3d', g3d.on ? '1' : '0'); } catch (e) { /* private mode */ } }, shadowToggle: () => { shadowsOn = !shadowsOn; try { localStorage.setItem('spacetrotter.shadows', shadowsOn ? '1' : '0'); } catch (e) { /* private mode */ } }, get city() { return { on: city.on, root: !!city.root, tiles: city.nT, verts: city.nV, drawn: city.n, fly: city.fly, err: city.err }; }, get g3d() { return { on: g3d.on, root: !!g3d.root, tiles: g3d.nT, verts: g3d.nV, tex: g3d.texB, vis: g3d.vis, fly: g3d.fly, err: g3d.err, credit: g3d.credit }; }, get osm() { return { on: osm.on, root: !!osm.root, tiles: osm.nT, verts: osm.nV, vis: osm.vis, fly: osm.fly, err: osm.err, st: osm.st }; }, cityOn: (v) => { city.on = !!v; }, cityToggle: () => { city.on = !city.on; try { localStorage.setItem('spacetrotter.buildings', city.on ? '1' : '0'); } catch (e) { /* ignore */ } },
+    g3dToggle: () => { g3d.on = !g3d.on; try { localStorage.setItem('spacetrotter.g3d', g3d.on ? '1' : '0'); } catch (e) { /* private mode */ } }, shadowToggle: () => { shadowsOn = !shadowsOn; try { localStorage.setItem('spacetrotter.shadows', shadowsOn ? '1' : '0'); } catch (e) { /* private mode */ } }, get city() { return { on: city.on, root: !!city.root, tiles: city.nT, verts: city.nV, drawn: city.n, fly: city.fly, err: city.err }; }, get g3d() { return { on: g3d.on, root: !!g3d.root, tiles: g3d.nT, verts: g3d.nV, tex: g3d.texB, vis: g3d.vis, fly: g3d.fly, err: g3d.err, credit: g3d.credit }; }, get osm() { return { on: osm.on, root: !!osm.root, tiles: osm.nT, verts: osm.nV, vis: osm.vis, fly: osm.fly, err: osm.err, st: osm.st }; }, cityOn: (v) => { city.on = !!v; }, cityToggle: () => { city.on = !city.on; try { localStorage.setItem('spacetrotter.buildings', city.on ? '1' : '0'); } catch (e) { /* ignore */ } },
     get tileCache() { const o = {}; tmap.forEach((v, k) => { const kd = k >>> 30, z = (k >>> 26) & 15; o[kd + "/" + z] = (o[kd + "/" + z] || 0) + (v >= 0 ? 1 : 0); }); return o; }, // PNG data URL of the next frame
     setTarget: (id) => { if (sys.idx[id] !== undefined) setTgt(sys.idx[id]); },
     act: (code) => { audioInit(); act(code); }, hold: (code, on) => { audioInit(); keys[code] = on ? 1 : 0; },
     get ui() { const t = sys.list[target]; return { target: t.id, name: t.name, type: t.type, dist: dist(target) - t.R, cruise, charging: charge >= 0, canCruise: dist(target) > t.arrive * 1.2 && !bench.on,
       tut: { look: tutLook, move: tutMove },
       tour: tr.k >= 0 && sys.def.id === 'sol' ? { name: TOURS[tr.k].name, i: tr.i, n: TOURS[tr.k].stops.length, title: TOURS[tr.k].stops[tr.i].p || sys.list[sys.idx[TOURS[tr.k].stops[tr.i].b]].name, text: TOURS[tr.k].stops[tr.i].t, arrived: tourArrived() } : null, inSol: sys.def.id === 'sol',
-      date: new Date((jdNow() - 2440587.5) * 86400000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC', realTime: TS === TSR, photo, con: conMode, buildings: city.on, shadows: shadowsOn, photo3d: g3d.on, transit: hsl.on, hsl: hsl.vis, osm: osm.vis, g3d: g3d.vis ? g3d.credit || 'Google' : '', world3d: osm.on, sky: skyT.saved ? { name: CONSTELLATIONS[skyT.ci].name, site: skyT.site[0], when: skyT.when, phase: skyT.phase } : null, city: city.vis || (gF[67] > 0 && gF[43] > 0 && (dist(sys.idx.earth) - sys.list[sys.idx.earth].R) < sys.list[sys.idx.earth].R * 0.004), galaxy: gx.on ? { focus: gx.focus, sel: gx.sel < 0 ? null : { i: gx.sel, name: GALAXIES[gx.sel].name, fact: GALAXIES[gx.sel].fact, ly: GALAXIES[gx.sel].ly, home: gx.sel === 0 ? !STARS[here].gal : STARS[here].id === GALAXIES[gx.sel].id }, far: gx.dist > 600000 } : null, warp: wp.on, wsel: wsel < 0 ? null : { k: wsel, name: STARS[wsel].name, fact: STARS[wsel].fact, ly: starDir(wsel, sd3), known: !!STARS[wsel].planets }, auto: ap.on || ap.pend ? sys.lm[ap.k].name : null, third: thirdPerson, sound: au.on, touch: tc.on, help: showHelp, stats: showStats, bench: bench.on, system: sys.def.name, landed,
+      date: new Date((jdNow() - 2440587.5) * 86400000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC', realTime: TS === TSR, photo, con: conMode, buildings: city.on, shadows: shadowsOn, photo3d: g3d.on, osm: osm.vis, g3d: g3d.vis ? g3d.credit || 'Google' : '', world3d: osm.on, sky: skyT.saved ? { name: CONSTELLATIONS[skyT.ci].name, site: skyT.site[0], when: skyT.when, phase: skyT.phase } : null, city: city.vis || (gF[67] > 0 && gF[43] > 0 && (dist(sys.idx.earth) - sys.list[sys.idx.earth].R) < sys.list[sys.idx.earth].R * 0.004), galaxy: gx.on ? { focus: gx.focus, sel: gx.sel < 0 ? null : { i: gx.sel, name: GALAXIES[gx.sel].name, fact: GALAXIES[gx.sel].fact, ly: GALAXIES[gx.sel].ly, home: gx.sel === 0 ? !STARS[here].gal : STARS[here].id === GALAXIES[gx.sel].id }, far: gx.dist > 600000 } : null, warp: wp.on, wsel: wsel < 0 ? null : { k: wsel, name: STARS[wsel].name, fact: STARS[wsel].fact, ly: starDir(wsel, sd3), known: !!STARS[wsel].planets }, auto: ap.on || ap.pend ? sys.lm[ap.k].name : null, third: thirdPerson, sound: au.on, touch: tc.on, help: showHelp, stats: showStats, bench: bench.on, system: sys.def.name, landed,
       map: { on: mp.on, a: mp.a, focus: sys.list[mp.focus].id, focusName: sys.list[mp.focus].name, sel: mp.sel < 0 ? null : (() => { const b = sys.list[mp.sel];
         return { id: b.id, name: b.name, type: b.type, dist: dist(mp.sel) - b.R, fact: b.def && b.def.fact, found: !!disc[mp.sel], kids: sys.list.some((x) => x.parent === mp.sel) && mp.sel !== mp.focus }; })() } }; },
     bodies: () => sys.list.map((b, i) => ({ id: b.id, name: b.name, type: b.type, parent: b.parent >= 0 ? sys.list[b.parent].id : null, dist: dist(i) - b.R, found: !!disc[i],
@@ -2909,11 +2853,10 @@ function Tutorial({ ui, st, eng, onClose, setTours, setMenu }) {
   </>);
 }
 function Credits({ ui }) { // data credits, shown only while that data is on screen (the Cesium ion terms ask for its logo and the OpenStreetMap credit)
-  if (!ui.city && !ui.osm && !ui.g3d && !ui.hsl) return null;
+  if (!ui.city && !ui.osm && !ui.g3d) return null;
   const a = { color: 'inherit', textDecoration: 'none' };
   return <div style={{ position: 'absolute', left: '50%', top: ui.touch ? 76 : 3, transform: 'translateX(-50%)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, whiteSpace: 'nowrap', fontSize: ui.touch ? 9 : 10, opacity: 0.55, pointerEvents: ui.osm || ui.g3d ? 'auto' : 'none', textShadow: '0 0 3px #000', zIndex: 1 }}>
     {ui.city && <span>Helsinki aerial photo and 3D buildings: City of Helsinki, CC BY 4.0</span>}
-    {ui.hsl && <span>Live transit: HSL, CC BY 4.0</span>}
     {ui.osm && <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><a href="https://cesium.com" target="_blank" rel="noreferrer" style={a}><img src="https://assets.ion.cesium.com/ion-credit.png" alt="Cesium ion" style={{ height: ui.touch ? 11 : 13, display: 'block' }} /></a>
       <span>Buildings © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" style={a}>OpenStreetMap</a> contributors</span><a href="https://cesium.com/pricing/" target="_blank" rel="noreferrer" style={a}>Upgrade for commercial use.</a></span>}
     {ui.g3d && <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><img src="https://assets.ion.cesium.com/google-credit.png" alt="Google" style={{ height: ui.touch ? 11 : 13, display: 'block' }} /><a href="https://cesium.com" target="_blank" rel="noreferrer" style={a}><img src="https://assets.ion.cesium.com/ion-credit.png" alt="Cesium ion" style={{ height: ui.touch ? 11 : 13, display: 'block' }} /></a>
@@ -2985,7 +2928,6 @@ function Overlay({ eng }) {
         {item('sys', (ui.world3d ? '3D buildings: ' : '3D buildings (Helsinki): ') + (ui.buildings ? 'on' : 'off'), ui.buildings, () => eng.cityToggle())}
         {item('sys', 'Photorealistic 3D: ' + (ui.photo3d ? 'on' : 'off'), ui.photo3d, () => eng.g3dToggle())}
         {item('sys', 'Shadows: ' + (ui.shadows ? 'on' : 'off'), ui.shadows, () => eng.shadowToggle())}
-        {item('sys', 'Live transit (Helsinki): ' + (ui.transit ? 'on' : 'off'), ui.transit, () => eng.transitToggle())}
         {item('sys', 'Constellations: ' + ['auto (night sky)', 'always', 'off'][ui.con || 0], ui.con !== 2, () => eng.act('KeyC'))}
         {item('full', 'Fullscreen', false, () => eng.act('Full'))}
         {location.protocol !== 'file:' && item('save', 'Download game file (play offline / share)', false, () => { const a = document.createElement('a'); a.href = 'spacetrotter.html'; a.download = 'spacetrotter.html'; document.body.appendChild(a); a.click(); a.remove(); setMenu(false); })}
