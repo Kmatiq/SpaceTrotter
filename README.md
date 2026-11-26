@@ -5,7 +5,7 @@
 Fly your own ship from orbit down to street level: real satellite imagery and terrain, real 3D cities, planets
 where they are today, 900 real stars and other galaxies. No install, no account. It runs on phones too.
 
-**▶ Play: https://kmatiq.github.io/SpaceTrotter/** · [Download as one file](https://kmatiq.github.io/SpaceTrotter/spacetrotter.html) (493 KB, double-click to play)
+**▶ Play: https://kmatiq.github.io/SpaceTrotter/** · [Download as one file](https://kmatiq.github.io/SpaceTrotter/spacetrotter.html) (512 KB, double-click to play)
 
 <p align="center"><img src="docs/media/paris_orbit.gif" width="98%" alt="Flying around the Eiffel Tower in photorealistic 3D at golden hour"></p>
 
@@ -19,7 +19,7 @@ where they are today, 900 real stars and other galaxies. No install, no account.
 
 ## Tiny
 
-The whole game (engine, shaders, UI and data) is **one 499 KB JavaScript file, 188 KB gzipped**. There are no
+The whole game (engine, shaders, UI and data) is **one 518 KB JavaScript file, 194 KB gzipped**. There are no
 textures, models or libraries to download apart from React. Everything you see is either generated on the GPU
 (WebGPU) or streamed as open data while you fly.
 
@@ -28,7 +28,8 @@ textures, models or libraries to download apart from React. Everything you see i
 - Fly anywhere from orbit to the ground, with real day, night, sunsets and city lights.
 - Explore 3D buildings worldwide, Helsinki's detailed city model, 10 famous landmarks, and sun shadows.
 - See photorealistic 3D cities (Google) by day, in more than 2,500 cities.
-- Open any world's info card: real facts (size, gravity, day, year), live distance and light-time, and its sights one tap away.
+- Open an info card for any world, sight, constellation, star or galaxy: real facts, live numbers (distance, light-time,
+  sunrise and sunset), and the sights one tap away.
 - Take guided tours, search for places, and look up constellations from a dark spot on Earth.
 - Collect passport stamps and badges.
 - Stand in Spain for the total solar eclipse of 12 August 2026 (and other eclipses) at the right minute.

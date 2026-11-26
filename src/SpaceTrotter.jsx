@@ -277,6 +277,103 @@ export const INFO = {
   hubble: ['13.2 m long, 11 tonnes', '', '', '95 minutes around Earth', '', '', '', 'live',
     'Launched in 1990 and repaired five times by astronauts, Hubble has made over 1.6 million observations, from the age of the universe to planets around other stars. Its position comes live from tracking data (CelesTrak).'],
 };
+/* About texts for sights (by name). Cities get a card built from live numbers and tour stories instead. */
+export const SIGHT = {
+  'Apollo 11': 'First people on another world: Neil Armstrong and Buzz Aldrin landed the Eagle here on 20 July 1969 and spent 21 hours on the surface. Their flag, footprints and a laser reflector are still there.',
+  'Apollo 12': 'Landed in November 1969 within walking distance of the robotic Surveyor 3 probe; the crew brought parts of it back to Earth.',
+  'Apollo 14': 'Alan Shepard, America\'s first astronaut, landed here in 1971 and hit two golf balls across the Fra Mauro highlands.',
+  'Apollo 15': 'The first mission with the Lunar Roving Vehicle (1971), at the foot of the Apennine Mountains beside the winding Hadley Rille.',
+  'Apollo 16': 'The only landing in the Moon\'s central highlands (1972). The crew drove 27 km and found the area was not volcanic, as had been expected.',
+  'Apollo 17': 'The last crewed landing so far (December 1972). Geologist Harrison Schmitt found orange volcanic glass in the Taurus-Littrow valley.',
+  'Tycho': 'A young crater, about 108 million years old and 86 km wide. Its bright rays stretch over 1,500 km and are easy to see from Earth at full moon.',
+  'Copernicus': 'A 93 km crater with terraced walls and central peaks, about 800 million years old. Often called the Monarch of the Moon.',
+  'Kepler': 'A 31 km crater surrounded by a bright splash of rays across the Ocean of Storms.',
+  'Aristarchus': 'The brightest large feature on the Moon, a 40 km crater bright enough to see by earthshine on the dark side.',
+  'Plato': 'A 101 km crater with a flat, dark floor of hardened lava, on the north shore of the Sea of Rains.',
+  'Clavius': 'One of the largest craters on the near side (225 km), with a curving chain of smaller craters on its floor. In 2020 a telescope detected water molecules here.',
+  'Sea of Tranquility': 'A dark plain of ancient lava, where Apollo 11 landed. The maria are what we see as the face of the Man in the Moon.',
+  'Sea of Serenity': 'A round lava-filled basin about 670 km across. Apollo 17 landed on its eastern edge.',
+  'Sea of Rains': 'Mare Imbrium, the largest impact basin on the near side, about 1,100 km across, formed about 3.9 billion years ago.',
+  'Ocean of Storms': 'The largest dark plain on the Moon, about 2,500 km across. Apollo 12, Luna 9 and China\'s Chang\'e 5 landed here.',
+  'Sea of Crises': 'An isolated dark oval near the eastern limb, easy to spot with binoculars. The Soviet Luna 24 brought soil back from here in 1976.',
+  'Sea of Clouds': 'A lava plain in the southern near side, with the 110 km long Straight Wall cliff on its eastern edge.',
+  'Apennine Mountains': 'A 600 km mountain range forming the rim of the Imbrium basin, with peaks up to 5 km above the plain.',
+  'Lunar South Pole': 'Craters here never see sunlight and hold water ice. India\'s Chandrayaan-3 landed nearby in 2023, and NASA\'s Artemis astronauts are planned to land in this region.',
+  'Tsiolkovskiy': 'A 185 km crater on the far side, with a dark lava floor and a bright central peak, rare on the far side. You can never see it from Earth.',
+  'Mare Orientale': 'A giant bullseye of rings 930 km across on the Moon\'s western edge, one of the youngest and best-kept large impact basins.',
+  'Caloris Basin': 'One of the largest impact basins in the Solar System, about 1,550 km across. The impact was so strong that it broke up the ground on the opposite side of Mercury.',
+  'Hokusai (bright rays)': 'A 114 km crater with bright rays reaching more than 4,000 km across Mercury, among the longest ray systems known.',
+  'Rachmaninoff': 'A 290 km double-ring basin with some of the youngest volcanic plains on Mercury.',
+  'Kuiper': 'A 62 km crater, one of the brightest features on Mercury, named after astronomer Gerard Kuiper.',
+  'Beethoven': 'A large old impact basin, about 640 km across, flooded with lava.',
+  'Olympus Mons': 'The tallest volcano in the Solar System, about 22 km above the surrounding plains and 600 km wide: it would cover France. Its slopes are so gentle you would hardly notice you are climbing.',
+  'Valles Marineris': 'A canyon system about 4,000 km long and up to 7 km deep, as long as the United States is wide. It formed as the crust cracked when the Tharsis region bulged up.',
+  'Gale Crater (Curiosity)': 'NASA\'s Curiosity rover landed here in 2012 and found an ancient lake bed that could once have supported life. It is still climbing the 5 km high Mount Sharp.',
+  'Jezero (Perseverance)': 'An old crater lake with a river delta. NASA\'s Perseverance has been collecting rock samples here since 2021, and the small helicopter Ingenuity made 72 flights.',
+  'Viking 1': 'The first successful landing on Mars by NASA, in July 1976. Viking 1 sent back pictures and weather reports for more than six years.',
+  'Opportunity': 'NASA\'s Opportunity rover landed here in 2004 for a 90-day mission and kept driving for 14 years, 45 km in all, until a dust storm ended it in 2018.',
+  'Zhurong': 'China\'s first Mars rover landed here, in Utopia Planitia, in May 2021.',
+  'Hellas Basin': 'A giant impact basin about 2,300 km across and 7 km deep, the lowest place on Mars. Water could stay liquid for a while at its bottom.',
+  'Tharsis Volcanoes': 'Three huge volcanoes in a row, Arsia, Pavonis and Ascraeus Mons, each about 15 km high, on a bulge 4,000 km wide.',
+  'Elysium Mons': 'The second biggest volcanic region on Mars, about 13 km high.',
+  'North Polar Cap': 'A cap of water ice up to 3 km thick and 1,000 km across, covered by a layer of frozen carbon dioxide in winter.',
+  'Syrtis Major': 'A dark volcanic plain, the first surface feature ever seen on another planet, drawn by Christiaan Huygens in 1659.',
+  'Lofoten Islands': 'Steep mountains rise straight from the sea north of the Arctic Circle. Thanks to the Gulf Stream it stays mild for this latitude, with midnight sun in summer and aurora in winter.',
+  'Geirangerfjord': 'A 15 km arm of the sea between cliffs up to 1,400 m high, with waterfalls like the Seven Sisters. A UNESCO World Heritage site.',
+  'Thingvellir': 'Here the North American and Eurasian plates pull apart about 2 cm a year; you can walk in the rift between them. Iceland\'s parliament first met here in 930.',
+  'Iguazu Falls': 'About 275 separate waterfalls on the border of Argentina and Brazil, almost 3 km wide in all, with the U-shaped Devil\'s Throat at the centre.',
+  'Victoria Falls': 'The Zambezi drops about 108 m into a narrow gorge, making the largest sheet of falling water in the world. Its local name, Mosi-oa-Tunya, means the smoke that thunders.',
+  'Uluru': 'A huge sandstone rock, 348 m high and 9.4 km around, sacred to the Anangu people. It glows red at sunrise and sunset.',
+  'Great Barrier Reef': 'The largest structure built by living things: about 2,900 reefs over 2,300 km, visible from space.',
+  'Ha Long Bay': 'About 1,600 limestone islands and pillars rise from emerald water in northern Vietnam.',
+  'Eiffel Tower': 'Built for the 1889 World\'s Fair and meant to stand for only 20 years. It is 330 m tall and grows about 15 cm in summer heat.',
+  'Statue of Liberty': 'A gift from France in 1886. The copper statue is 93 m tall with its base and turned green as the copper weathered.',
+  'Big Ben': 'Big Ben is really the name of the 13.7 tonne bell inside the Elizabeth Tower, which has kept time for Parliament since 1859.',
+  'Burj Khalifa': 'The tallest building in the world since 2010, 828 m high with 163 floors. You can see its tip from 95 km away.',
+  'Golden Gate Bridge': 'Opened in 1937, its 1,280 m main span was the longest in the world for 27 years. It is painted International Orange to stand out in the fog.',
+  'Stockholm City Hall': 'Its 106 m tower stands on the water of Lake Malaren. The Nobel Prize banquet is held in its Blue Hall every December.',
+  'Pyramids of Giza': 'The Great Pyramid was built about 4,500 years ago and was the tallest building on Earth for nearly 4,000 years. The only one of the Seven Wonders of the Ancient World still standing.',
+  'Petra': 'A city carved into rose-red sandstone cliffs by the Nabataeans more than 2,000 years ago, reached through a narrow canyon, the Siq.',
+  'Taj Mahal': 'A white marble tomb built by Shah Jahan for his wife Mumtaz Mahal, finished around 1653. The marble changes colour with the light during the day.',
+  'Great Wall of China': 'A series of walls over 21,000 km long in all, built over 2,000 years. Contrary to the myth, it is very hard to see from orbit with the naked eye.',
+  'Colosseum': 'Rome\'s great amphitheatre, opened in AD 80, held about 50,000 spectators for games and shows.',
+  'Machu Picchu': 'An Inca citadel built around 1450 on a ridge 2,430 m up in the Andes, abandoned a century later and made famous in 1911.',
+  'Chichen Itza': 'A great Maya city. At the spring and autumn equinoxes the sunlight makes a shadow snake crawl down the steps of the El Castillo pyramid.',
+  'Christ the Redeemer': 'The 30 m statue has looked over Rio de Janeiro from the 700 m Corcovado mountain since 1931.',
+  'Grand Canyon': 'The Colorado River has cut this canyon about 450 km long and up to 1.8 km deep, showing almost 2 billion years of rock layers.',
+  'Mont Blanc': 'The highest mountain in the Alps and western Europe, 4,806 m, on the border of France and Italy. Its height changes by a few metres with its ice cap.',
+  'Matterhorn': 'The famous pyramid peak, 4,478 m, on the Swiss-Italian border. Four of the seven men in the first climbing team died on the way down in 1865.',
+  'Kebnekaise': 'Sweden\'s highest mountain, about 2,097 m, in Lapland. Its glacier-covered south top is melting, so the north top is now the highest point.',
+  'Galdhopiggen': 'The highest mountain in Norway and Scandinavia, 2,469 m, in the Jotunheimen range.',
+  'Ben Nevis': 'The highest mountain in the British Isles, 1,345 m. Its top is in cloud most days of the year.',
+  'Etna': 'Europe\'s most active volcano, about 3,357 m, on Sicily. It erupts every few years and its height changes with each eruption.',
+  'Vesuvius': 'The volcano that buried Pompeii and Herculaneum in AD 79. Around 3 million people live close to it today.',
+  'Mount Olympus': 'Greece\'s highest mountain, 2,917 m, home of the gods in Greek myth.',
+  'Elbrus': 'A dormant volcano in the Caucasus, 5,642 m, often counted as the highest mountain in Europe.',
+  'Zugspitze': 'Germany\'s highest mountain, 2,962 m, on the Austrian border, with a cable car to the top.',
+  'Grossglockner': 'Austria\'s highest mountain, 3,798 m, above the Pasterze, the country\'s longest glacier.',
+  'Teide': 'A volcano on Tenerife, 3,715 m above the sea and about 7,500 m from the ocean floor. Spain\'s highest mountain.',
+  'Mount Everest': 'The highest point on Earth, 8,849 m, on the border of Nepal and China. First climbed by Tenzing Norgay and Edmund Hillary in 1953.',
+  'K2': 'The second highest mountain, 8,611 m, in the Karakoram. Much harder and more dangerous to climb than Everest.',
+  'Kilimanjaro': 'Africa\'s highest mountain, 5,895 m, a free-standing volcano in Tanzania with glaciers just south of the equator.',
+  'Denali': 'North America\'s highest peak, 6,190 m, in Alaska. From base to top it rises about 5,500 m, more than Everest.',
+  'Aconcagua': 'The highest mountain outside Asia, 6,961 m, in the Argentine Andes.',
+  'Mount Fuji': 'Japan\'s highest mountain, 3,776 m, a nearly perfect volcanic cone. It last erupted in 1707.',
+  'Abisko': 'In Swedish Lapland, famous for clear skies under a blue hole in the clouds: one of the best places in the world to see the northern lights.',
+  'La Palma Observatory': 'Roque de los Muchachos, 2,400 m up on the Canary Islands, has some of the darkest and steadiest skies in Europe and one of the world\'s largest telescopes.',
+  'Mauna Kea': 'A dormant volcano in Hawaii, 4,207 m, above most of the atmosphere\'s water vapour, home to 13 large telescopes.',
+  'Atacama Desert': 'The driest non-polar desert on Earth. Its high, clear skies host the giant ALMA and VLT observatories.',
+  'Lake Tekapo': 'At the heart of a dark-sky reserve in New Zealand; the Magellanic Clouds and the centre of the Milky Way pass overhead.',
+  'Sahara': 'The largest hot desert, about the size of the United States. Only 6,000 years ago it was green, with lakes and grasslands.',
+  'Amazon Rainforest': 'The largest rainforest, about 5.5 million km², home to roughly one in ten known species. The river carries a fifth of all the river water flowing into the oceans.',
+  'Himalaya': 'The highest mountains on Earth, still rising as India pushes into Asia, with all 10 of the world\'s highest peaks.',
+  'The Alps': 'Europe\'s great mountain chain, about 1,200 km long, with 82 peaks over 4,000 m.',
+  'Atlantic Ocean': 'The second largest ocean, widening by about 2.5 cm a year along the Mid-Atlantic Ridge, which surfaces in Iceland.',
+  'Pacific Ocean': 'The largest ocean, bigger than all the land on Earth together, and home to the deepest point, the Challenger Deep, almost 11 km down.',
+  'Indian Ocean': 'The warmest ocean, driving the monsoon rains that billions of people depend on.',
+  'Arctic Ocean': 'The smallest and shallowest ocean, mostly covered by sea ice that has shrunk by about 40% in summer since 1979.',
+  'Southern Ocean': 'Circles Antarctica, with the strongest current on Earth, the Antarctic Circumpolar Current.',
+};
 export const TOURS = [
   { name: 'Capitals of Europe', desc: 'Six great cities seen from the air.', stops: [
     { p: 'Stockholm', t: 'Built on 14 islands where Lake Malaren meets the Baltic Sea.' },
@@ -2704,7 +2801,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     get ui() { const t = sys.list[target]; return { target: t.id, name: t.name, type: t.type, dist: dist(target) - t.R, cruise, charging: charge >= 0, canCruise: dist(target) > t.arrive * 1.2 && !bench.on,
       tut: { look: tutLook, move: tutMove },
       tour: tr.k >= 0 && sys.def.id === 'sol' ? { name: TOURS[tr.k].name, i: tr.i, n: TOURS[tr.k].stops.length, title: TOURS[tr.k].stops[tr.i].p || sys.list[sys.idx[TOURS[tr.k].stops[tr.i].b]].name, text: TOURS[tr.k].stops[tr.i].t, arrived: tourArrived() } : null, inSol: sys.def.id === 'sol',
-      date: new Date((jdNow() - 2440587.5) * 86400000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC', narrow: canvas.clientWidth < 560, realTime: TS === TSR, rate: Math.round(TS * 86400), live: TS === TSR && Math.abs(jdNow() - Date.now() / 86400000 - 2440587.5) < 60 / 86400, clock: jdNow(), photo, con: conMode, buildings: city.on, shadows: shadowsOn, photo3d: g3d.on, ionDown: !!g3d.down, osm: osm.vis, g3d: g3d.vis ? g3d.credit || 'Google' : '', world3d: osm.on, sky: skyT.saved ? { name: CONSTELLATIONS[skyT.ci].name, site: skyT.site[0], when: skyT.when, phase: skyT.phase } : null, city: city.vis || (gF[67] > 0 && gF[43] > 0 && (dist(sys.idx.earth) - sys.list[sys.idx.earth].R) < sys.list[sys.idx.earth].R * 0.004), galaxy: gx.on ? { focus: gx.focus, sel: gx.sel < 0 ? null : { i: gx.sel, name: GALAXIES[gx.sel].name, fact: GALAXIES[gx.sel].fact, ly: GALAXIES[gx.sel].ly, home: gx.sel === 0 ? !STARS[here].gal : STARS[here].id === GALAXIES[gx.sel].id }, far: gx.dist > 600000 } : null, warp: wp.on, wsel: wsel < 0 ? null : { k: wsel, name: STARS[wsel].name, fact: STARS[wsel].fact, ly: starDir(wsel, sd3), known: !!STARS[wsel].planets }, auto: ap.on || ap.pend ? sys.lm[ap.k].name : null, third: thirdPerson, sound: au.on, touch: tc.on, help: showHelp, stats: showStats, bench: bench.on, system: sys.def.name, landed,
+      date: new Date((jdNow() - 2440587.5) * 86400000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC', narrow: canvas.clientWidth < 560, realTime: TS === TSR, rate: Math.round(TS * 86400), live: TS === TSR && Math.abs(jdNow() - Date.now() / 86400000 - 2440587.5) < 60 / 86400, clock: jdNow(), photo, con: conMode, buildings: city.on, shadows: shadowsOn, photo3d: g3d.on, ionDown: !!g3d.down, osm: osm.vis, g3d: g3d.vis ? g3d.credit || 'Google' : '', world3d: osm.on, sky: skyT.saved ? { name: CONSTELLATIONS[skyT.ci].name, site: skyT.site[0], when: skyT.when, phase: skyT.phase } : null, city: city.vis || (gF[67] > 0 && gF[43] > 0 && (dist(sys.idx.earth) - sys.list[sys.idx.earth].R) < sys.list[sys.idx.earth].R * 0.004), galaxy: gx.on ? { focus: gx.focus, sel: gx.sel < 0 ? null : { i: gx.sel, name: GALAXIES[gx.sel].name, fact: GALAXIES[gx.sel].fact, ly: GALAXIES[gx.sel].ly, R: GALAXIES[gx.sel].R, pitch: GALAXIES[gx.sel].pitch, home: gx.sel === 0 ? !STARS[here].gal : STARS[here].id === GALAXIES[gx.sel].id }, far: gx.dist > 600000 } : null, warp: wp.on, wsel: wsel < 0 ? null : { k: wsel, name: STARS[wsel].name, fact: STARS[wsel].fact, ly: starDir(wsel, sd3), known: !!STARS[wsel].planets, cls: STARS[wsel].cls, rad: STARS[wsel].rad, gal: !!STARS[wsel].gal }, auto: ap.on || ap.pend ? sys.lm[ap.k].name : null, third: thirdPerson, sound: au.on, touch: tc.on, help: showHelp, stats: showStats, bench: bench.on, system: sys.def.name, landed,
       map: { on: mp.on, a: mp.a, focus: sys.list[mp.focus].id, focusName: sys.list[mp.focus].name, sel: mp.sel < 0 ? null : (() => { const b = sys.list[mp.sel];
         return { id: b.id, name: b.name, type: b.type, dist: dist(mp.sel) - b.R, fact: b.def && b.def.fact, found: !!disc[mp.sel], kids: sys.list.some((x) => x.parent === mp.sel) && mp.sel !== mp.focus }; })() } }; },
     bodyInfo, bodies: () => sys.list.map((b, i) => b.off ? null : ({ id: b.id, name: b.name, type: b.type, parent: b.parent >= 0 ? sys.list[b.parent].id : null, dist: dist(i) - b.R, found: !!disc[i],
@@ -2722,7 +2819,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     tourStart: (k) => { if (sys.def.id !== 'sol' || bench.on || wp.on || !TOURS[k]) return false; mp.on = false; gx.on = false; tr.k = k; tr.i = 0; tourGo(); return true; },
     tourStep: (d) => { if (tr.k < 0) return; const n = TOURS[tr.k].stops.length, i = tr.i + d; if (i >= n) { passStamp('tours', TOURS[tr.k].name, 'Tour: ' + TOURS[tr.k].name); tr.k = -1; ap.on = ap.pend = false; chime(true); return; } tr.i = Math.max(0, i); tourGo(); },
     tourStop: () => { tr.k = -1; ap.on = ap.pend = false; },
-    places: () => sys.lm.map((m, k) => ({ k, name: m.name, kind: LMK[m.kind], kc: m.kind, body: sys.list[m.bi].name, bid: sys.list[m.bi].id, lat: m.lat, lon: m.lon })), goPlace,
+    places: () => sys.lm.map((m, k) => ({ k, name: m.name, kind: LMK[m.kind], kc: m.kind, body: sys.list[m.bi].name, bid: sys.list[m.bi].id, lat: m.lat, lon: m.lon, elev: m.elev })), goPlace,
     constellations: () => CONSTELLATIONS.map((c, i) => ({ i, id: c.id, name: c.name, ra: c.ra, dec: c.dec })), skyTrip: (i) => skyTrip(i), skyEvent: (i) => skyEvent(i), skyEvents: () => SKY_EVENTS.map((e, i) => ({ i, name: e[0], sub: e[1], when: e[3] })), skyEnd: () => skyEnd(),
     stars: () => STARS.map((st, k) => ({ sk: k, name: st.name, ly: st.ly, planets: !!st.planets, gen: String(st.id).startsWith('gx'), kind: st.gal ? 'Galaxy' : 'Star', body: k === here ? 'you are here' : starDir(k, sd3).toFixed(1) + ' ly', here: k === here })),
     warpTo: (k) => warpTo(k),
@@ -2786,8 +2883,8 @@ const SKY_SEASONS = [['Winter sky', 'Orion, Taurus, Gemini: northern winter even
   ['Summer sky', 'the Summer Triangle, Scorpius', (c) => c.ra >= 210 && c.ra < 300], ['Autumn sky', 'Pegasus, Andromeda, Cassiopeia', (c) => c.ra >= 300 || c.ra < 52], ['Southern sky', 'the Southern Cross and friends', () => true]];
 function findTree(eng, ui) {
   const P = eng.places(), B = eng.bodies(), S = eng.stars(), CS = eng.constellations();
-  const pl = (p) => ({ name: p.name, sub: p.kind + ' · ' + p.body, go: () => eng.goPlace(p.k) });
-  const bo = (b, ind) => ({ name: b.name, sub: TYPE_LBL[b.type] || b.type, ind, go: () => { if (!eng.cruiseTo(b.id)) eng.setTarget(b.id); } });
+  const pl = (p) => ({ name: p.name, sub: p.kind + ' · ' + p.body, go: () => eng.goPlace(p.k), info: { p: p.k } });
+  const bo = (b, ind) => ({ name: b.name, sub: TYPE_LBL[b.type] || b.type, ind, go: () => { if (!eng.cruiseTo(b.id)) eng.setTarget(b.id); }, info: b.id });
   const st = (x) => ({ name: x.name, sub: x.kind + ' · ' + x.body, go: () => eng.warpTo(x.sk) });
   const node = (label, sub, x) => { const k = (x || []).filter(Boolean); if (!k.length) return null; return 'label' in k[0] ? { label, sub, children: k } : { label, sub, items: k }; }; // items have a name, sub-categories a label
   const on = (bid, f) => P.filter((p) => p.bid === bid && f(p)).map(pl);
@@ -2811,7 +2908,7 @@ function findTree(eng, ui) {
       node('Stars with planets', null, S.filter((x) => !x.here && x.kind === 'Star' && x.planets).sort((a, b) => a.ly - b.ly).map(st))]),
     node('Galaxies', 'the Milky Way and its neighbours', S.filter((x) => x.kind === 'Galaxy' && !x.here).map(st)),
     ui.inSol ? node('Sky events', 'eclipses and a conjunction, at the right place and minute', eng.skyEvents().map((e) => ({ name: e.name, sub: e.sub, go: () => eng.skyEvent(e.i) }))) : null,
-    ui.inSol ? node('Night sky', 'a constellation, seen from a dark site at night', SKY_SEASONS.map(([l, s, f]) => node(l, s, CS.filter((c) => (l === 'Southern sky' ? south(c) : !south(c) && f(c))).map((c) => ({ name: c.name, sub: 'Constellation · night-sky trip', go: () => eng.skyTrip(c.i) }))))) : null,
+    ui.inSol ? node('Night sky', 'a constellation, seen from a dark site at night', SKY_SEASONS.map(([l, s, f]) => node(l, s, CS.filter((c) => (l === 'Southern sky' ? south(c) : !south(c) && f(c))).map((c) => ({ name: c.name, sub: 'Constellation · night-sky trip', go: () => eng.skyTrip(c.i), info: { c: c.i } }))))) : null,
   ].filter(Boolean);
 }
 const sunEl = (ms, lat, lon) => { const d = ms / 86400000 + 2440587.5 - 2451545, g = (357.529 + 0.98560028 * d) * D2R, L = (280.459 + 0.98564736 * d + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * D2R, e = (23.439 - 3.6e-7 * d) * D2R; // Sun's height (deg)
@@ -2862,7 +2959,7 @@ function TimePanel({ eng, onClose, ui }) {
 const SURF = { real: ['REAL NASA / ESA IMAGERY', '#7dffc8'], generated: ['SURFACE GENERATED (ARTIST\'S IMPRESSION)', '#ffc35a'], live: ['LIVE POSITION', '#7dffc8'] };
 function sightsOf(eng, id) { const P = eng.places().filter((p) => p.bid === id); // the places worth a trip, best first
   const pick = id === 'earth' ? P.filter((p) => (p.kc === 'h' || p.kc === 'n') ).slice(0, 14) : P; return pick.slice(0, 16); }
-function InfoPanel({ eng, id, onClose, onFind }) {
+function InfoPanel({ eng, id, onClose, onFind, onPlace }) {
   const [, tick] = useState(0); useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 1000); return () => clearInterval(t); }, []);
   const B = eng.bodies().find((b) => b.id === id); if (!B) return null;
   const I = INFO[id], L = eng.bodyInfo(id) || {}, tp = (fn) => ({ onClick: (e) => { e.stopPropagation(); fn(); } }), S = sightsOf(eng, id);
@@ -2886,10 +2983,47 @@ function InfoPanel({ eng, id, onClose, onFind }) {
       {id !== 'sun' && B.type !== 'station' && row('From the Sun', L.sunAU && (L.sunAU * 149.598).toFixed(0) + ' million km (' + L.sunAU.toFixed(2) + ' AU)')}
       {I && <><div style={{ fontSize: 10, color: C.dim, letterSpacing: 2, margin: '12px 0 2px' }}>FACTS</div>
         {row(B.type === 'station' ? 'Size' : 'Diameter', I[0])}{row('Gravity', I[1])}{row('Day', I[2])}{row(B.type === 'planet' ? 'Year' : 'Orbit', I[3])}{row('Temperature', I[4])}{row('Moons', I[5])}{row('Atmosphere', I[6])}</>}
-      {S.length > 0 && <><div id="info-sights" style={{ fontSize: 10, color: C.dim, letterSpacing: 2, margin: '14px 0 6px' }}>SIGHTS · TAP TO FLY THERE</div>
-        {S.map((p) => <div key={p.k} {...tp(() => { onClose(); eng.goPlace(p.k); })} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 10px', borderRadius: 10, cursor: 'pointer', border: '1px solid rgba(120,200,255,.12)', marginBottom: 6 }}>
-          <span style={{ color: C.acc }}><Ico n="cruise" s={14} /></span><span style={{ flex: 1, display: 'flex', flexDirection: 'column', lineHeight: 1.2 }}><span style={{ fontSize: 13 }}>{p.name}</span><span style={{ fontSize: 10, color: C.dim }}>{p.kind}</span></span></div>)}
+      {S.length > 0 && <><div id="info-sights" style={{ fontSize: 10, color: C.dim, letterSpacing: 2, margin: '14px 0 6px' }}>SIGHTS · TAP FOR MORE, GO TO FLY</div>
+        {S.map((p) => <div key={p.k} {...tp(() => onPlace(p.k))} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 10px', borderRadius: 10, cursor: 'pointer', border: '1px solid rgba(120,200,255,.12)', marginBottom: 6 }}>
+          <span style={{ flex: 1, display: 'flex', flexDirection: 'column', lineHeight: 1.2 }}><span style={{ fontSize: 13 }}>{p.name}</span><span style={{ fontSize: 10, color: C.dim }}>{p.kind}{SIGHT[p.name] ? ' · ' + SIGHT[p.name].split('. ')[0].slice(0, 60) + (SIGHT[p.name].split('. ')[0].length > 60 ? '…' : '') : ''}</span></span>
+          <span {...tp(() => { onClose(); eng.goPlace(p.k); })} title="Fly there" style={{ color: C.warn, border: '1px solid ' + C.warn, borderRadius: 8, padding: '5px 8px', display: 'flex', alignItems: 'center', gap: 4, fontSize: 10, letterSpacing: 1 }}><Ico n="cruise" s={12} />GO</span></div>)}
         {id === 'earth' && <div {...tp(() => { onClose(); onFind(); })} style={{ fontSize: 12, color: C.acc, cursor: 'pointer', padding: '6px 2px' }}>All cities, mountains and wonders: open FIND ›</div>}</>}
+    </div></div>);
+}
+function PlaceInfo({ eng, k, onClose }) { // About card for a sight: what it is, where, live sun and local time on Earth, fly there
+  const [, tick] = useState(0); useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 1000); return () => clearInterval(t); }, []);
+  const P = eng.places()[k]; if (!P) return null; const tp = (fn) => ({ onClick: (e) => { e.stopPropagation(); fn(); } });
+  const tour = TOURS.flatMap((t) => t.stops).find((x) => x.p === P.name), txt = SIGHT[P.name] || (tour && tour.t) || (P.kc === 'c' ? 'A city on Earth. Fly down low over it: by day you see real satellite imagery and 3D buildings, at night its real city lights.' : '');
+  const ll = Math.abs(P.lat).toFixed(2) + '°' + (P.lat >= 0 ? 'N' : 'S') + ' ' + Math.abs(P.lon).toFixed(2) + '°' + (P.lon >= 0 ? 'E' : 'W');
+  const row = (a, v) => v ? <div key={a} style={{ display: 'flex', gap: 10, padding: '5px 0', borderBottom: '1px solid rgba(120,200,255,.08)', fontSize: 12 }}><span style={{ width: 96, flex: 'none', color: C.dim }}>{a}</span><span>{v}</span></div> : null;
+  let sun = null; if (P.bid === 'earth') { const T = eng.timeNow(), tz = Math.round(P.lon / 15), hm = (ms) => new Date(ms + tz * 3600e3).toISOString().slice(11, 16), el = sunEl(T.ms, P.lat, P.lon);
+    sun = { local: hm(T.ms) + ' (UTC' + (tz >= 0 ? '+' : '−') + Math.abs(tz) + ')', el: el >= 0 ? Math.round(el) + '° up' : Math.round(-el) + '° below the horizon' + (el < -18 ? ' (dark night)' : ''), rise: hm(sunMoment('rise', T.ms, P.lat, P.lon)), set: hm(sunMoment('set', T.ms, P.lat, P.lon)) }; }
+  return (<div style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 6, top: 70, right: 12, bottom: 12, width: 'min(380px, calc(100% - 24px))', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ display: 'flex', alignItems: 'center', padding: '12px 14px', borderBottom: '1px solid ' + C.line }}>
+      <span style={{ flex: 1 }}><span style={{ fontSize: 19, color: C.acc }}>{P.name}</span><span style={{ fontSize: 11, color: C.dim, marginLeft: 8 }}>{P.kind} · {P.body}</span></span>
+      <span {...tp(onClose)} style={{ cursor: 'pointer', display: 'flex' }}><Ico n="close" s={22} /></span></div>
+    <div style={{ overflowY: 'auto', padding: '12px 14px 16px' }}>
+      {txt && <div style={{ fontSize: 13, lineHeight: 1.5, opacity: 0.92, marginBottom: 12 }}>{txt}</div>}
+      <div {...tp(() => { onClose(); eng.goPlace(k); })} style={{ textAlign: 'center', padding: '10px 6px', borderRadius: 10, border: '1px solid ' + C.warn, color: C.warn, cursor: 'pointer', fontSize: 12, letterSpacing: 1, marginBottom: 14 }}>FLY THERE</div>
+      {row('Where', ll)}{row('Height', P.elev ? P.elev.toLocaleString('en-US') + ' m above sea level' : '')}
+      {sun && <>{row('Solar time', sun.local)}{row('Sun now', sun.el)}{row('Sunrise', sun.rise)}{row('Sunset', sun.set)}</>}
+      {P.kc === 'd' && <div style={{ fontSize: 11, color: C.dim, marginTop: 10, lineHeight: 1.5 }}>Tip: set the clock to night (tap the clock) and look up; constellations show up automatically.</div>}
+    </div></div>);
+}
+function ConInfo({ eng, i, onClose }) { // About card for a constellation
+  const c = CONSTELLATIONS[i]; if (!c) return null; const tp = (fn) => ({ onClick: (e) => { e.stopPropagation(); fn(); } });
+  const sea = c.dec < -40 ? 'all year from the southern hemisphere' : (SKY_SEASONS.find(([, , f]) => f(c)) || ['', ''])[0].replace(' sky', '').toLowerCase() + ' evenings' + (c.dec > 40 ? ', all year from the far north' : '');
+  const from = c.dec > 50 ? 'Northern hemisphere only' : c.dec < -50 ? 'Southern hemisphere only' : c.dec > 20 ? 'Best from the north' : c.dec < -20 ? 'Best from the south' : 'Everywhere on Earth';
+  const row = (a, v) => <div key={a} style={{ display: 'flex', gap: 10, padding: '5px 0', borderBottom: '1px solid rgba(120,200,255,.08)', fontSize: 12 }}><span style={{ width: 96, flex: 'none', color: C.dim }}>{a}</span><span>{v}</span></div>;
+  return (<div style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 6, top: 70, right: 12, width: 'min(380px, calc(100% - 24px))', maxHeight: 'calc(100% - 82px)', overflowY: 'auto' }}>
+    <div style={{ display: 'flex', alignItems: 'center', padding: '12px 14px', borderBottom: '1px solid ' + C.line }}>
+      <span style={{ flex: 1 }}><span style={{ fontSize: 19, color: C.acc }}>{c.name}</span><span style={{ fontSize: 11, color: C.dim, marginLeft: 8 }}>Constellation</span></span>
+      <span {...tp(onClose)} style={{ cursor: 'pointer', display: 'flex' }}><Ico n="close" s={22} /></span></div>
+    <div style={{ padding: '12px 14px 16px' }}>
+      <div style={{ fontSize: 13, lineHeight: 1.5, opacity: 0.92, marginBottom: 12 }}>{c.fact}</div>
+      <div {...tp(() => { onClose(); eng.skyTrip(i); })} style={{ textAlign: 'center', padding: '10px 6px', borderRadius: 10, border: '1px solid ' + C.warn, color: C.warn, cursor: 'pointer', fontSize: 12, letterSpacing: 1, marginBottom: 14 }}>SEE IT TONIGHT FROM A DARK SITE</div>
+      {row('Visible', from)}{row('Best seen', sea)}{row('Position', 'RA ' + (c.ra / 15).toFixed(1) + ' h, Dec ' + (c.dec >= 0 ? '+' : '') + Math.round(c.dec) + '°')}
+      <div style={{ fontSize: 11, color: C.dim, marginTop: 10, lineHeight: 1.5 }}>The stars in a constellation only look close together; most are hundreds of light-years apart.</div>
     </div></div>);
 }
 function Peek({ eng, id, onAbout, onClose, ui }) { // short card when a new world is targeted or reached: name, one line, About / Sights
@@ -2924,7 +3058,7 @@ function PassportPanel({ eng, onClose }) {
       <div style={{ fontSize: 11, color: C.dim, marginTop: 16, lineHeight: 1.5 }}>Fly low over a place to stamp it, look at a constellation at night, log worlds by flying close, and finish tours.</div>
     </div></div>);
 }
-function FindPanel({ eng, ui, q, setQ, onClose, cache }) {
+function FindPanel({ eng, ui, q, setQ, onClose, cache, onInfo }) {
   const [path, setPath] = useState([]), tp = (fn) => ({ onClick: (e) => { e.stopPropagation(); fn(); } });
   const root = cache.current || (cache.current = findTree(eng, ui)), qq = q.trim().toLowerCase();
   let cur = { label: 'Find', children: root }; const crumbs = []; for (const i of path) { const n = cur.children && cur.children[i]; if (!n) break; cur = n; crumbs.push(n.label); }
@@ -2935,6 +3069,7 @@ function FindPanel({ eng, ui, q, setQ, onClose, cache }) {
   const row = { display: 'flex', alignItems: 'center', gap: 10, padding: '10px', borderRadius: 10, cursor: 'pointer' };
   const itemRow = (p, i, hi) => <div key={i} {...tp(() => go(p))} style={{ ...row, paddingLeft: 10 + (p.ind ? 18 : 0), background: hi ? 'rgba(80,255,190,.1)' : 'transparent' }}>
     <span style={{ flex: 1, display: 'flex', flexDirection: 'column', lineHeight: 1.2 }}><span style={{ fontSize: p.ind ? 14 : 15 }}>{p.ind ? '· ' : ''}{p.name}</span><span style={{ color: C.dim, fontSize: 11 }}>{p.sub}</span></span>
+    {p.info !== undefined && <span {...tp(() => { onClose(); onInfo(p.info); })} title="About" style={{ width: 26, height: 26, flex: 'none', borderRadius: 13, border: '1px solid ' + C.line, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, color: C.acc, fontStyle: 'italic', fontFamily: 'Georgia,serif', marginRight: 6 }}>i</span>}
     <span style={{ color: C.warn, fontSize: 11, letterSpacing: 1 }}>GO ›</span></div>;
   return (<div data-tut="find-panel" style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 5, top: 70, right: 12, bottom: 12, width: 'min(360px, calc(100% - 24px))', display: 'flex', flexDirection: 'column' }}>
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', borderBottom: '1px solid ' + C.line }}>
@@ -2964,6 +3099,9 @@ function GalaxyUI({ eng, gv, wsel }) { // DOM chrome for the galaxy view
     <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}><span style={{ fontSize: 20, color: C.warn }}>{title}</span><span style={{ color: C.dim, fontSize: 12 }}>{sub}</span><span style={{ flex: 1 }} /><span style={{ color: C.dim, fontSize: 13 }}>{dist}</span></div>
     <div style={{ fontSize: 13, margin: '8px 0 12px', opacity: 0.85 }}>{fact}</div><div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{btns}</div></div>;
   const ly = (v) => (v >= 1e6 ? (v / 1e6).toFixed(2) + ' million ly' : Math.round(v).toLocaleString('en') + ' ly');
+  const yrs = (v) => (v >= 1e6 ? (v / 1e6).toFixed(1) + ' million years ago' : v >= 1e4 ? Math.round(v).toLocaleString('en') + ' years ago' : 'in ' + Math.round(new Date().getFullYear() - v));
+  const rows = (r) => <div style={{ margin: '-4px 0 12px', fontSize: 12, lineHeight: 1.6 }}>{r.filter((x) => x[1]).map(([k, v]) => <div key={k}><span style={{ color: C.dim, display: 'inline-block', width: 92 }}>{k}</span>{v}</div>)}</div>;
+  const CLS = { O: 'O: blue, the hottest and rarest', B: 'B: blue-white, very hot', A: 'A: white, like Sirius and Vega', F: 'F: yellow-white', G: 'G: yellow, like our Sun', K: 'K: orange, cooler than the Sun', M: 'M: red, cool; most stars are red dwarfs' };
   return (
     <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 6 }}>
       <div style={{ position: 'absolute', top: 12, left: 12, right: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -2973,10 +3111,10 @@ function GalaxyUI({ eng, gv, wsel }) { // DOM chrome for the galaxy view
         <div onClick={() => eng.galaxyZoom(4)} style={bt({ padding: 10 })} title="Zoom out">−</div><div onClick={() => eng.galaxyZoom(0.25)} style={bt({ padding: 10 })} title="Zoom in">+</div>
         <div onClick={() => eng.galaxyClose()} style={bt()}><Ico n="close" s={18} />CLOSE</div>
       </div>
-      {gv.sel && card(gv.sel.name, 'Galaxy', ly(gv.sel.ly), gv.sel.fact + (gv.sel.home ? ' You are here.' : ' The star systems you visit there are generated.'), <>
+      {gv.sel && card(gv.sel.name, 'Galaxy', ly(gv.sel.ly), <>{gv.sel.fact + (gv.sel.home ? ' You are here.' : ' The star systems you visit there are generated.')}<div style={{ height: 10 }} />{rows([['Type', gv.sel.i === 0 ? 'Barred spiral' : gv.sel.pitch > 0 ? 'Spiral' : 'Irregular'], ['Diameter', ly(gv.sel.R * 2)], ['Its light', gv.sel.ly > 0 && 'left it ' + yrs(gv.sel.ly)]])}</>, <>
         {!gv.sel.home && <div onClick={ok(() => eng.galaxyJump(gv.sel.i))} style={bt({ borderColor: C.warn, color: C.warn })}><Ico n="cruise" s={18} />{gv.sel.i === 0 ? 'JUMP HOME' : 'JUMP'}</div>}
         <div onClick={ok(() => eng.galaxyFocus(gv.sel.i))} style={bt()}><Ico n="find" s={18} />ZOOM IN</div></>)}
-      {!gv.sel && wsel && card(wsel.name, 'Star', wsel.ly.toFixed(1) + ' ly', wsel.fact, <div onClick={ok(() => eng.warpTo(wsel.k))} style={bt({ borderColor: C.warn, color: C.warn })}><Ico n="cruise" s={18} />WARP</div>)}
+      {!gv.sel && wsel && card(wsel.name, 'Star', wsel.ly.toFixed(1) + ' ly', <>{wsel.fact}<div style={{ height: 10 }} />{rows([['Type', !wsel.gal && CLS[wsel.cls]], ['Size', !wsel.gal && wsel.rad && (wsel.rad >= 1.5 || wsel.rad <= 0.7 ? wsel.rad + 'x the Sun' : 'about the Sun\'s size')], ['Its light', 'left it ' + yrs(wsel.ly)], ['Planets', wsel.known ? 'known planets, modelled from real data' : 'generated']])}</>, <div onClick={ok(() => eng.warpTo(wsel.k))} style={bt({ borderColor: C.warn, color: C.warn })}><Ico n="cruise" s={18} />WARP</div>)}
       {!gv.sel && !wsel && <div style={{ position: 'absolute', bottom: 16, left: 0, right: 0, textAlign: 'center', color: C.dim, fontSize: 12, textShadow: '0 1px 3px #000' }}>Drag to rotate · pinch / scroll / − + to zoom · tap a galaxy (or a star near the Sun)</div>}
     </div>);
 }
@@ -3212,9 +3350,10 @@ function Overlay({ eng }) {
       {passOpen && !mapOut && <PassportPanel eng={eng} onClose={() => setPassOpen(false)} />}
       {!mapOut && <TimeChip eng={eng} ui={ui} open={timeOpen} onTap={() => { eng.unlockMouse(); setMenu(false); setTimeOpen(!timeOpen); }} />}
       {timeOpen && !mapOut && <TimePanel eng={eng} ui={ui} onClose={() => setTimeOpen(false)} />}
-      {info && !mapOut && <InfoPanel eng={eng} id={info} onClose={() => setInfo(null)} onFind={openFind} />}
+      {info && !mapOut && (typeof info === 'string' ? <InfoPanel eng={eng} id={info} onClose={() => setInfo(null)} onFind={openFind} onPlace={(k) => setInfo({ p: k })} />
+        : info.p !== undefined ? <PlaceInfo eng={eng} k={info.p} onClose={() => setInfo(null)} /> : <ConInfo eng={eng} i={info.c} onClose={() => setInfo(null)} />)}
       {peek && !info && !list && !find && !mapOut && !ui.tour && !ui.wsel && <Peek eng={eng} ui={ui} id={peek} onAbout={() => { eng.unlockMouse(); setInfo(peek); setPeek(null); }} onClose={() => setPeek(null)} />}
-      {find !== null && <FindPanel eng={eng} ui={ui} q={find} setQ={setFind} onClose={() => setFind(null)} cache={placesRef} />}
+      {find !== null && <FindPanel eng={eng} ui={ui} q={find} setQ={setFind} onClose={() => setFind(null)} cache={placesRef} onInfo={(x) => { eng.unlockMouse(); setInfo(x); }} />}
       {tours && !mapOut && <div style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 5, top: 70, right: 12, width: 'min(360px, calc(100% - 24px))', maxHeight: 'calc(100% - 82px)', display: 'flex', flexDirection: 'column' }}>
         <div style={{ display: 'flex', alignItems: 'center', padding: '12px 14px', borderBottom: '1px solid ' + C.line }}><span style={{ flex: 1, letterSpacing: 1 }}>GUIDED TOURS</span><span {...tap(() => setTours(false))} style={{ cursor: 'pointer', display: 'flex' }}><Ico n="close" s={22} /></span></div>
         <div style={{ overflowY: 'auto', padding: 6 }}>
