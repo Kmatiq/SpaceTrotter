@@ -87,6 +87,7 @@ export const PLACES = {
   luna: 'Apollo 11|0.67|23.47|l|1;Apollo 12|-3.01|-23.42|l|2;Apollo 14|-3.65|-17.47|l|2;Apollo 15|26.13|3.63|l|2;Apollo 16|-8.97|15.5|l|2;Apollo 17|20.19|30.77|l|2;Tycho|-43.31|-11.36|x|1;Copernicus|9.62|-20.08|x|1;Kepler|8.12|-38.01|x|2;' +
     'Aristarchus|23.7|-47.4|x|2;Plato|51.6|-9.4|x|2;Clavius|-58.4|-14.4|x|2;Sea of Tranquility|8.5|31.4|s|1;Sea of Serenity|28|17.5|s|1;Sea of Rains|32.8|-15.6|s|1;Ocean of Storms|18.4|-57.4|s|1;Sea of Crises|17|59.1|s|1;Sea of Clouds|-21.3|-16.6|s|2;' +
     'Apennine Mountains|18.9|-3.7|x|2;Lunar South Pole|-89|0|x|1;Tsiolkovskiy|-20.4|129.1|x|2;Mare Orientale|-19.4|-92.8|s|2',
+  mercury: 'Caloris Basin|31|166|x|1;Hokusai (bright rays)|57.8|16.8|x|1;Rachmaninoff|27.6|57.6|x|2;Kuiper|-11.3|-31.5|x|2;Beethoven|-20.3|-124.2|x|2',
   mars: 'Olympus Mons|18.65|-133.8|x|1;Valles Marineris|-13.9|-59.2|s|1;Gale Crater (Curiosity)|-5.4|137.8|l|1;Jezero (Perseverance)|18.44|77.45|l|1;Viking 1|22.27|-47.95|l|2;Opportunity|-1.95|-5.53|l|2;Zhurong|25.1|109.9|l|2;' +
     'Hellas Basin|-42.4|70.5|s|1;Tharsis Volcanoes|1.57|-112.58|s|1;Elysium Mons|25.02|147.21|x|2;North Polar Cap|87|0|s|1;Syrtis Major|8.4|69.5|s|2',
 };
@@ -235,6 +236,47 @@ export const SKY_EVENTS = [
   ['Total lunar eclipse', '7 Sep 2025 - New Delhi', 'moon', '2025-09-07T18:11:00Z', 28.61, 77.21, 216],
   ['Great conjunction', '21 Dec 2020 - Jupiter and Saturn side by side, London', 'jupiter', '2020-12-21T16:45:00Z', 51.5, -0.13, 20],
 ];
+/* Body facts (NASA fact sheets): diameter | surface gravity | day | year/orbit | temperature | moons | atmosphere | surface data | about. '' = not shown. */
+export const INFO = {
+  sun: ['1,392,700 km', '274 m/s² (28 g)', '25 days at the equator', '230 million years around the galaxy', '5,500 °C surface, 15 million °C core', '8 planets', 'Hot plasma, mostly hydrogen and helium', '',
+    'A middle-aged yellow dwarf star, 4.6 billion years old. It holds 99.8% of the Solar System\'s mass and turns 4 million tonnes of matter into light every second. Its light takes 8 minutes 20 seconds to reach Earth.'],
+  mercury: ['4,879 km', '3.7 m/s² (0.38 g)', '176 Earth days (sunrise to sunrise)', '88 days', '−180 °C to 430 °C', 'none', 'Almost none', 'real',
+    'The smallest planet and the closest to the Sun. It turns so slowly that one solar day lasts two of its years. Its surface is covered in craters, long cliffs from when the planet shrank as it cooled, and the huge Caloris impact basin. The map is NASA MESSENGER\'s global mosaic.'],
+  venus: ['12,104 km', '8.9 m/s² (0.90 g)', '117 Earth days, turning backwards', '225 days', '464 °C, day and night', 'none', '96% carbon dioxide, 92x Earth\'s pressure, sulphuric-acid clouds', 'generated',
+    'Almost Earth\'s twin in size, but a runaway greenhouse made it the hottest planet. The surface is hidden under permanent clouds; Soviet Venera landers survived there for up to two hours. What you see are the cloud tops.'],
+  earth: ['12,742 km', '9.81 m/s² (1 g)', '24 hours', '365.25 days', '15 °C on average', '1', '78% nitrogen, 21% oxygen', 'real',
+    'The only world known to have life, and liquid water on its surface. Here you fly over real satellite imagery (Sentinel-2), real terrain, real 3D buildings and the real night lights of its cities.'],
+  luna: ['3,474 km', '1.62 m/s² (0.17 g)', '29.5 days (one lunar month)', '27.3 days around Earth', '−173 °C to 127 °C', '', 'None', 'real',
+    'Earth\'s only natural satellite, probably formed from debris when a Mars-sized body hit the young Earth. Twelve people walked here between 1969 and 1972. Imagery and heights come from NASA\'s Lunar Reconnaissance Orbiter.'],
+  mars: ['6,779 km', '3.71 m/s² (0.38 g)', '24 h 37 min', '687 days', '−63 °C on average', '2 (Phobos and Deimos)', '95% carbon dioxide, under 1% of Earth\'s pressure', 'real',
+    'A cold desert with the biggest volcano (Olympus Mons) and the longest canyon (Valles Marineris) in the Solar System. Rivers and lakes once flowed here. Imagery is from NASA\'s Viking orbiters, heights from the MOLA laser altimeter.'],
+  jupiter: ['139,820 km', '24.8 m/s² (2.5 g)', '9 h 56 min', '11.9 years', '−110 °C at the cloud tops', '95+', 'Hydrogen and helium', 'generated',
+    'The largest planet: more than twice the mass of all the other planets together. The Great Red Spot is a storm wider than Earth that has raged for at least 190 years. The cloud bands here are generated to look like NASA images.'],
+  io: ['3,643 km', '1.80 m/s² (0.18 g)', '1.8 days (same face to Jupiter)', '1.8 days around Jupiter', '−130 °C, lava up to 1,600 °C', '', 'Very thin sulphur dioxide', 'generated',
+    'The most volcanic body in the Solar System, with over 400 active volcanoes, heated by Jupiter\'s tides. Its position is real (JPL); the surface is an artist\'s impression.'],
+  europa: ['3,122 km', '1.31 m/s² (0.13 g)', '3.6 days (same face to Jupiter)', '3.6 days around Jupiter', '−160 °C', '', 'Trace oxygen', 'generated',
+    'An icy shell over a global ocean with about twice the water of Earth\'s oceans. One of the best places to look for life beyond Earth. NASA\'s Europa Clipper arrives in 2030.'],
+  ganymede: ['5,268 km', '1.43 m/s² (0.15 g)', '7.2 days (same face to Jupiter)', '7.2 days around Jupiter', '−163 °C', '', 'Trace oxygen', 'generated',
+    'The largest moon in the Solar System, bigger than Mercury, and the only moon with its own magnetic field. ESA\'s JUICE probe arrives in 2031.'],
+  saturn: ['116,460 km', '10.4 m/s² (1.07 g)', '10 h 33 min', '29.4 years', '−140 °C at the cloud tops', '270+', 'Hydrogen and helium', 'generated',
+    'Less dense than water. Its rings are 280,000 km wide but mostly only about 10 metres thick, made of ice chunks from dust grains to houses. Right now the rings are close to edge-on as seen from Earth.'],
+  titan: ['5,150 km', '1.35 m/s² (0.14 g)', '16 days (same face to Saturn)', '16 days around Saturn', '−179 °C', '', '95% nitrogen, 1.5x Earth\'s pressure', 'generated',
+    'The only moon with a thick atmosphere, and the only place besides Earth with liquid seas on its surface: of methane and ethane. ESA\'s Huygens landed here in 2005; NASA\'s Dragonfly drone is due to arrive in 2034.'],
+  uranus: ['50,724 km', '8.9 m/s² (0.90 g)', '17 h 14 min, turning backwards', '84 years', '−195 °C', '28+', 'Hydrogen, helium, methane', 'generated',
+    'An ice giant that rolls around the Sun on its side, tilted 98 degrees, so each pole gets 42 years of sunlight and then 42 years of night. Only Voyager 2 has visited, in 1986.'],
+  neptune: ['49,244 km', '11.2 m/s² (1.14 g)', '16 h 6 min', '165 years', '−200 °C', '16', 'Hydrogen, helium, methane', 'generated',
+    'The windiest planet, with gusts over 2,000 km/h. It was found in 1846 by mathematics, from the way it pulled on Uranus, before anyone saw it. Voyager 2 flew past in 1989.'],
+  triton: ['2,707 km', '0.78 m/s² (0.08 g)', '5.9 days (same face to Neptune)', '5.9 days around Neptune, backwards', '−235 °C', '', 'Very thin nitrogen', 'generated',
+    'Orbits backwards, so it was probably a dwarf planet captured from the Kuiper belt. Voyager 2 saw geysers of nitrogen shooting 8 km high. One of the coldest surfaces ever measured.'],
+  halley: ['about 15 x 8 km (nucleus)', '', '2.2 days', '76 years', '', '', 'A coma and tail when near the Sun', 'generated',
+    'The most famous comet, seen and recorded every 76 years since at least 240 BC. ESA\'s Giotto flew 600 km from its nucleus in 1986. Next closest to the Sun on 28 July 2061.'],
+  iss: ['109 m wide, 420 tonnes', '', '', '92 minutes around Earth', '', '', '', 'live',
+    'The largest thing humans have built in space, crewed without a break since November 2000. It circles Earth 16 times a day at 28,000 km/h. Its position here comes live from tracking data (CelesTrak).'],
+  tiangong: ['about 55 m, 100 tonnes', '', '', '91 minutes around Earth', '', '', '', 'live',
+    'China\'s space station, assembled from 2021 to 2022 and crewed by teams of three. Its position comes live from tracking data (CelesTrak).'],
+  hubble: ['13.2 m long, 11 tonnes', '', '', '95 minutes around Earth', '', '', '', 'live',
+    'Launched in 1990 and repaired five times by astronauts, Hubble has made over 1.6 million observations, from the age of the universe to planets around other stars. Its position comes live from tracking data (CelesTrak).'],
+};
 export const TOURS = [
   { name: 'Capitals of Europe', desc: 'Six great cities seen from the air.', stops: [
     { p: 'Stockholm', t: 'Built on 14 islands where Lake Malaren meets the Baltic Sea.' },
@@ -1633,8 +1675,17 @@ async function createEngine(canvas, systemId, opts = {}) {
     const a = el6[0], e = el6[1], I = el6[2] * D2R, w = (el6[4] - el6[5]) * D2R, Om = el6[5] * D2R, xp = a * (Math.cos(E) - e), yp = a * Math.sqrt(1 - e * e) * Math.sin(E);
     const cw = Math.cos(w), sw = Math.sin(w), cO = Math.cos(Om), sO = Math.sin(Om), cI = Math.cos(I), sI = Math.sin(I);
     const x = (cw * cO - sw * sO * cI) * xp + (-sw * cO - cw * sO * cI) * yp, y = (cw * sO + sw * cO * cI) * xp + (-sw * sO + cw * cO * cI) * yp, z = sw * sI * xp + cw * sI * yp, r = Math.hypot(x, y, z), k = sys.au(r) / r;
-    o[0] = x * k; o[1] = z * k; o[2] = -y * k;
+    o[0] = x * k; o[1] = z * k; o[2] = -y * k; o.r = r; o.x = x; o.y = y; o.z = z; // real heliocentric AU kept for the info panel
   }
+  function realAU(b) { const T = (jdNow() - 2451545) / 36525; jplSet(b, T); const M = ((el6[3] - el6[4]) * D2R) % 6.283185307179586, e = el6[1]; let E = M; for (let k = 0; k < 8; k++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E)); const o = []; jplPos(E, o); return [o.x, o.y, o.z]; }
+  function bodyInfo(id) { // live numbers for the About panel (real units, not game units)
+    const i = sys.idx[id]; if (i === undefined || sys.def.id !== 'sol') return null; const b = sys.list[i], out = {}, ea = sys.idx.earth; let h = b;
+    while (h && !h.jpl && h.parent > 0) h = sys.list[h.parent];
+    if (h && h.jpl) { const P = realAU(h); out.sunAU = Math.hypot(P[0], P[1], P[2]); if (h.id !== 'earth' && ea !== undefined) { const E = realAU(sys.list[ea]); out.earthAU = Math.hypot(P[0] - E[0], P[1] - E[1], P[2] - E[2]); } }
+    if (b.id === 'luna') { const dd = jdNow() - 2451545; out.earthKm = 385001 - 20905 * Math.cos((134.963 + 13.064993 * dd) * D2R); }
+    if (b.norad && SATS[b.norad]) { const se = SATS[b.norad]; satECEF(se, jdNow(), kp); const r = Math.hypot(kp[0], kp[1], kp[2]); out.altKm = r - 6371; out.kms = Math.sqrt(MU * (2 / r - 1 / se.a));
+      out.lat = Math.asin(kp[2] / r) / D2R; out.lon = Math.atan2(kp[1], kp[0]) / D2R; }
+    return out; }
   function updateOrbits(t) {
     const jd = jd0 + t * TS, T = (jd - 2451545) / 36525, dd = jd - 2451545;
     for (let i = 0; i < sys.n; i++) {
@@ -2656,7 +2707,7 @@ async function createEngine(canvas, systemId, opts = {}) {
       date: new Date((jdNow() - 2440587.5) * 86400000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC', narrow: canvas.clientWidth < 560, realTime: TS === TSR, rate: Math.round(TS * 86400), live: TS === TSR && Math.abs(jdNow() - Date.now() / 86400000 - 2440587.5) < 60 / 86400, clock: jdNow(), photo, con: conMode, buildings: city.on, shadows: shadowsOn, photo3d: g3d.on, ionDown: !!g3d.down, osm: osm.vis, g3d: g3d.vis ? g3d.credit || 'Google' : '', world3d: osm.on, sky: skyT.saved ? { name: CONSTELLATIONS[skyT.ci].name, site: skyT.site[0], when: skyT.when, phase: skyT.phase } : null, city: city.vis || (gF[67] > 0 && gF[43] > 0 && (dist(sys.idx.earth) - sys.list[sys.idx.earth].R) < sys.list[sys.idx.earth].R * 0.004), galaxy: gx.on ? { focus: gx.focus, sel: gx.sel < 0 ? null : { i: gx.sel, name: GALAXIES[gx.sel].name, fact: GALAXIES[gx.sel].fact, ly: GALAXIES[gx.sel].ly, home: gx.sel === 0 ? !STARS[here].gal : STARS[here].id === GALAXIES[gx.sel].id }, far: gx.dist > 600000 } : null, warp: wp.on, wsel: wsel < 0 ? null : { k: wsel, name: STARS[wsel].name, fact: STARS[wsel].fact, ly: starDir(wsel, sd3), known: !!STARS[wsel].planets }, auto: ap.on || ap.pend ? sys.lm[ap.k].name : null, third: thirdPerson, sound: au.on, touch: tc.on, help: showHelp, stats: showStats, bench: bench.on, system: sys.def.name, landed,
       map: { on: mp.on, a: mp.a, focus: sys.list[mp.focus].id, focusName: sys.list[mp.focus].name, sel: mp.sel < 0 ? null : (() => { const b = sys.list[mp.sel];
         return { id: b.id, name: b.name, type: b.type, dist: dist(mp.sel) - b.R, fact: b.def && b.def.fact, found: !!disc[mp.sel], kids: sys.list.some((x) => x.parent === mp.sel) && mp.sel !== mp.focus }; })() } }; },
-    bodies: () => sys.list.map((b, i) => b.off ? null : ({ id: b.id, name: b.name, type: b.type, parent: b.parent >= 0 ? sys.list[b.parent].id : null, dist: dist(i) - b.R, found: !!disc[i],
+    bodyInfo, bodies: () => sys.list.map((b, i) => b.off ? null : ({ id: b.id, name: b.name, type: b.type, parent: b.parent >= 0 ? sys.list[b.parent].id : null, dist: dist(i) - b.R, found: !!disc[i],
       color: b.type === 'star' ? b.star.color : (b.def.surface && b.def.surface.c && b.def.surface.c[0]) || null })).filter(Boolean),
     cruiseTo: (id) => { const i = sys.idx[id]; if (i === undefined || bench.on) return false; audioInit(); setTgt(i); // from the map: lock + charge (or retarget an active cruise)
       if (cruise || charge >= 0) return true; if (dist(i) > sys.list[i].arrive * 1.2) { charge = 1.2; cruiseV = 0; return true; } return false; },
@@ -2753,6 +2804,7 @@ function findTree(eng, ui) {
       node('Natural wonders', null, on('earth', (p) => p.kc === 'n' || (p.kc === 'x' && !DARK.includes(p.name)))), node('Wonders built by people', null, on('earth', (p) => p.kc === 'h')),
       node('Landscapes', null, on('earth', (p) => p.kc === 's' && !SEAS.test(p.name))), node('Dark-sky sites', 'stargazing spots', on('earth', (p) => DARK.includes(p.name)))]),
     node('The Moon', 'Apollo sites, craters, seas', [node('Apollo landing sites', null, on('luna', (p) => p.kc === 'l')), node('Craters & mountains', null, on('luna', (p) => p.kc === 'x' || p.kc === 'm')), node('Seas (maria)', null, on('luna', (p) => p.kc === 's'))]),
+    node('Mercury', 'basins and craters (MESSENGER)', on('mercury', () => true)),
     node('Mars', 'volcanoes, canyons, rovers', [node('Volcanoes & canyons', null, on('mars', (p) => p.kc === 'x' || p.kc === 'm')), node('Regions', null, on('mars', (p) => p.kc === 's')), node('Rover & lander sites', null, on('mars', (p) => p.kc === 'l'))]),
     node('Stars', 'warp to another star', [node('Famous stars', null, FAMOUS.map((n) => S.find((x) => x.name === n && !x.here)).filter(Boolean).map(st)),
       node('Nearest stars', 'within 20 light-years', S.filter((x) => !x.here && x.kind === 'Star' && !x.gen && x.ly < 20).sort((a, b) => a.ly - b.ly).map(st)),
@@ -2806,6 +2858,47 @@ function TimePanel({ eng, onClose, ui }) {
         <div style={{ fontSize: 10, color: C.dim, lineHeight: 1.4 }}>Time keeps running from the moment you pick, at the speed above. Planets, Moon, satellites, aurora and daylight all follow.</div>
       </>}
     </div></div>);
+}
+const SURF = { real: ['REAL NASA / ESA IMAGERY', '#7dffc8'], generated: ['SURFACE GENERATED (ARTIST\'S IMPRESSION)', '#ffc35a'], live: ['LIVE POSITION', '#7dffc8'] };
+function sightsOf(eng, id) { const P = eng.places().filter((p) => p.bid === id); // the places worth a trip, best first
+  const pick = id === 'earth' ? P.filter((p) => (p.kc === 'h' || p.kc === 'n') ).slice(0, 14) : P; return pick.slice(0, 16); }
+function InfoPanel({ eng, id, onClose, onFind }) {
+  const [, tick] = useState(0); useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 1000); return () => clearInterval(t); }, []);
+  const B = eng.bodies().find((b) => b.id === id); if (!B) return null;
+  const I = INFO[id], L = eng.bodyInfo(id) || {}, tp = (fn) => ({ onClick: (e) => { e.stopPropagation(); fn(); } }), S = sightsOf(eng, id);
+  const row = (k, v) => v ? <div key={k} style={{ display: 'flex', gap: 10, padding: '5px 0', borderBottom: '1px solid rgba(120,200,255,.08)', fontSize: 12 }}><span style={{ width: 96, flex: 'none', color: C.dim }}>{k}</span><span style={{ color: C.fg }}>{v}</span></div> : null;
+  const lt = (au) => { const m = au * 499.005 / 60; return m < 60 ? m.toFixed(1) + ' light-minutes' : (m / 60).toFixed(1) + ' light-hours'; };
+  const sv = I && SURF[I[7]];
+  return (<div style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 6, top: 70, right: 12, bottom: 12, width: 'min(380px, calc(100% - 24px))', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ display: 'flex', alignItems: 'center', padding: '12px 14px', borderBottom: '1px solid ' + C.line }}>
+      <span style={{ flex: 1 }}><span style={{ fontSize: 20, color: C.acc, letterSpacing: 1 }}>{B.name}</span><span style={{ fontSize: 11, color: C.dim, marginLeft: 8 }}>{TYPE_LBL[B.type] || B.type}{B.parent && B.type !== 'planet' ? ' of ' + (eng.bodies().find((x) => x.id === B.parent) || {}).name : ''}</span></span>
+      <span {...tp(onClose)} style={{ cursor: 'pointer', display: 'flex' }}><Ico n="close" s={22} /></span></div>
+    <div style={{ overflowY: 'auto', padding: '12px 14px 16px', WebkitOverflowScrolling: 'touch' }}>
+      {sv && <div style={{ display: 'inline-block', fontSize: 9, letterSpacing: 1.5, padding: '3px 7px', borderRadius: 8, border: '1px solid ' + sv[1], color: sv[1], marginBottom: 10 }}>{sv[0]}</div>}
+      <div style={{ fontSize: 13, lineHeight: 1.5, color: C.fg, opacity: 0.92, marginBottom: 12 }}>{I ? I[8] : B.fact}</div>
+      <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
+        <div {...tp(() => { onClose(); if (!eng.cruiseTo(id)) eng.setTarget(id); })} style={{ flex: 1, textAlign: 'center', padding: '10px 6px', borderRadius: 10, border: '1px solid ' + C.warn, color: C.warn, cursor: 'pointer', fontSize: 12, letterSpacing: 1 }}>FLY HERE</div>
+        {S.length > 0 && <div {...tp(() => document.getElementById('info-sights') && document.getElementById('info-sights').scrollIntoView({ behavior: 'smooth' }))} style={{ flex: 1, textAlign: 'center', padding: '10px 6px', borderRadius: 10, border: '1px solid ' + C.line, cursor: 'pointer', fontSize: 12, letterSpacing: 1 }}>SIGHTS ({S.length})</div>}</div>
+      {(L.altKm || L.sunAU || L.earthKm) && <div style={{ fontSize: 10, color: C.dim, letterSpacing: 2, margin: '4px 0 2px' }}>RIGHT NOW</div>}
+      {row('Altitude', L.altKm && Math.round(L.altKm) + ' km')}{row('Speed', L.kms && (L.kms * 3600).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' km/h')}
+      {row('Over', L.lat !== undefined && Math.abs(L.lat).toFixed(1) + '°' + (L.lat >= 0 ? 'N ' : 'S ') + Math.abs(L.lon).toFixed(1) + '°' + (L.lon >= 0 ? 'E' : 'W'))}
+      {row('From Earth', L.earthKm ? Math.round(L.earthKm).toLocaleString('en-US') + ' km' : L.earthAU && (L.earthAU * 149.598).toFixed(0) + ' million km (' + lt(L.earthAU) + ')')}
+      {id !== 'sun' && B.type !== 'station' && row('From the Sun', L.sunAU && (L.sunAU * 149.598).toFixed(0) + ' million km (' + L.sunAU.toFixed(2) + ' AU)')}
+      {I && <><div style={{ fontSize: 10, color: C.dim, letterSpacing: 2, margin: '12px 0 2px' }}>FACTS</div>
+        {row(B.type === 'station' ? 'Size' : 'Diameter', I[0])}{row('Gravity', I[1])}{row('Day', I[2])}{row(B.type === 'planet' ? 'Year' : 'Orbit', I[3])}{row('Temperature', I[4])}{row('Moons', I[5])}{row('Atmosphere', I[6])}</>}
+      {S.length > 0 && <><div id="info-sights" style={{ fontSize: 10, color: C.dim, letterSpacing: 2, margin: '14px 0 6px' }}>SIGHTS · TAP TO FLY THERE</div>
+        {S.map((p) => <div key={p.k} {...tp(() => { onClose(); eng.goPlace(p.k); })} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 10px', borderRadius: 10, cursor: 'pointer', border: '1px solid rgba(120,200,255,.12)', marginBottom: 6 }}>
+          <span style={{ color: C.acc }}><Ico n="cruise" s={14} /></span><span style={{ flex: 1, display: 'flex', flexDirection: 'column', lineHeight: 1.2 }}><span style={{ fontSize: 13 }}>{p.name}</span><span style={{ fontSize: 10, color: C.dim }}>{p.kind}</span></span></div>)}
+        {id === 'earth' && <div {...tp(() => { onClose(); onFind(); })} style={{ fontSize: 12, color: C.acc, cursor: 'pointer', padding: '6px 2px' }}>All cities, mountains and wonders: open FIND ›</div>}</>}
+    </div></div>);
+}
+function Peek({ eng, id, onAbout, onClose, ui }) { // short card when a new world is targeted or reached: name, one line, About / Sights
+  const B = eng.bodies().find((b) => b.id === id); if (!B) return null; const n = sightsOf(eng, id).length, tp = (fn) => ({ onClick: (e) => { e.stopPropagation(); fn(); } });
+  const bt = { padding: '7px 10px', borderRadius: 9, border: '1px solid ' + C.line, cursor: 'pointer', fontSize: 11, letterSpacing: 1, whiteSpace: 'nowrap' };
+  return <div style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 4, left: '50%', bottom: ui.touch ? 104 : 16, transform: 'translateX(-50%)', width: 'min(440px, calc(100% - 24px))', padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 10 }}>
+    <span style={{ flex: 1, minWidth: 0, lineHeight: 1.25 }}><span style={{ color: C.acc, fontSize: 15 }}>{B.name}</span><span style={{ color: C.dim, fontSize: 11 }}> · {TYPE_LBL[B.type] || B.type}</span><br /><span style={{ fontSize: 11, opacity: 0.8, display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{(INFO[id] && INFO[id][0] ? INFO[id][0] + ' · ' : '') + (B.fact || '')}</span></span>
+    <span {...tp(onAbout)} style={{ ...bt, color: C.acc, borderColor: 'rgba(125,255,200,.55)' }}>ABOUT{n ? ' · ' + n + ' SIGHTS' : ''}</span>
+    <span {...tp(onClose)} style={{ cursor: 'pointer', display: 'flex', opacity: 0.7 }}><Ico n="close" s={16} /></span></div>;
 }
 function PassportPanel({ eng, onClose }) {
   const P = eng.passport(), tp = (fn) => ({ onClick: (e) => { e.stopPropagation(); fn(); } }), pct = (x) => Math.round(x * 100);
@@ -2887,7 +2980,7 @@ function GalaxyUI({ eng, gv, wsel }) { // DOM chrome for the galaxy view
       {!gv.sel && !wsel && <div style={{ position: 'absolute', bottom: 16, left: 0, right: 0, textAlign: 'center', color: C.dim, fontSize: 12, textShadow: '0 1px 3px #000' }}>Drag to rotate · pinch / scroll / − + to zoom · tap a galaxy (or a star near the Sun)</div>}
     </div>);
 }
-function MapUI({ eng, m, sysName, date }) { // DOM chrome for the 3D map: header, close, selected-body card (the map itself is the real 3D scene)
+function MapUI({ eng, m, sysName, date, onInfo }) { // DOM chrome for the 3D map: header, close, selected-body card (the map itself is the real 3D scene)
   const selT = useRef(0), last = useRef(null), sel = m.sel;
   if ((sel && sel.id) !== last.current) { last.current = sel && sel.id; selT.current = performance.now(); }
   const ok = (fn) => () => { if (performance.now() - selT.current > 400) fn(); }; // swallow the ghost click of the tap that selected
@@ -2908,6 +3001,7 @@ function MapUI({ eng, m, sysName, date }) { // DOM chrome for the 3D map: header
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <div onClick={ok(() => { eng.mapClose(); if (!eng.cruiseTo(sel.id)) eng.setTarget(sel.id); })} style={bt({ borderColor: C.warn, color: C.warn })}><Ico n="cruise" s={18} />CRUISE HERE</div>
           <div onClick={ok(() => eng.setTarget(sel.id))} style={bt()}><Ico n="tgt" s={18} />TARGET</div>
+          <div onClick={ok(() => { eng.mapClose(); onInfo(sel.id); })} style={bt()}>ABOUT</div>
           {sel.kids && <div onClick={ok(() => eng.mapFocus(sel.id))} style={bt()}><Ico n="map" s={18} />MOONS</div>}
           <span style={{ flex: 1 }} /><div onClick={() => eng.mapSelect(null)} style={bt({ padding: '10px' })}><Ico n="close" s={16} /></div>
         </div></div>}
@@ -3015,14 +3109,18 @@ function Credits({ ui }) { // data credits, shown only while that data is on scr
   </div>;
 }
 function Overlay({ eng }) {
-  const [shared, setShared] = useState(false), [more, setMore] = useState(false), [timeOpen, setTimeOpen] = useState(false), [passOpen, setPassOpen] = useState(false), [ui, setUi] = useState(null), [list, setList] = useState(null), [menu, setMenu] = useState(false), [help, setHelp] = useState(false), [tours, setTours] = useState(false), [tut, setTut] = useState(() => { try { return /tutorial/.test(location.search) || (!localStorage.getItem(TUT_KEY) && !/headless|[?&]at=/.test(location.search)); } catch (e) { return false; } }), [find, setFind] = useState(null);
+  const [shared, setShared] = useState(false), [info, setInfo] = useState(null), [peek, setPeek] = useState(null), [more, setMore] = useState(false), [timeOpen, setTimeOpen] = useState(false), [passOpen, setPassOpen] = useState(false), [ui, setUi] = useState(null), [list, setList] = useState(null), [menu, setMenu] = useState(false), [help, setHelp] = useState(false), [tours, setTours] = useState(false), [tut, setTut] = useState(() => { try { return /tutorial/.test(location.search) || (!localStorage.getItem(TUT_KEY) && !/headless|[?&]at=/.test(location.search)); } catch (e) { return false; } }), [find, setFind] = useState(null);
   useEffect(() => { const id = setInterval(() => { setUi(eng.ui); if (list) setList(eng.bodies()); }, 120); return () => clearInterval(id); }, [eng, list]);
-  useEffect(() => { const k = (e) => { if (e.target && e.target.tagName === 'INPUT') { if (e.code === 'Escape') setFind(null); return; } if (e.code === 'Slash') { e.preventDefault(); openFind(); } else if (e.code === 'KeyT') { e.preventDefault(); openList(); } else if (e.code === 'KeyN') { eng.unlockMouse(); setList(null); setMenu(false); if (eng.ui.map.on) eng.mapClose(); else eng.mapOpen(); } else if (e.code === 'Escape') { setList(null); setMenu(false); setHelp(false); setFind(null); eng.mapClose(); eng.galaxyClose(); } };
+  useEffect(() => { const k = (e) => { if (e.target && e.target.tagName === 'INPUT') { if (e.code === 'Escape') setFind(null); return; } if (e.code === 'Slash') { e.preventDefault(); openFind(); } else if (e.code === 'KeyT') { e.preventDefault(); openList(); } else if (e.code === 'KeyI') { eng.unlockMouse(); setList(null); setFind(null); setMenu(false); setInfo((x) => (x ? null : eng.ui.target)); } else if (e.code === 'KeyN') { eng.unlockMouse(); setList(null); setMenu(false); if (eng.ui.map.on) eng.mapClose(); else eng.mapOpen(); } else if (e.code === 'Escape') { setList(null); setMenu(false); setHelp(false); setFind(null); eng.mapClose(); eng.galaxyClose(); } };
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); });
-  const placesRef = useRef(null), sysRef = useRef(null);
+  const placesRef = useRef(null), sysRef = useRef(null), pk = useRef({ t: null, c: false, h: 0 });
+  useEffect(() => { if (!ui) return; const P = pk.current, show = (id) => { setPeek(id); clearTimeout(P.h); P.h = setTimeout(() => setPeek(null), 9000); };
+    if (P.t !== null && ui.target !== P.t && !ui.bench && !ui.tour) show(ui.target); // a new target: what is it?
+    else if (P.c && !ui.cruise && !ui.bench && !ui.tour) show(ui.target); // arrived
+    P.t = ui.target; P.c = !!ui.cruise; }, [ui && ui.target, ui && ui.cruise]);
   if (!ui) return null;
   if (sysRef.current !== ui.system) { sysRef.current = ui.system; placesRef.current = null; }
-  function openFind() { eng.unlockMouse(); setMenu(false); setList(null); setFind((f) => (f === null ? '' : null)); }
+  function openFind() { eng.unlockMouse(); setMenu(false); setList(null); setInfo(null); setFind((f) => (f === null ? '' : null)); }
   function openList() { eng.unlockMouse(); setMenu(false); setFind(null); setList((l) => (l ? null : eng.bodies())); }
   const btn = (extra) => ({ ...panel, pointerEvents: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2, cursor: 'pointer',
     font: '600 11px ui-monospace,Consolas,monospace', letterSpacing: 1, userSelect: 'none', WebkitUserSelect: 'none', touchAction: 'none', ...extra });
@@ -3102,7 +3200,8 @@ function Overlay({ eng }) {
               <span style={{ flex: 1, display: 'flex', flexDirection: 'column', lineHeight: 1.2 }}>
                 <span style={{ color: on ? C.acc : C.fg, fontSize: depth(b) > 1 ? 13 : 15 }}>{b.name}{!b.found && <span style={{ color: C.warn, fontSize: 10, marginLeft: 6 }}>UNCHARTED</span>}</span>
                 <span style={{ color: C.dim, fontSize: 11 }}>{TYPE_LBL[b.type]}</span></span>
-              <span style={{ color: C.dim, fontSize: 12 }}>{fmtD(b.dist)}</span></div>); })}
+              <span style={{ color: C.dim, fontSize: 12 }}>{fmtD(b.dist)}</span>
+              <span {...tap(() => { setList(null); setInfo(b.id); })} title="About" style={{ marginLeft: 4, width: 26, height: 26, flex: 'none', borderRadius: 13, border: '1px solid ' + C.line, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, color: C.acc, fontStyle: 'italic', fontFamily: 'Georgia,serif' }}>i</span></div>); })}
         </div>
         <div style={{ padding: '8px 14px', fontSize: 11, color: C.dim, borderTop: '1px solid ' + C.line }}>Tip: you can also tap / click a planet on screen</div>
       </div>}
@@ -3113,6 +3212,8 @@ function Overlay({ eng }) {
       {passOpen && !mapOut && <PassportPanel eng={eng} onClose={() => setPassOpen(false)} />}
       {!mapOut && <TimeChip eng={eng} ui={ui} open={timeOpen} onTap={() => { eng.unlockMouse(); setMenu(false); setTimeOpen(!timeOpen); }} />}
       {timeOpen && !mapOut && <TimePanel eng={eng} ui={ui} onClose={() => setTimeOpen(false)} />}
+      {info && !mapOut && <InfoPanel eng={eng} id={info} onClose={() => setInfo(null)} onFind={openFind} />}
+      {peek && !info && !list && !find && !mapOut && !ui.tour && !ui.wsel && <Peek eng={eng} ui={ui} id={peek} onAbout={() => { eng.unlockMouse(); setInfo(peek); setPeek(null); }} onClose={() => setPeek(null)} />}
       {find !== null && <FindPanel eng={eng} ui={ui} q={find} setQ={setFind} onClose={() => setFind(null)} cache={placesRef} />}
       {tours && !mapOut && <div style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 5, top: 70, right: 12, width: 'min(360px, calc(100% - 24px))', maxHeight: 'calc(100% - 82px)', display: 'flex', flexDirection: 'column' }}>
         <div style={{ display: 'flex', alignItems: 'center', padding: '12px 14px', borderBottom: '1px solid ' + C.line }}><span style={{ flex: 1, letterSpacing: 1 }}>GUIDED TOURS</span><span {...tap(() => setTours(false))} style={{ cursor: 'pointer', display: 'flex' }}><Ico n="close" s={22} /></span></div>
@@ -3146,7 +3247,7 @@ function Overlay({ eng }) {
         {ui.touch ? <div><b style={{ color: C.acc }}>Touch</b><br />Left thumb: move stick (anywhere on the left)<br />Right side: drag to look<br />Tap a planet or label: select target<br />Tap a star in the sky: warp there<br />Target button (top right): list of all targets<br />FIND: search a city, mountain or planet and fly there<br />MAP: live system map, tap a planet to cruise there<br />CRUISE: fly fast to the target, STOP to drop out<br />Hold BOOST / ▲ ▼ / ⟲ ⟳ for boost, up/down, roll</div>
           : <div><b style={{ color: C.acc }}>Keyboard &amp; mouse</b><br />W/S thrust · A/D strafe · Space/X up/down · Q/E roll<br />Mouse look (click to capture) · Shift boost<br />Click a planet or T: choose target · Tab: next target<br />/ search · N map · F supercruise · M sound · P photo mode · C constellations · Y time speed · K pause time · G stats · B benchmark · H hint bar</div>}
         <div style={{ color: C.dim, fontSize: 11, marginTop: 8 }}>Tap to close</div></div>}
-      {ui.map.on && <MapUI eng={eng} m={ui.map} sysName={ui.system} date={ui.date} />}
+      {ui.map.on && <MapUI eng={eng} m={ui.map} sysName={ui.system} date={ui.date} onInfo={(id) => setInfo(id)} />}
       {ui.galaxy && <GalaxyUI eng={eng} gv={ui.galaxy} wsel={ui.wsel} />}
       {/* touch action cluster */}
       {ui.touch && !mapOut && <>
