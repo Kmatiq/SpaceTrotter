@@ -208,6 +208,11 @@ function starDef(st) { // a full star-system definition: real planets where know
     spawn: { near: sp.id, dist: 3.4 }, bodies };
 }
 // JPL "Approximate Positions of the Planets" (Standish), J2000 elements + rates per century: a, e, I, L, long. perihelion, long. node
+// IAU north poles (RA, Dec at J2000) -> real axis tilts; and the big moons on JPL mean elements (epoch 2000-01-01.5; u0 = arg. of perijove + mean anomaly, node, incl. in deg; sidereal period in days),
+// in their planet's equatorial (Laplace) frame. Sources: IAU WGCCRE 2015; JPL SSD planetary satellite mean elements.
+const POLES = { mercury: [281.01, 61.41], venus: [272.76, 67.16], mars: [317.68, 52.89], jupiter: [268.05, 64.49], saturn: [40.58, 83.54], uranus: [257.31, -15.18], neptune: [299.36, 43.46] };
+const MOONS = { io: [20.0, 0, 0, 1.769137786], europa: [30.4, 184.0, 0.5, 3.551181], ganymede: [163.1, 58.5, 0.2, 7.15455296], titan: [90.0, 78.6, 0.3, 15.945421], triton: [63.0, 177.7, 157.3, 5.876854] };
+const eqDir = (ra, de) => { const a = ra * Math.PI / 180, d = de * Math.PI / 180; return [Math.cos(d) * Math.cos(a), Math.cos(d) * Math.sin(a), Math.sin(d)]; };
 const JPL = { mercury: [0.38709927, 3.7e-7, 0.20563593, 1.906e-5, 7.00497902, -0.00594749, 252.2503235, 149472.67411175, 77.45779628, 0.16047689, 48.33076593, -0.12534081],
   venus: [0.72333566, 3.9e-6, 0.00677672, -4.107e-5, 3.39467605, -0.0007889, 181.9790995, 58517.81538729, 131.60246718, 0.00268329, 76.67984255, -0.27769418],
   earth: [1.00000261, 5.62e-6, 0.01671123, -4.392e-5, -1.531e-5, -0.01294668, 100.46457166, 35999.37244981, 102.93768193, 0.32327364, 0, 0],
@@ -986,6 +991,11 @@ function compileSystem(def) {
       a: o.au ? au(o.au) : (o.pr || 0) * list[p].R, period: o.period || 1e9, inc: (o.inc || 0) * D2R, node: (o.node || 0) * D2R, phase: o.phase || 0, ecc: o.ecc || 0,
       spinP: (b.spin && b.spin.period) || 1e9, tilt: ((b.spin && b.spin.tilt) || 0) * D2R, norad: b.norad, off: !!b.norad, jpl: def.id === 'sol' ? JPL[b.id] : undefined });
     const L = list[list.length - 1]; if (L.jpl) { L.a = au(L.jpl[0]); L.ecc = L.jpl[2]; }
+    L.tq = new Float64Array(4); qaxis(L.tq, 0, 0, 0, 1, L.tilt); // axis tilt (made up for other systems; real for the Sun's planets)
+    const pp = def.id === 'sol' && (POLES[b.id] || (MOONS[b.id] && POLES[b.parent]));
+    if (pp) { const P = eq2game(eqDir(pp[0], pp[1])), ax = Math.hypot(P[2], P[0]); if (ax > 1e-9) qaxis(L.tq, 0, P[2] / ax, 0, -P[0] / ax, Math.acos(Math.max(-1, Math.min(1, P[1]))));
+      if (MOONS[b.id]) { const Pe = eqDir(pp[0], pp[1]), N = [-Pe[1], Pe[0], 0], nl = Math.hypot(N[0], N[1]); N[0] /= nl; N[1] /= nl; // node of the planet's equator on the celestial equator
+        const Q = [Pe[1] * N[2] - Pe[2] * N[1], Pe[2] * N[0] - Pe[0] * N[2], Pe[0] * N[1] - Pe[1] * N[0]]; L.mf = [eq2game(N), eq2game(Q), P]; L.me = MOONS[b.id]; } }
   }
   for (const b of list) {
     b.sphere = b.type === 'star' || b.type === 'planet' || b.type === 'moon';
@@ -1628,7 +1638,7 @@ async function createEngine(canvas, systemId, opts = {}) {
       if (b.jpl) { jplSet(b, T); const M = ((el6[3] - el6[4]) * D2R) % 6.283185307179586, e = el6[1]; let E = M; for (let k = 0; k < 8; k++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
         jplPos(E, kp); pos[o] = kp[0]; pos[o + 1] = kp[1]; pos[o + 2] = kp[2];
         if (b.id === 'earth') { qaxis(tq, 0, 1, 0, 0, -OBL); qaxis(sq, 0, 0, 1, 0, (280.46061837 + 360.98564736629 * dd) * D2R); } // real axis, real sidereal rotation
-        else { qaxis(tq, 0, 0, 0, 1, b.tilt); qaxis(sq, 0, 0, 1, 0, (6.283185307179586 * t) / b.spinP); }
+        else { tq.set(b.tq); qaxis(sq, 0, 0, 1, 0, (6.283185307179586 * t) / b.spinP); }
         qmul(bq, i * 4, tq, 0, sq, 0); continue; }
       if (b.id === 'luna') { // real lunar phase/position (low-precision mean elements), compressed distance kept
         const Lm = (218.316 + 13.176396 * dd) * D2R, Mm = (134.963 + 13.064993 * dd) * D2R, Fm = (93.272 + 13.22935 * dd) * D2R, lon = Lm + 6.289 * D2R * Math.sin(Mm), lat = 5.128 * D2R * Math.sin(Fm), p = b.parent * 3;
@@ -1641,12 +1651,16 @@ async function createEngine(canvas, systemId, opts = {}) {
         for (let h = 0; h < 2; h++) { satECEF(se, js + h * 2 / 86400, kp); qrot(h ? t3 : sq, 0, bq, pe * 4, kp[0] * ks, kp[2] * ks, -kp[1] * ks); }
         pos[o] = pos[pe * 3] + sq[0]; pos[o + 1] = pos[pe * 3 + 1] + sq[1]; pos[o + 2] = pos[pe * 3 + 2] + sq[2];
         const ul = Math.hypot(sq[0], sq[1], sq[2]); qlook(bq, i * 4, t3[0] - sq[0], t3[1] - sq[1], t3[2] - sq[2], sq[0] / ul, sq[1] / ul, sq[2] / ul); continue; } // flies modules-first, belly to Earth
+      if (b.me) { const m = b.me, u = (m[0] + 360 * dd / m[3]) * D2R, Om = m[1] * D2R, ci = Math.cos(m[2] * D2R), F = b.mf, p = b.parent * 3; // real position along the real orbit (distance compressed)
+        const x = Math.cos(Om) * Math.cos(u) - Math.sin(Om) * Math.sin(u) * ci, y = Math.sin(Om) * Math.cos(u) + Math.cos(Om) * Math.sin(u) * ci, z = Math.sin(u) * Math.sin(m[2] * D2R);
+        for (let j = 0; j < 3; j++) pos[o + j] = pos[p + j] + b.a * (x * F[0][j] + y * F[1][j] + z * F[2][j]);
+        tq.set(b.tq); qaxis(sq, 0, 0, 1, 0, Math.atan2(y, x) + Math.PI); qmul(bq, i * 4, tq, 0, sq, 0); continue; } // tidally locked
       let M = b.phase + (6.283185307179586 * t) / b.period, x, z;
       if (b.ecc > 0) { let E = M; for (let k = 0; k < 6; k++) E -= (E - b.ecc * Math.sin(E) - M) / (1 - b.ecc * Math.cos(E)); x = b.a * (Math.cos(E) - b.ecc); z = b.a * Math.sqrt(1 - b.ecc * b.ecc) * Math.sin(E); }
       else { x = b.a * Math.cos(M); z = b.a * Math.sin(M); }
       const y = -z * Math.sin(b.inc), zi = z * Math.cos(b.inc), cn = Math.cos(b.node), sn = Math.sin(b.node), p = b.parent * 3;
       pos[o] = pos[p] + x * cn - zi * sn; pos[o + 1] = pos[p + 1] + y; pos[o + 2] = pos[p + 2] + x * sn + zi * cn;
-      qaxis(tq, 0, 0, 0, 1, b.tilt); qaxis(sq, 0, 0, 1, 0, (6.283185307179586 * t) / b.spinP); qmul(bq, i * 4, tq, 0, sq, 0);
+      tq.set(b.tq); qaxis(sq, 0, 0, 1, 0, (6.283185307179586 * t) / b.spinP); qmul(bq, i * 4, tq, 0, sq, 0);
     }
   }
 
@@ -1753,7 +1767,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     const s = BSEG[si], end = si + 1 < BSEG.length ? BSEG[si + 1][1] : 60, u = Math.min(1, (bench.t - s[1]) / (end - s[1])), e = u * u * (3 - 2 * u);
     const bi = sys.idx[s[0]], b = sys.list[bi], r = b.R * s[2] * Math.pow(s[3] / s[2], e), el = s[6] + (s[7] - s[6]) * e;
     const az = s[4] + (s[5] - s[4]) * e + (bi ? Math.atan2(-pos[bi * 3 + 2], -pos[bi * 3]) : 0); // relative to the sub-solar direction
-    qaxis(tq, 0, 0, 0, 1, b.tilt); qrot(t3, 0, tq, 0, Math.cos(el) * Math.cos(az) * r, Math.sin(el) * r, Math.cos(el) * Math.sin(az) * r);
+    tq.set(b.tq || [0, 0, 0, 1]); qrot(t3, 0, tq, 0, Math.cos(el) * Math.cos(az) * r, Math.sin(el) * r, Math.cos(el) * Math.sin(az) * r);
     const o = bi * 3, k = Math.exp(-dt * (3 + 0.55 * Math.log10(1 + Math.hypot(bench.lag[0], bench.lag[1], bench.lag[2])))); // faster for interplanetary hand-offs
     if (si !== bench.seg) { for (let j = 0; j < 3; j++) bench.lag[j] = bench.n === 0 ? 0 : cam[j] - pos[o + j] - t3[j]; bench.seg = si; }
     for (let j = 0; j < 3; j++) { bench.lag[j] = isFinite(bench.lag[j]) ? bench.lag[j] * k : 0; const nc = pos[o + j] + t3[j] + bench.lag[j]; bench.v[j] = (t3[j] + bench.lag[j] - bench.rel[j]) / Math.max(dt, 1e-4); bench.rel[j] = t3[j] + bench.lag[j]; cam[j] = nc; } // exponential hand-off between segments, exact path inside
@@ -1819,7 +1833,10 @@ async function createEngine(canvas, systemId, opts = {}) {
       const M = (k / N) * 6.283185307179586; let x, z;
       if (b.ecc > 0) { x = b.a * (Math.cos(M) - b.ecc); z = b.a * Math.sqrt(1 - b.ecc * b.ecc) * Math.sin(M); } else { x = b.a * Math.cos(M); z = b.a * Math.sin(M); }
       const y = -z * Math.sin(b.inc), zi = z * Math.cos(b.inc), cn = Math.cos(b.node), sn = Math.sin(b.node);
-      const qx = pos[p] + x * cn - zi * sn - cam[0], qy = pos[p + 1] + y - cam[1], qz = pos[p + 2] + x * sn + zi * cn - cam[2], v = project(qx, qy, qz) && !occluded(qx, qy, qz, -1);
+      let qx = pos[p] + x * cn - zi * sn - cam[0], qy = pos[p + 1] + y - cam[1], qz = pos[p + 2] + x * sn + zi * cn - cam[2];
+      if (b.me) { const m = b.me, Om = m[1] * D2R, ci = Math.cos(m[2] * D2R), F = b.mf, ox = Math.cos(Om) * Math.cos(M) - Math.sin(Om) * Math.sin(M) * ci, oy = Math.sin(Om) * Math.cos(M) + Math.cos(Om) * Math.sin(M) * ci, oz = Math.sin(M) * Math.sin(m[2] * D2R); // real orbit plane
+        qx = pos[p] + b.a * (ox * F[0][0] + oy * F[1][0] + oz * F[2][0]) - cam[0]; qy = pos[p + 1] + b.a * (ox * F[0][1] + oy * F[1][1] + oz * F[2][1]) - cam[1]; qz = pos[p + 2] + b.a * (ox * F[0][2] + oy * F[1][2] + oz * F[2][2]) - cam[2]; }
+      const v = project(qx, qy, qz) && !occluded(qx, qy, qz, -1);
       if (v && ok && Math.abs(scr[0] - px) + Math.abs(scr[1] - py) < 4 * W) seg(px, py, scr[0], scr[1], cr, cg, cb, a, w);
       ok = v; px = scr[0]; py = scr[1];
     }

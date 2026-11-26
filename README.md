@@ -52,6 +52,7 @@ left, look on the right.
 | Photorealistic 3D cities | [Google Photorealistic 3D Tiles](https://developers.google.com/maps/documentation/tile/3d-tiles) via Cesium ion | © Google and data providers |
 | Helsinki 3D model and aerial photo | [City of Helsinki](https://kartta.hel.fi) | CC BY 4.0 |
 | Planet positions | NASA/JPL approximate planetary positions (Standish) | public |
+| Big moons, axis tilts | [JPL satellite mean elements](https://ssd.jpl.nasa.gov/sats/elem/), IAU WGCCRE poles | public |
 | Aurora forecast (live) | [NOAA SWPC OVATION](https://www.swpc.noaa.gov/products/aurora-30-minute-forecast) | public |
 | ISS, Tiangong, Hubble orbits (live) | [CelesTrak](https://celestrak.org) | free to use |
 | Stars | [HYG database v4.1](https://github.com/astronexus/HYG-Database) | CC BY-SA |
