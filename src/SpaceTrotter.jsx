@@ -973,7 +973,7 @@ async function loadSats(done) { // CelesTrak asks clients to cache: refresh at m
   for (const id of SATIDS) if (c.d[id]) { const el = satEl(c.d[id]); if (Math.abs(now - el.jd) < 10) SATS[id] = el; }
   done();
 }
-const GMST = (jd) => (280.46061837 + 360.98564736629 * (jd - 2451545)) * Math.PI / 180;
+export const rateLbl = (r) => (r === 0 ? 'paused' : r === 1 ? 'real time' : r === 60 ? '1 min / s' : r === 3600 ? '1 h / s' : r === 86400 ? '1 day / s' : r + 'x');
 function compileSystem(def) {
   const S = def.scale, rad = (re) => S.radius * Math.pow(re, S.radiusExp), au = (a) => S.au * Math.pow(a, S.auExp);
   const st = def.star, list = [{ id: st.id, name: st.name, type: 'star', R: rad(st.radius), parent: -1, star: st, def: { fact: st.fact }, tilt: 0, spinP: 1e9, a: 0, ecc: 0, inc: 0, node: 0 }];
@@ -1591,11 +1591,10 @@ async function createEngine(canvas, systemId, opts = {}) {
     loadLog(); toastI = -1; charge = -1; { const k = STARS.findIndex((x) => x.id === id); here = k >= 0 ? k : 0; } wsel = -1;
     const sp = def.spawn || {}; target = sys.idx[sp.near] || 1; jd0 += simT * TS; simT = 0; updateOrbits(0);
     placeNear(target, sp.dist || 4); cruise = false;
-    if (def.id === 'sol' && sys.idx.earth !== undefined) { // start above Europe at midday: spin Earth so the Sun is over 10°E, then hang 3.2 radii above 38°N 10°E
+    if (def.id === 'sol' && sys.idx.earth !== undefined) { // start over the afternoon side of the real Earth right now: day, sunset line and the first city lights in one view
       const e = sys.idx.earth, ssLon = () => { updateOrbits(0); const o = e * 3, q = e * 4, l = Math.hypot(pos[o], pos[o + 1], pos[o + 2]); tq[0] = -bq[q]; tq[1] = -bq[q + 1]; tq[2] = -bq[q + 2]; tq[3] = bq[q + 3];
         qrot(t3, 0, tq, 0, -pos[o] / l, -pos[o + 1] / l, -pos[o + 2] / l); return Math.atan2(-t3[2], t3[0]); };
-      if (TS === TSF) { eSpin0 = 0; const a0 = ssLon(); eSpin0 = 0.5; const a1 = ssLon(), k = Math.sign(Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0))) || 1; eSpin0 = (Math.atan2(Math.sin(10 * D2R - a0), Math.cos(10 * D2R - a0))) / k; updateOrbits(0); }
-      const la = 38 * D2R, lo = 10 * D2R, q = e * 4, r = sp.dist * sys.list[e].R; qrot(t3, 0, bq, q, Math.cos(la) * Math.cos(lo), Math.sin(la), -Math.cos(la) * Math.sin(lo));
+      const la = 30 * D2R, lo = ssLon() + 50 * D2R, q = e * 4, r = sp.dist * sys.list[e].R; qrot(t3, 0, bq, q, Math.cos(la) * Math.cos(lo), Math.sin(la), -Math.cos(la) * Math.sin(lo));
       ship.ref = e; ship.off[0] = t3[0] * r; ship.off[1] = t3[1] * r; ship.off[2] = t3[2] * r; ship.vel.fill(0); qrot(sq, 0, bq, q, 0, 1, 0); qlook(ship.q, 0, -t3[0], -t3[1], -t3[2], sq[0], sq[1], sq[2]); target = e; }
     return true;
   }
@@ -1607,8 +1606,9 @@ async function createEngine(canvas, systemId, opts = {}) {
     qlook(ship.q, 0, -ship.off[0], -ship.off[1], -ship.off[2], 0, 1, 0);
     if (pitch) { qaxis(dq, 0, 1, 0, 0, pitch); qmul(sq, 0, ship.q, 0, dq, 0); ship.q.set(sq); }
   }
-  const TSF = 0.25, TSR = 1 / 86400; let TS = TSF, jd0 = Date.now() / 86400000 + 2440587.5; // game seconds -> real days (fast: 6 h per second; real time: 1:1)
-  const el6 = new Float64Array(6), kp = new Float64Array(3); let evO = null, evJ = 0; const ev3 = new Float64Array(3); let eSpin0 = 0; const satJ = Date.now() / 86400000 + 2440587.5, wrapA = (x) => x - 6.283185307179586 * Math.round(x / 6.283185307179586); // fast-mode Earth spin offset, set so the game opens on a sunlit Europe
+  const TSR = 1 / 86400; let TS = TSR, jd0 = Date.now() / 86400000 + 2440587.5; // game seconds -> real days; the clock runs at real time unless you speed it up
+  const RATES = [0, 1, 60, 3600, 86400]; const setRate = (r) => { const nt = r / 86400; jd0 += simT * (TS - nt); TS = nt; };
+  const el6 = new Float64Array(6), kp = new Float64Array(3); let evO = null, evJ = 0; const ev3 = new Float64Array(3); const wrapA = (x) => x - 6.283185307179586 * Math.round(x / 6.283185307179586); // fast-mode Earth spin offset, set so the game opens on a sunlit Europe
   const jdNow = () => jd0 + simT * TS;
   function jplSet(b, T) { const j = b.jpl; for (let k = 0; k < 6; k++) el6[k] = j[k * 2] + j[k * 2 + 1] * T; }
   function jplPos(E, o) { // point on the real orbit at eccentric anomaly E -> game frame, distance compressed with the system's au() law
@@ -1624,7 +1624,7 @@ async function createEngine(canvas, systemId, opts = {}) {
       if (b.parent < 0) { pos[o] = pos[o + 1] = pos[o + 2] = 0; qaxis(bq, i * 4, 0, 1, 0, t * 0.01); continue; }
       if (b.jpl) { jplSet(b, T); const M = ((el6[3] - el6[4]) * D2R) % 6.283185307179586, e = el6[1]; let E = M; for (let k = 0; k < 8; k++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
         jplPos(E, kp); pos[o] = kp[0]; pos[o + 1] = kp[1]; pos[o + 2] = kp[2];
-        if (b.id === 'earth') { qaxis(tq, 0, 1, 0, 0, -OBL); qaxis(sq, 0, 0, 1, 0, TS === TSR ? (280.46061837 + 360.98564736629 * dd) * D2R : (6.283185307179586 * t) / b.spinP + eSpin0); } // real axis; real sidereal rotation in real-time mode
+        if (b.id === 'earth') { qaxis(tq, 0, 1, 0, 0, -OBL); qaxis(sq, 0, 0, 1, 0, (280.46061837 + 360.98564736629 * dd) * D2R); } // real axis, real sidereal rotation
         else { qaxis(tq, 0, 0, 0, 1, b.tilt); qaxis(sq, 0, 0, 1, 0, (6.283185307179586 * t) / b.spinP); }
         qmul(bq, i * 4, tq, 0, sq, 0); continue; }
       if (b.id === 'luna') { // real lunar phase/position (low-precision mean elements), compressed distance kept
@@ -1633,7 +1633,7 @@ async function createEngine(canvas, systemId, opts = {}) {
         if (evO && Math.abs(jd - evJ) < 0.17) evMoon(o, b, jd); // during a chosen eclipse: the Moon follows the real eclipse track
         qaxis(tq, 0, 0, 0, 1, b.tilt); qaxis(sq, 0, 0, 1, 0, lon + Math.PI); qmul(bq, i * 4, tq, 0, sq, 0); continue; } // tidally locked: same face to Earth
       if (b.norad) { const se = SATS[b.norad]; if (!se) continue; // real satellite: Earth-fixed position on the scaled Earth; in fast mode, satellite time follows the fast Earth spin so the ground track stays right
-        const pe = b.parent, pb = sys.list[pe], js = TS === TSR ? jd : satJ + ((6.283185307179586 * t) / pb.spinP + wrapA(eSpin0 - GMST(satJ))) / (6.283185307179586 * 1.00273790935), ks = pb.R / 6371.0088;
+        const pe = b.parent, pb = sys.list[pe], js = jd, ks = pb.R / 6371.0088;
         b.off = Math.abs(js - se.jd) > 10; if (b.off) continue; // only near the elements' epoch (it's a real position, not a guess)
         for (let h = 0; h < 2; h++) { satECEF(se, js + h * 2 / 86400, kp); qrot(h ? t3 : sq, 0, bq, pe * 4, kp[0] * ks, kp[2] * ks, -kp[1] * ks); }
         pos[o] = pos[pe * 3] + sq[0]; pos[o + 1] = pos[pe * 3 + 1] + sq[1]; pos[o + 2] = pos[pe * 3 + 2] + sq[2];
@@ -1686,10 +1686,13 @@ async function createEngine(canvas, systemId, opts = {}) {
       case 'KeyM': au.on = !au.on; if (au.m) au.m.gain.setTargetAtTime(au.on ? 0.5 : 0, au.ctx.currentTime, 0.05); break;
       case 'KeyB': bench.on ? stopBench(false) : startBench(); break;
       case 'KeyH': showHelp = !showHelp; break;
+      case 'KeyY': act('Time'); break;
+      case 'KeyK': act('Pause'); break;
       case 'KeyG': showStats = !showStats; break;
       case 'KeyP': photo = !photo; break;
       case 'KeyC': conMode = (conMode + 1) % 3; try { localStorage.setItem('spacetrotter.constellations', conMode); } catch (e) { /* ignore */ } banner('CONSTELLATIONS: ' + ['AUTO (NIGHT SKY)', 'ALWAYS', 'OFF'][conMode], false); break;
-      case 'Time': { const nt = TS === TSF ? TSR : TSF; jd0 += simT * (TS - nt); TS = nt; break; } // keeps the current date
+      case 'Time': { const k = RATES.indexOf(Math.round(TS * 86400)); setRate(RATES[k >= 1 && k < RATES.length - 1 ? k + 1 : 1]); banner('TIME: ' + rateLbl(TS * 86400).toUpperCase(), false); break; } // 1x -> 1 min/s -> 1 h/s -> 1 day/s -> 1x (keeps the date)
+      case 'Pause': setRate(TS === 0 ? 1 : 0); break;
       case 'BracketLeft': exposure /= 1.15; break; case 'BracketRight': exposure *= 1.15; break;
     }
   };
@@ -1993,7 +1996,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     circ(cx, cy, 2 * s, 0, 0.75, 0.92, 1, 0.8);
     if (spd > 1 && !cruise && project(ship.vel[0], ship.vel[1], ship.vel[2])) { const x = scr[0], y = scr[1], k = 9 * s; circ(x, y, k * 0.6, 2 * s, 1, 0.8, 0.3, 0.85); seg(x - k * 1.6, y, x - k * 0.6, y, 1, 0.8, 0.3, 0.85, 2 * s); seg(x + k * 0.6, y, x + k * 1.6, y, 1, 0.8, 0.3, 0.85, 2 * s); seg(x, y - k * 0.6, x, y - k * 1.4, 1, 0.8, 0.3, 0.85, 2 * s); }
     // telemetry panel (top-left): dim labels, bright values, on a translucent backing
-    const z = tc.on ? 0.72 : 1, L = 18 * s, T = (tc.on ? 92 : 16) * s, F = 19 * s * z, LH = 27 * s * z, VX = L + (14 + 84 * z) * s, md = bench.on || cruise || charge >= 0, al = altT < 2e6 && prValid; // compact on phones
+    const z = tc.on ? 0.72 : 1, L = 18 * s, T = (canvas.clientWidth < 560 ? 132 : tc.on ? 92 : 58) * s, F = 19 * s * z, LH = 27 * s * z, VX = L + (14 + 84 * z) * s, md = bench.on || cruise || charge >= 0, al = altT < 2e6 && prValid; // compact on phones
     const lab = (txt, x, y) => { ts(txt); tout(x, y + 3 * s * z, 14 * s * z, 0.5, 0.72, 0.9, 0.8, 0); };
     const ride = anc !== ship.ref && !cruise; let rows = 1 + (ride ? 1 : 0) + (md ? 1 : 0) + (al ? 1 : 0) + (al && !landed ? 1 : 0) + (cruise || bench.on ? 1 : 0) + (showStats ? (hasTS ? 3 : 2) : 0) + (bench.res ? 3.5 : 0);
     const PW = (bench.res ? 560 : tc.on ? 230 : 300) * s, PH = 18 * s * z + rows * LH + 6 * s * z; seg(L, T + PH / 2, L + PW, T + PH / 2, 0.01, 0.025, 0.05, 0.32, PH); seg(L, T, L, T + PH, 0.45, 0.85, 1, 0.7, 2 * s);
@@ -2024,7 +2027,7 @@ async function createEngine(canvas, systemId, opts = {}) {
       circ(jx + tc.jx * R, jy + tc.jy * R, 30 * s, 0, 0.55, 0.85, 1, tc.jid >= 0 ? 0.5 : 0.25);
       if (showHelp && tc.jid < 0 && (tutLook < 1.5 || tutMove < 1.5)) { ts('MOVE'); tout(jx, jy - 9 * s, 16 * s, 0.85, 0.95, 1, 0.8, 0.5); ts('DRAG ANYWHERE ELSE TO LOOK'); tout(cx, H * 0.6, 14 * s, 0.75, 0.9, 1, 0.55, 0.5); }
     } else if (showHelp) {
-      const l1 = 'W/S thrust   A/D strafe   SPACE/X up/down   Q/E roll   MOUSE look (click)   SHIFT boost', l2 = 'CLICK or T target   TAB next   F supercruise   M sound   B bench   J system   P photo   G stats   H help';
+      const l1 = 'W/S thrust   A/D strafe   SPACE/X up/down   Q/E roll   MOUSE look (click)   SHIFT boost', l2 = 'CLICK or T target   TAB next   F supercruise   Y time speed   K pause   M sound   P photo   G stats   H help';
       const fz = Math.min(17 * s, (W - 40 * s) / (l2.length * 0.6)), by = H - 30 * s - fz * 2.6, bw = (l2.length * 0.6 * fz) / 2 + 20 * s;
       seg(cx - bw, by + fz * 1.15, cx + bw, by + fz * 1.15, 0.01, 0.025, 0.05, 0.4, fz * 3.2);
       ts(l1); tout(cx, by, fz, 0.8, 0.9, 1, 0.85, 0.5); ts(l2); tout(cx, by + fz * 1.45, fz, 0.8, 0.9, 1, 0.85, 0.5);
@@ -2060,14 +2063,10 @@ async function createEngine(canvas, systemId, opts = {}) {
     if (dist(m.bi) < sys.list[m.bi].arrive * 1.25) apStart(); else { ap.pend = true; if (!cruise && charge < 0) { charge = 1.2; cruiseV = 0; } } }
   // ---- guided tours ----
   const tr = { k: -1, i: 0, orb: true, lit: 0, up: new Float64Array(3) };
-  function sunOver(lon) {
-    // fast mode only: spin Earth so that it is midday at this longitude (radians)
-    const e = sys.idx.earth; if (e === undefined || TS !== TSF) return;
-    const ss = () => { updateOrbits(simT); const o = e * 3, q = e * 4, l = Math.hypot(pos[o], pos[o + 1], pos[o + 2]); tq[0] = -bq[q]; tq[1] = -bq[q + 1]; tq[2] = -bq[q + 2]; tq[3] = bq[q + 3];
-      qrot(t3, 0, tq, 0, -pos[o] / l, -pos[o + 1] / l, -pos[o + 2] / l); return Math.atan2(-t3[2], t3[0]); };
-    const keep = eSpin0, a0 = ss(); eSpin0 = keep + 0.5; const a1 = ss(), k = Math.sign(Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0))) || 1;
-    eSpin0 = keep + Math.atan2(Math.sin(lon - a0), Math.cos(lon - a0)) / k; updateOrbits(simT);
-  }
+  function sunOver(lon) { // tours: if it's dark at a stop, move the clock to that place's early afternoon (same day; the clock chip shows it, NOW brings you back)
+    const e = sys.idx.earth; if (e === undefined) return; const o = e * 3, q = e * 4, l = Math.hypot(pos[o], pos[o + 1], pos[o + 2]); tq[0] = -bq[q]; tq[1] = -bq[q + 1]; tq[2] = -bq[q + 2]; tq[3] = bq[q + 3];
+    qrot(t3, 0, tq, 0, -pos[o] / l, -pos[o + 1] / l, -pos[o + 2] / l); const ss = Math.atan2(-t3[2], t3[0]), want = lon - 25 * D2R; // the Sun 25 deg west of the stop: about 13:40 solar time
+    jd0 += wrapA(ss - want) / 6.283185307179586; updateOrbits(simT); }
   function tourGo() {
     const st = TOURS[tr.k].stops[tr.i]; audioInit(); tr.orb = true;
     if (st.p) { const k = sys.lm.findIndex((m) => m.name === st.p); if (k < 0) return; const m = sys.lm[k], o = m.bi * 3;
@@ -2245,7 +2244,7 @@ async function createEngine(canvas, systemId, opts = {}) {
       cruiseV = Math.min(vdes, Math.max(cruiseV, 2000) * Math.exp(dt * 2.2), Math.max(alt, 200) * 3); // never faster than 3x the nearest surface distance per second → can't skip through a planet in one frame
       const st = home || ob >= 0, ux = st ? wx / wd : fw[0], uy = st ? wy / wd : fw[1], uz = st ? wz / wd : fw[2]; // home on the aim point when close or detouring
       for (let j = 0; j < 3; j++) { ship.off[j] += ((j === 0 ? ux : j === 1 ? uy : uz) * cruiseV + tv[j]) * dt; ship.vel[j] = fw[j] * Math.min(cruiseV, 5e4); } // cruise in the target's frame: fast movers can't outrun us; inside its SOI we co-move
-      if (d < tbd.arrive * 1.03 || (K.KeyS && !K.KeyW)) dropCruise(Math.min(cruiseV, Math.max(alt * 0.2, 200)));
+      if (d < tbd.arrive * 1.03 || (K.KeyS && !K.KeyW)) dropCruise(tbd.type === 'station' ? 0 : Math.min(cruiseV, Math.max(alt * 0.2, 200))); // at a spacecraft: stop dead beside it (we co-move inside its SOI)
       warpVis += (Math.min(1, Math.log10(Math.max(cruiseV, 1)) / 9) - warpVis) * Math.min(1, dt * 3);
     } else { // flight-assisted 6DoF Newtonian thrust; speed cap scales with altitude
       warpVis += (0 - warpVis) * Math.min(1, dt * 3); cruiseV = 0;
@@ -2500,10 +2499,10 @@ async function createEngine(canvas, systemId, opts = {}) {
   const tutS = { phase: '', saved: null, t: 0, j0: 0, j1: 0, pitch: -12, alt: 70 };
   const TUT_LAT = 60.153, TUT_LON = 24.951, TUT_DAY = '2026-09-15T08:30:00Z', TUT_NIGHT = '2026-09-15T17:50:00Z';
   function tutHel(ph) {
-    if (ph === 'day') { if (!tutS.saved) tutS.saved = { city: city.on, fast: TS !== TSR, con: conMode }; city.on = true; if (TS !== TSR) { jd0 += simT * (TS - TSR); TS = TSR; }
+    if (ph === 'day') { if (!tutS.saved) tutS.saved = { city: city.on, rate: TS, con: conMode }; city.on = true; setRate(1);
       jd0 = Date.parse(TUT_DAY) / 86400000 + 2440587.5 - simT * TS; tutS.phase = 'day'; tutS.place = 2; }
     else if (ph === 'dusk') { if (!tutS.saved) tutHel('day'); if (conMode === 2) conMode = 0; tutS.phase = 'dusk'; tutS.t = 0; tutS.w0 = performance.now(); tutS.j0 = jdNow(); tutS.j1 = Date.parse(TUT_NIGHT) / 86400000 + 2440587.5; }
-    else if (ph === 'end' && tutS.saved) { city.on = tutS.saved.city; conMode = tutS.saved.con; jd0 = Date.now() / 86400000 + 2440587.5 - simT * TS; if (tutS.saved.fast) { jd0 += simT * (TS - TSF); TS = TSF; } tutS.saved = null; tutS.phase = ''; }
+    else if (ph === 'end' && tutS.saved) { city.on = tutS.saved.city; conMode = tutS.saved.con; setRate(tutS.saved.rate * 86400); jd0 = Date.now() / 86400000 + 2440587.5 - simT * TS; tutS.saved = null; tutS.phase = ''; }
   }
   function tutTime() { if (tutS.phase !== 'dusk') return; tutS.t = (performance.now() - tutS.w0) / 1000; const k = Math.min(1, tutS.t / 10), e = k * k * (3 - 2 * k); jd0 = tutS.j0 + (tutS.j1 - tutS.j0) * e - simT * TS; } // sped-up sunset (wall clock: same speed on slow devices), before the orbits update
   function tutPlace() { // after the orbits update: keep the ship over Helsinki while time runs, ease the view from the city up to the southern sky
@@ -2524,7 +2523,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     return best; }
   const SKY_LM = ['Abisko', 'La Palma Observatory', 'Mauna Kea', 'Atacama Desert', 'Lake Tekapo']; // the landmark the autopilot flies to, per site
   function skyTrip(ci) { const C = CONSTELLATIONS[ci]; if (!C) return; const b = skyBest(C.ra, C.dec); if (!b) return; audioInit();
-    if (!skyT.saved) skyT.saved = { fast: TS !== TSR, con: conMode, photo }; if (TS !== TSR) { jd0 += simT * (TS - TSR); TS = TSR; } if (conMode === 2) conMode = 0;
+    if (!skyT.saved) skyT.saved = { rate: TS, con: conMode, photo }; setRate(1); if (conMode === 2) conMode = 0;
     skyT.ci = ci; skyT.site = SKY_SITES[b.s]; skyT.jd = b.jd; skyT.phase = 'fly'; photo = false; tr.k = -1;
     jd0 = b.jd - 3 / 24 - simT * TS; // arrive in the evening; the last hours run fast once there
     const lt = new Date((b.jd - 2440587.5) * 86400000 + skyT.site[2] / 15 * 3600000); skyT.when = lt.toISOString().slice(0, 10) + ' ' + lt.toISOString().slice(11, 16) + ' local';
@@ -2540,7 +2539,7 @@ async function createEngine(canvas, systemId, opts = {}) {
       x = pos[eo] + ev3[0] * b.a; y = pos[eo + 1] + ev3[1] * b.a; z = pos[eo + 2] + ev3[2] * b.a; }
     pos[o] += (x - pos[o]) * wgt; pos[o + 1] += (y - pos[o + 1]) * wgt; pos[o + 2] += (z - pos[o + 2]) * wgt; }
   function skyEvent(i) { const e = SKY_EVENTS[i]; if (!e || sys.def.id !== 'sol') return; audioInit(); skyEnd(); tr.k = -1; cruise = false; charge = -1; ap.on = false; ap.pend = false;
-    if (TS !== TSR) { jd0 += simT * (TS - TSR); TS = TSR; }
+    setRate(1);
     const jdE = Date.parse(e[3]) / 86400000 + 2440587.5, bi = e[2] === 'sun' ? sys.idx.sun : e[2] === 'moon' ? sys.idx.luna : sys.idx[e[2]];
     evO = e[2] === 'sun' || e[2] === 'moon' ? e : null; evJ = jdE; jd0 = jdE - (e[2] === 'sun' ? (e[7] / 2 + 70) / 86400 : 0) - simT * TS; updateOrbits(simT); // solar: arrive a minute before totality
     const S = evSite(e), vx = pos[bi * 3] - S[0], vy = pos[bi * 3 + 1] - S[1], vz = pos[bi * 3 + 2] - S[2], vl = Math.hypot(vx, vy, vz), hp = skyHP(vx / vl, vy / vl, vz / vl, e[4] * D2R, e[5] * D2R);
@@ -2562,7 +2561,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     placeAt('earth', skyT.la / D2R, skyT.lo / D2R, skyT.alt, skyT.hp0[1] + (pt - skyT.hp0[1]) * ev, skyT.hp0[0] + dh * ev);
     if (k >= 1) { skyT.phase = 'view'; photo = true; passStamp('con', C.id, C.name); } }
   function skyTime() { if (skyT.phase !== 'dusk') return; const s = (performance.now() - skyT.w0) / 1000, k = Math.min(1, s / 10), e = k * k * (3 - 2 * k); jd0 = skyT.j0 + (skyT.jd - skyT.j0) * e - simT * TS; }
-  function skyEnd() { if (!skyT.saved) return; conMode = skyT.saved.con; photo = skyT.saved.photo; skyT.phase = ''; jd0 = Date.now() / 86400000 + 2440587.5 - simT * TS; if (skyT.saved.fast) { jd0 += simT * (TS - TSF); TS = TSF; } skyT.saved = null; }
+  function skyEnd() { if (!skyT.saved) return; conMode = skyT.saved.con; photo = skyT.saved.photo; skyT.phase = ''; setRate(skyT.saved.rate * 86400); jd0 = Date.now() / 86400000 + 2440587.5 - simT * TS; skyT.saved = null; }
   // ---- explorer passport: stamps (places, constellations, bodies, tours), ranks and badges; saved in the browser
   const PASSKEY = 'spacetrotter.passport', NORDIC_SET = ['Stockholm', 'Oslo', 'Copenhagen', 'Helsinki', 'Reykjavik', 'Geirangerfjord', 'Lofoten Islands', 'Kebnekaise', 'Galdhopiggen', 'Thingvellir', 'Abisko'];
   const ZODIAC = ['Ari', 'Tau', 'Gem', 'Cnc', 'Leo', 'Vir', 'Lib', 'Sco', 'Sgr', 'Cap', 'Aqr', 'Psc'];
@@ -2619,8 +2618,9 @@ async function createEngine(canvas, systemId, opts = {}) {
     capture: () => new Promise((res) => { capReq = { res }; }),
     get shadow() { return { on: shadowsOn, p: Array.from(shF.slice(16)) }; }, timeNow: () => { const eb = sys.idx.earth; let lat = null, lon = null; if (eb !== undefined) { const o = eb * 3, q = eb * 4, dc = dist(eb); tq[0] = -bq[q]; tq[1] = -bq[q + 1]; tq[2] = -bq[q + 2]; tq[3] = bq[q + 3];
       qrot(t3, 0, tq, 0, (cam[0] - pos[o]) / dc, (cam[1] - pos[o + 1]) / dc, (cam[2] - pos[o + 2]) / dc); lat = Math.asin(Math.max(-1, Math.min(1, t3[1]))) / D2R; lon = Math.atan2(-t3[2], t3[0]) / D2R; }
-      return { ms: (jdNow() - 2440587.5) * 86400000, real: TS === TSR, lat, lon }; },
-    setWhen: (ms) => { TS = TSR; jd0 = ms / 86400000 + 2440587.5 - simT * TSR; }, // a chosen moment, then real time from there
+      return { ms: (jdNow() - 2440587.5) * 86400000, real: TS === TSR, rate: Math.round(TS * 86400), live: TS === TSR && Math.abs(jdNow() - Date.now() / 86400000 - 2440587.5) < 60 / 86400, lat, lon }; },
+    setWhen: (ms) => { jd0 = ms / 86400000 + 2440587.5 - simT * TS; }, // a chosen moment; time keeps flowing at the chosen speed
+    setRate: (r) => setRate(r), now: () => { setRate(1); jd0 = Date.now() / 86400000 + 2440587.5 - simT * TS; skyEnd(); evO = null; },
     g3dToggle: () => { g3d.on = !g3d.on; try { localStorage.setItem('spacetrotter.g3d', g3d.on ? '1' : '0'); } catch (e) { /* private mode */ } }, shadowToggle: () => { shadowsOn = !shadowsOn; try { localStorage.setItem('spacetrotter.shadows', shadowsOn ? '1' : '0'); } catch (e) { /* private mode */ } }, get city() { return { on: city.on, root: !!city.root, tiles: city.nT, verts: city.nV, drawn: city.n, fly: city.fly, err: city.err }; }, get g3d() { return { on: g3d.on, root: !!g3d.root, tiles: g3d.nT, verts: g3d.nV, tex: g3d.texB, vis: g3d.vis, fly: g3d.fly, err: g3d.err, credit: g3d.credit }; }, get osm() { return { on: osm.on, root: !!osm.root, tiles: osm.nT, verts: osm.nV, vis: osm.vis, fly: osm.fly, err: osm.err, st: osm.st }; }, cityOn: (v) => { city.on = !!v; }, cityToggle: () => { city.on = !city.on; try { localStorage.setItem('spacetrotter.buildings', city.on ? '1' : '0'); } catch (e) { /* ignore */ } },
     get tileCache() { const o = {}; tmap.forEach((v, k) => { const kd = k >>> 30, z = (k >>> 26) & 15; o[kd + "/" + z] = (o[kd + "/" + z] || 0) + (v >= 0 ? 1 : 0); }); return o; }, // PNG data URL of the next frame
     setTarget: (id) => { if (sys.idx[id] !== undefined) setTgt(sys.idx[id]); },
@@ -2628,7 +2628,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     get ui() { const t = sys.list[target]; return { target: t.id, name: t.name, type: t.type, dist: dist(target) - t.R, cruise, charging: charge >= 0, canCruise: dist(target) > t.arrive * 1.2 && !bench.on,
       tut: { look: tutLook, move: tutMove },
       tour: tr.k >= 0 && sys.def.id === 'sol' ? { name: TOURS[tr.k].name, i: tr.i, n: TOURS[tr.k].stops.length, title: TOURS[tr.k].stops[tr.i].p || sys.list[sys.idx[TOURS[tr.k].stops[tr.i].b]].name, text: TOURS[tr.k].stops[tr.i].t, arrived: tourArrived() } : null, inSol: sys.def.id === 'sol',
-      date: new Date((jdNow() - 2440587.5) * 86400000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC', realTime: TS === TSR, photo, con: conMode, buildings: city.on, shadows: shadowsOn, photo3d: g3d.on, osm: osm.vis, g3d: g3d.vis ? g3d.credit || 'Google' : '', world3d: osm.on, sky: skyT.saved ? { name: CONSTELLATIONS[skyT.ci].name, site: skyT.site[0], when: skyT.when, phase: skyT.phase } : null, city: city.vis || (gF[67] > 0 && gF[43] > 0 && (dist(sys.idx.earth) - sys.list[sys.idx.earth].R) < sys.list[sys.idx.earth].R * 0.004), galaxy: gx.on ? { focus: gx.focus, sel: gx.sel < 0 ? null : { i: gx.sel, name: GALAXIES[gx.sel].name, fact: GALAXIES[gx.sel].fact, ly: GALAXIES[gx.sel].ly, home: gx.sel === 0 ? !STARS[here].gal : STARS[here].id === GALAXIES[gx.sel].id }, far: gx.dist > 600000 } : null, warp: wp.on, wsel: wsel < 0 ? null : { k: wsel, name: STARS[wsel].name, fact: STARS[wsel].fact, ly: starDir(wsel, sd3), known: !!STARS[wsel].planets }, auto: ap.on || ap.pend ? sys.lm[ap.k].name : null, third: thirdPerson, sound: au.on, touch: tc.on, help: showHelp, stats: showStats, bench: bench.on, system: sys.def.name, landed,
+      date: new Date((jdNow() - 2440587.5) * 86400000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC', narrow: canvas.clientWidth < 560, realTime: TS === TSR, rate: Math.round(TS * 86400), live: TS === TSR && Math.abs(jdNow() - Date.now() / 86400000 - 2440587.5) < 60 / 86400, clock: jdNow(), photo, con: conMode, buildings: city.on, shadows: shadowsOn, photo3d: g3d.on, osm: osm.vis, g3d: g3d.vis ? g3d.credit || 'Google' : '', world3d: osm.on, sky: skyT.saved ? { name: CONSTELLATIONS[skyT.ci].name, site: skyT.site[0], when: skyT.when, phase: skyT.phase } : null, city: city.vis || (gF[67] > 0 && gF[43] > 0 && (dist(sys.idx.earth) - sys.list[sys.idx.earth].R) < sys.list[sys.idx.earth].R * 0.004), galaxy: gx.on ? { focus: gx.focus, sel: gx.sel < 0 ? null : { i: gx.sel, name: GALAXIES[gx.sel].name, fact: GALAXIES[gx.sel].fact, ly: GALAXIES[gx.sel].ly, home: gx.sel === 0 ? !STARS[here].gal : STARS[here].id === GALAXIES[gx.sel].id }, far: gx.dist > 600000 } : null, warp: wp.on, wsel: wsel < 0 ? null : { k: wsel, name: STARS[wsel].name, fact: STARS[wsel].fact, ly: starDir(wsel, sd3), known: !!STARS[wsel].planets }, auto: ap.on || ap.pend ? sys.lm[ap.k].name : null, third: thirdPerson, sound: au.on, touch: tc.on, help: showHelp, stats: showStats, bench: bench.on, system: sys.def.name, landed,
       map: { on: mp.on, a: mp.a, focus: sys.list[mp.focus].id, focusName: sys.list[mp.focus].name, sel: mp.sel < 0 ? null : (() => { const b = sys.list[mp.sel];
         return { id: b.id, name: b.name, type: b.type, dist: dist(mp.sel) - b.R, fact: b.def && b.def.fact, found: !!disc[mp.sel], kids: sys.list.some((x) => x.parent === mp.sel) && mp.sel !== mp.focus }; })() } }; },
     bodies: () => sys.list.map((b, i) => b.off ? null : ({ id: b.id, name: b.name, type: b.type, parent: b.parent >= 0 ? sys.list[b.parent].id : null, dist: dist(i) - b.R, found: !!disc[i],
@@ -2689,6 +2689,7 @@ async function createEngine(canvas, systemId, opts = {}) {
 /* ============================== UI OVERLAY (DOM: target chip + list, menu, touch action buttons) ============================== */
 const fmtD = (m) => { const a = Math.abs(m); return a < 1e4 ? Math.round(m) + ' m' : a < 1e7 ? (m / 1e3).toFixed(1) + ' km' : a < 1e10 ? (m / 1e6).toFixed(1) + ' Mm' : (m / 1e9).toFixed(2) + ' Gm'; };
 const ICON = { // 24x24 stroke icons
+  clock: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 7v5l3 2',
   pass: 'M6 3h10a3 3 0 0 1 3 3v15H9a3 3 0 0 1-3-3zM6 18a3 3 0 0 1 3-3h10M10 7.5h5M10 10.5h5',
   cruise: 'M4 6l7 6-7 6M12 6l7 6-7 6', stop: 'M7 7h10v10H7z', boost: 'M13 3L5 14h6l-1 7 8-11h-6z', up: 'M6 15l6-6 6 6', down: 'M6 9l6 6 6-6',
   rl: 'M4 12a8 8 0 1 0 3-6.2M4 4v4h4', rr: 'M20 12a8 8 0 1 1-3-6.2M20 4v4h-4', menu: 'M4 7h16M4 12h16M4 17h16', close: 'M6 6l12 12M18 6L6 18',
@@ -2746,20 +2747,39 @@ function sunMoment(kind, ms, lat, lon) { // on the local (solar) day around ms: 
     if (kind === 'rise' && prev < 3 && v >= 3 && bv === -1e9) { bv = 1; best = t; } if (kind === 'set' && prev > 3 && v <= 3) { bv = 1; best = t; } prev = v; }
   if ((kind === 'rise' || kind === 'set') && bv === -1e9) return sunMoment(kind === 'rise' ? 'night' : 'day', ms, lat, lon); // polar day or night: nearest sensible moment
   return best; }
-function TimePanel({ eng, onClose }) {
-  const T = eng.timeNow(), lat = T.lat ?? 60.17, lon = T.lon ?? 24.94, tp = (fn) => ({ onClick: (e) => { e.stopPropagation(); fn(); } });
-  const tz = Math.round(lon / 15), d = new Date(T.ms), loc = new Date(T.ms + tz * 3600e3), hm = (x) => x.toISOString().slice(11, 16), el = sunEl(T.ms, lat, lon), noon = sunMoment('day', T.ms, lat, lon), mx = sunEl(noon, lat, lon); // clock time of the zone here (from the longitude, no summer time)
-  const go = (k) => eng.setWhen(sunMoment(k, T.ms, lat, lon)), btn = (label, fn, on) => <div {...tp(fn)} style={{ flex: 1, minWidth: 64, padding: '9px 4px', textAlign: 'center', border: '1px solid ' + (on ? C.acc : C.line), borderRadius: 10, cursor: 'pointer', fontSize: 12, letterSpacing: 1, color: on ? C.acc : C.fg }}>{label}</div>;
-  const iso = loc.toISOString().slice(0, 16), tzs = 'UTC' + (tz >= 0 ? '+' : '−') + Math.abs(tz);
-  return (<div style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 6, top: 70, right: 12, width: 'min(360px, calc(100% - 24px))' }}>
-    <div style={{ display: 'flex', alignItems: 'center', padding: '12px 14px', borderBottom: '1px solid ' + C.line }}><Ico n="stats" s={20} /><span style={{ flex: 1, letterSpacing: 2, marginLeft: 10 }}>DATE & TIME</span><span {...tp(onClose)} style={{ cursor: 'pointer', padding: '0 4px', fontSize: 18 }}>✕</span></div>
-    <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <div><div style={{ fontSize: 30, color: C.acc, letterSpacing: 2 }}>{hm(loc)}</div><div style={{ fontSize: 12, color: C.dim }}>{loc.toISOString().slice(0, 10)} · local time here ({tzs}) · {hm(d)} UTC</div><div style={{ fontSize: 12, color: C.dim, marginTop: 2 }}>Sun now {el >= 0 ? '+' : ''}{el.toFixed(0)}° · highest today {mx.toFixed(0)}° at {hm(new Date(noon + tz * 3600e3))}</div></div>
-      <div style={{ display: 'flex', gap: 6 }}>{btn('SUNRISE', () => go('rise'))}{btn('DAY', () => go('day'))}{btn('SUNSET', () => go('set'))}{btn('NIGHT', () => go('night'))}</div>
-      <div style={{ display: 'flex', gap: 6 }}>{btn('−1 H', () => eng.setWhen(T.ms - 3600e3))}{btn('+1 H', () => eng.setWhen(T.ms + 3600e3))}{btn('−1 DAY', () => eng.setWhen(T.ms - 864e5))}{btn('+1 DAY', () => eng.setWhen(T.ms + 864e5))}</div>
-      <label style={{ fontSize: 11, color: C.dim, letterSpacing: 1 }}>EXACT (LOCAL TIME HERE, {tzs})
-        <input type="datetime-local" value={iso} onChange={(e) => { const v = Date.parse(e.target.value + 'Z'); if (!isNaN(v)) eng.setWhen(v - tz * 3600e3); }} onClick={(e) => e.stopPropagation()} style={{ display: 'block', width: '100%', boxSizing: 'border-box', marginTop: 4, padding: 8, background: 'rgba(0,0,0,.35)', color: C.fg, border: '1px solid ' + C.line, borderRadius: 8, fontFamily: 'inherit', colorScheme: 'dark' }} /></label>
-      <div style={{ display: 'flex', gap: 6 }}>{btn('NOW', () => eng.setWhen(Date.now()), false)}{btn(T.real ? 'REAL TIME' : 'FAST: 6 H / S', () => eng.act('Time'), !T.real)}</div>
+const SPEEDS = [[0, '❚❚'], [1, '1×'], [60, '1 min/s'], [3600, '1 h/s'], [86400, '1 day/s']];
+const clockOf = (T) => { const lat = T.lat ?? 60.17, lon = T.lon ?? 24.94, tz = Math.round(lon / 15); return { lat, lon, tz, loc: new Date(T.ms + tz * 3600e3), tzs: 'UTC' + (tz >= 0 ? '+' : '−') + Math.abs(tz) }; };
+function TimeChip({ eng, open, onTap, ui }) { // always-visible clock: local time where you are + the time speed; tap for the time panel
+  const T = eng.timeNow(), c = clockOf(T), hm = c.loc.toISOString().slice(11, 16), today = new Date(Date.now() + c.tz * 3600e3).toISOString().slice(0, 10), day = c.loc.toISOString().slice(0, 10);
+  const sp = T.rate === 1 ? (T.live ? 'LIVE' : '1×') : T.rate === 0 ? '❚❚' : (SPEEDS.find((x) => x[0] === T.rate) || [0, T.rate + '×'])[1];
+  return <div data-tut="clock" onClick={(e) => { e.stopPropagation(); onTap(); }} title="Date, time and time speed (Y: speed, K: pause)" style={{ ...panel, pointerEvents: 'auto', cursor: 'pointer', position: 'absolute', left: 12, top: ui.narrow ? 86 : 12, display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', minHeight: 32, userSelect: 'none', borderColor: open ? C.acc : undefined }}>
+    <Ico n="clock" s={16} /><span style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.1 }}><span style={{ fontSize: 15, color: C.fg, letterSpacing: 1 }}>{hm}</span>{day !== today && <span style={{ fontSize: 9, color: C.dim }}>{day}</span>}</span>
+    <span style={{ fontSize: 10, padding: '2px 6px', borderRadius: 8, letterSpacing: 1, color: T.live ? '#04140c' : T.rate === 1 ? C.fg : C.warn, background: T.live ? C.acc : 'transparent', border: '1px solid ' + (T.live ? C.acc : T.rate === 1 ? C.line : C.warn) }}>{T.live && <span style={{ display: 'inline-block', width: 5, height: 5, borderRadius: 3, background: '#04140c', marginRight: 4, verticalAlign: 1 }} />}{sp}</span></div>;
+}
+function TimePanel({ eng, onClose, ui }) {
+  const [more, setMore] = useState(false);
+  const T = eng.timeNow(), { lat, lon, tz, loc, tzs } = clockOf(T), tp = (fn) => ({ onClick: (e) => { e.stopPropagation(); fn(); } });
+  const d = new Date(T.ms), hm = (x) => x.toISOString().slice(11, 16), el = sunEl(T.ms, lat, lon), noon = sunMoment('day', T.ms, lat, lon), mx = sunEl(noon, lat, lon);
+  const go = (k) => eng.setWhen(sunMoment(k, T.ms, lat, lon)), btn = (label, fn, on, x) => <div {...tp(fn)} style={{ flex: 1, minWidth: 0, padding: '9px 2px', textAlign: 'center', border: '1px solid ' + (on ? C.acc : C.line), borderRadius: 10, cursor: 'pointer', fontSize: 11, letterSpacing: 0.5, whiteSpace: 'nowrap', color: on ? C.acc : C.fg, background: on ? 'rgba(80,255,190,.08)' : 'transparent', ...x }}>{label}</div>;
+  const iso = loc.toISOString().slice(0, 16), cap = (t) => <div style={{ fontSize: 10, color: C.dim, letterSpacing: 2, marginTop: 4 }}>{t}</div>;
+  return (<div style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 6, top: ui.narrow ? 128 : 52, left: 12, width: 'min(340px, calc(100% - 24px))', maxHeight: 'calc(100% - ' + (ui.narrow ? 140 : 64) + 'px)', overflowY: 'auto' }}>
+    <div style={{ display: 'flex', alignItems: 'flex-start', padding: '12px 14px 8px' }}>
+      <div style={{ flex: 1 }}><div style={{ fontSize: 28, color: C.acc, letterSpacing: 2, lineHeight: 1 }}>{hm(loc)}</div>
+        <div style={{ fontSize: 11, color: C.dim, marginTop: 4 }}>{loc.toISOString().slice(0, 10)} · local time here ({tzs}) · {hm(d)} UTC</div>
+        <div style={{ fontSize: 11, color: C.dim }}>Sun {el >= 0 ? Math.round(el) + '° up' : Math.round(-el) + '° below the horizon'} · highest today {Math.round(mx)}°</div></div>
+      <span {...tp(onClose)} style={{ cursor: 'pointer', padding: 4 }}><Ico n="close" s={18} /></span></div>
+    <div style={{ padding: '0 14px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+      {cap('TIME SPEED')}
+      <div style={{ display: 'flex', gap: 5 }}>{SPEEDS.map(([r, l]) => btn(l, () => eng.setRate(r), T.rate === r, r === 0 ? { flex: 0.6 } : null))}</div>
+      {!T.live && btn(T.rate === 1 ? 'BACK TO NOW (LIVE)' : 'BACK TO NOW, REAL TIME', () => eng.now(), false, { color: C.acc, borderColor: 'rgba(125,255,200,.55)' })}
+      <div {...tp(() => setMore(!more))} style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontSize: 11, color: C.dim, letterSpacing: 2, marginTop: 4 }}>{more ? '▾' : '▸'} CHANGE DATE & TIME</div>
+      {more && <>
+        <div style={{ display: 'flex', gap: 5 }}>{btn('SUNRISE', () => go('rise'))}{btn('DAY', () => go('day'))}{btn('SUNSET', () => go('set'))}{btn('NIGHT', () => go('night'))}</div>
+        <div style={{ display: 'flex', gap: 5 }}>{btn('−1 H', () => eng.setWhen(T.ms - 3600e3))}{btn('+1 H', () => eng.setWhen(T.ms + 3600e3))}{btn('−1 DAY', () => eng.setWhen(T.ms - 864e5))}{btn('+1 DAY', () => eng.setWhen(T.ms + 864e5))}</div>
+        <label style={{ fontSize: 10, color: C.dim, letterSpacing: 1 }}>EXACT DATE & TIME (LOCAL HERE, {tzs})
+          <input type="datetime-local" value={iso} onChange={(e) => { const v = Date.parse(e.target.value + 'Z'); if (!isNaN(v)) eng.setWhen(v - tz * 3600e3); }} onClick={(e) => e.stopPropagation()} style={{ display: 'block', width: '100%', boxSizing: 'border-box', marginTop: 4, padding: '8px', background: 'rgba(0,0,0,.35)', color: C.fg, border: '1px solid ' + C.line, borderRadius: 8, font: 'inherit', colorScheme: 'dark' }} /></label>
+        <div style={{ fontSize: 10, color: C.dim, lineHeight: 1.4 }}>Time keeps running from the moment you pick, at the speed above. Planets, Moon, satellites, aurora and daylight all follow.</div>
+      </>}
     </div></div>);
 }
 function PassportPanel({ eng, onClose }) {
@@ -2890,8 +2910,9 @@ function Tutorial({ ui, st, eng, onClose, setTours, setMenu }) {
     { t: 'The Milky Way', b: 'This is our galaxy, with the Andromeda galaxy and others further out. Tap a star or galaxy to warp there. Tap CLOSE to come back.', done: () => !ui.galaxy && !ui.map.on },
     { t: 'Guided tours', b: 'TOURS takes you on guided trips: the capitals of Europe, famous mountains, the Moon landings, Mars...', sel: 'tours', done: () => st.tours },
     { t: 'Pick one any time', b: 'The ship flies itself from stop to stop and tells you about each place.', ok: 'Got it', pos: 'left', after: () => setTours(false) },
-    { t: 'The menu', b: 'Date & time (sunrise, sunset, night), share this view, photo mode, sound, 3D settings and this tutorial live here.', sel: 'menu', done: () => st.menu },
-    { t: 'Photo mode', b: 'Photo mode hides everything so you can take clean pictures. Replay tutorial is at the bottom.', ok: 'Got it', pos: 'left', after: () => setMenu(false) },
+    { t: 'The clock', b: 'Everything runs on the real clock: LIVE means you see the Earth, Moon, planets and the ISS as they are right now. Tap the clock to speed time up, pause it, or jump to any date, sunrise or sunset.', sel: 'clock', ok: 'Got it' },
+    { t: 'The menu', b: 'Share this view, photo mode, sound, 3D settings and this tutorial live here.', sel: 'menu', done: () => st.menu },
+    { t: 'Photo mode', b: 'Photo mode hides everything so you can take clean pictures. Replay tutorial is under Help.', ok: 'Got it', pos: 'left', after: () => setMenu(false) },
     { t: 'Real cities in 3D', b: 'Welcome to Helsinki on a sunny day. By day more than 2,500 cities appear in photorealistic 3D, everywhere else real buildings from OpenStreetMap (they take a few seconds to load). You can fly right down to street level. ' + (T ? 'Fly over the rooftops with the left stick' : 'Fly over the rooftops with W and the mouse') + ', then tap NEXT.', ok: 'Next', pos: 'left', enter: () => eng.tutHelsinki('day') },
     { t: 'When the sun goes down', b: 'Time speeds up to the evening. The city switches to its night look with lit windows, the ship looks up to the sky and the constellations appear: real star patterns with their names. Aim at one to read about it. ' + (T ? 'The menu shows them always or turns them off.' : 'Press C (or use the menu) to show them always or turn them off.'), ok: 'Got it', pos: 'left', enter: () => eng.tutHelsinki('dusk') },
     { end: true },
@@ -2960,7 +2981,7 @@ function openShared(eng) { if (typeof location === 'undefined') return; const p 
 function Credits({ ui }) { // data credits, shown only while that data is on screen (the Cesium ion terms ask for its logo and the OpenStreetMap credit)
   if (!ui.city && !ui.osm && !ui.g3d) return null;
   const a = { color: 'inherit', textDecoration: 'none' };
-  return <div style={{ position: 'absolute', left: '50%', top: ui.touch ? 76 : 3, transform: 'translateX(-50%)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, whiteSpace: 'nowrap', fontSize: ui.touch ? 9 : 10, opacity: 0.55, pointerEvents: ui.osm || ui.g3d ? 'auto' : 'none', textShadow: '0 0 3px #000', zIndex: 1 }}>
+  return <div style={{ position: 'absolute', left: '50%', ...(ui.narrow ? { bottom: 3 } : { top: ui.touch ? 76 : 3 }), transform: 'translateX(-50%)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, whiteSpace: 'nowrap', fontSize: ui.touch ? 9 : 10, opacity: 0.55, pointerEvents: ui.osm || ui.g3d ? 'auto' : 'none', textShadow: '0 0 3px #000', zIndex: 1 }}>
     {ui.city && <span>Helsinki aerial photo and 3D buildings: City of Helsinki, CC BY 4.0</span>}
     {ui.osm && <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><a href="https://cesium.com" target="_blank" rel="noreferrer" style={a}><img src="https://assets.ion.cesium.com/ion-credit.png" alt="Cesium ion" style={{ height: ui.touch ? 11 : 13, display: 'block' }} /></a>
       <span>Buildings © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" style={a}>OpenStreetMap</a> contributors</span><a href="https://cesium.com/pricing/" target="_blank" rel="noreferrer" style={a}>Upgrade for commercial use.</a></span>}
@@ -2969,7 +2990,7 @@ function Credits({ ui }) { // data credits, shown only while that data is on scr
   </div>;
 }
 function Overlay({ eng }) {
-  const [shared, setShared] = useState(false), [timeOpen, setTimeOpen] = useState(false), [passOpen, setPassOpen] = useState(false), [ui, setUi] = useState(null), [list, setList] = useState(null), [menu, setMenu] = useState(false), [help, setHelp] = useState(false), [tours, setTours] = useState(false), [tut, setTut] = useState(() => { try { return /tutorial/.test(location.search) || (!localStorage.getItem(TUT_KEY) && !/headless|[?&]at=/.test(location.search)); } catch (e) { return false; } }), [find, setFind] = useState(null);
+  const [shared, setShared] = useState(false), [more, setMore] = useState(false), [timeOpen, setTimeOpen] = useState(false), [passOpen, setPassOpen] = useState(false), [ui, setUi] = useState(null), [list, setList] = useState(null), [menu, setMenu] = useState(false), [help, setHelp] = useState(false), [tours, setTours] = useState(false), [tut, setTut] = useState(() => { try { return /tutorial/.test(location.search) || (!localStorage.getItem(TUT_KEY) && !/headless|[?&]at=/.test(location.search)); } catch (e) { return false; } }), [find, setFind] = useState(null);
   useEffect(() => { const id = setInterval(() => { setUi(eng.ui); if (list) setList(eng.bodies()); }, 120); return () => clearInterval(id); }, [eng, list]);
   useEffect(() => { const k = (e) => { if (e.target && e.target.tagName === 'INPUT') { if (e.code === 'Escape') setFind(null); return; } if (e.code === 'Slash') { e.preventDefault(); openFind(); } else if (e.code === 'KeyT') { e.preventDefault(); openList(); } else if (e.code === 'KeyN') { eng.unlockMouse(); setList(null); setMenu(false); if (eng.ui.map.on) eng.mapClose(); else eng.mapOpen(); } else if (e.code === 'Escape') { setList(null); setMenu(false); setHelp(false); setFind(null); eng.mapClose(); eng.galaxyClose(); } };
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); });
@@ -3002,6 +3023,7 @@ function Overlay({ eng }) {
   const order = rows ? (() => { const out = [], kids = (pid) => rows.filter((b) => b.parent === pid); const walk = (b) => { out.push(b); kids(b.id).forEach(walk); }; rows.filter((b) => !b.parent).forEach(walk); return out; })() : null;
   const dot = (b) => { const c = b.color ? 'rgb(' + b.color.map((v) => Math.round(Math.min(1, Math.pow(v, 0.6)) * 255)).join(',') + ')' : b.type === 'station' ? '#8cf' : '#ddd';
     return <span style={{ width: b.type === 'station' ? 10 : 14 - depth(b) * 2, height: b.type === 'station' ? 10 : 14 - depth(b) * 2, borderRadius: b.type === 'station' ? 2 : '50%', background: c, boxShadow: '0 0 6px ' + c, flex: 'none' }} />; };
+  const sec = (t) => <div style={{ padding: '10px 14px 2px', fontSize: 10, color: C.dim, letterSpacing: 2 }}>{t}</div>;
   const item = (icon, label, on, fn) => <div {...tap(fn)} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '11px 14px', borderRadius: 10, cursor: 'pointer', color: on ? C.acc : C.fg, background: on ? 'rgba(80,255,190,.08)' : 'transparent' }}><Ico n={icon} s={20} /><span>{label}</span></div>;
   return (
     <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', font: '14px ui-monospace,Consolas,monospace', color: C.fg }}>
@@ -3022,23 +3044,26 @@ function Overlay({ eng }) {
         <div data-tut="menu" {...tap(() => { eng.unlockMouse(); setList(null); setFind(null); setMenu(!menu); })} style={btn({ width: 52, minHeight: 48 })} title="Menu"><Ico n={menu ? 'close' : 'menu'} /></div>
       </div>
       {/* menu */}
-      {menu && <div style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 5, top: 70, right: 12, width: 230, padding: 6 }}>
-        {item(ui.sound ? 'snd' : 'mute', ui.sound ? 'Sound: on' : 'Sound: off', ui.sound, () => eng.act('KeyM'))}
+      {menu && <div style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 5, top: 70, right: 12, width: 250, padding: 6, maxHeight: 'calc(100% - 82px)', overflowY: 'auto' }}>
         {item('pass', 'Explorer passport', passOpen, () => { setPassOpen(true); setMenu(false); })}
         {item('cam', shared ? 'Link copied!' : 'Share this view (copy link)', !!shared, () => { const u = viewLink(eng); const done = () => { setShared(true); setTimeout(() => setShared(false), 2500); }; if (navigator.share && ui.touch) navigator.share({ title: 'SpaceTrotter', url: u }).then(done, () => {}); else navigator.clipboard.writeText(u).then(done, () => prompt('Copy this link', u)); })}
         {item('cam', 'Photo mode (hide all text)', false, () => { eng.act('KeyP'); setMenu(false); })}
-        {item('help', 'Replay tutorial', false, () => { setMenu(false); setTut(true); })}
-        {item('stats', 'Date & time: ' + ui.date.slice(0, 16), timeOpen, () => { setTimeOpen(true); setMenu(false); })}
-        {item('stats', ui.realTime ? 'Orbits: real time' : 'Orbits: fast (6 h / s)', ui.realTime, () => eng.act('Time'))}
+        {sec('DISPLAY')}
         {item('sys', (ui.world3d ? '3D buildings: ' : '3D buildings (Helsinki): ') + (ui.buildings ? 'on' : 'off'), ui.buildings, () => eng.cityToggle())}
         {item('sys', 'Photorealistic 3D: ' + (ui.photo3d ? 'on' : 'off'), ui.photo3d, () => eng.g3dToggle())}
         {item('sys', 'Shadows: ' + (ui.shadows ? 'on' : 'off'), ui.shadows, () => eng.shadowToggle())}
         {item('sys', 'Constellations: ' + ['auto (night sky)', 'always', 'off'][ui.con || 0], ui.con !== 2, () => eng.act('KeyC'))}
+        {item(ui.sound ? 'snd' : 'mute', ui.sound ? 'Sound: on' : 'Sound: off', ui.sound, () => eng.act('KeyM'))}
         {item('full', 'Fullscreen', false, () => eng.act('Full'))}
-        {location.protocol !== 'file:' && item('save', 'Download game file (play offline / share)', false, () => { const a = document.createElement('a'); a.href = 'spacetrotter.html'; a.download = 'spacetrotter.html'; document.body.appendChild(a); a.click(); a.remove(); setMenu(false); })}
+        {sec('HELP')}
         {item('help', 'Controls', help, () => { setHelp(!help); setMenu(false); })}
+        {item('help', 'Replay tutorial', false, () => { setMenu(false); setTut(true); })}
+        <div {...tap(() => setMore(!more))} style={{ padding: '10px 14px 4px', fontSize: 10, color: C.dim, letterSpacing: 2, cursor: 'pointer' }}>{more ? '▾' : '▸'} MORE</div>
+        {more && <>
+        {location.protocol !== 'file:' && item('save', 'Download game file (play offline / share)', false, () => { const a = document.createElement('a'); a.href = 'spacetrotter.html'; a.download = 'spacetrotter.html'; document.body.appendChild(a); a.click(); a.remove(); setMenu(false); })}
         {item('stats', 'Performance stats', ui.stats, () => eng.act('KeyG'))}
         {item('bench', ui.bench ? 'Stop benchmark' : 'Run benchmark', ui.bench, () => { eng.act('KeyB'); setMenu(false); })}
+        </>}
         <div style={{ padding: '6px 14px 4px', fontSize: 10, color: C.dim }}>Version {typeof __BUILD__ !== 'undefined' ? __BUILD__ : 'dev'}</div>
       </div>}
       {/* target list */}
@@ -3061,7 +3086,8 @@ function Overlay({ eng }) {
         <span style={{ flex: 1, lineHeight: 1.35 }}><span style={{ color: C.acc, fontSize: 14 }}>{ui.sky.name}</span><br /><span style={{ fontSize: 11, color: C.dim }}>{ui.sky.phase === 'fly' ? 'Flying to ' + ui.sky.site + ' for the night of ' + ui.sky.when : 'Night sky over ' + ui.sky.site + ' · ' + ui.sky.when}</span></span>
         <div {...tap(() => eng.skyEnd())} style={{ ...panel, cursor: 'pointer', padding: '8px 12px', fontSize: 12, letterSpacing: 1, whiteSpace: 'nowrap' }}>BACK TO TODAY</div></div>}
       {passOpen && !mapOut && <PassportPanel eng={eng} onClose={() => setPassOpen(false)} />}
-      {timeOpen && !mapOut && <TimePanel eng={eng} onClose={() => setTimeOpen(false)} />}
+      {!mapOut && <TimeChip eng={eng} ui={ui} open={timeOpen} onTap={() => { eng.unlockMouse(); setMenu(false); setTimeOpen(!timeOpen); }} />}
+      {timeOpen && !mapOut && <TimePanel eng={eng} ui={ui} onClose={() => setTimeOpen(false)} />}
       {find !== null && <FindPanel eng={eng} ui={ui} q={find} setQ={setFind} onClose={() => setFind(null)} cache={placesRef} />}
       {tours && !mapOut && <div style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 5, top: 70, right: 12, width: 'min(360px, calc(100% - 24px))', maxHeight: 'calc(100% - 82px)', display: 'flex', flexDirection: 'column' }}>
         <div style={{ display: 'flex', alignItems: 'center', padding: '12px 14px', borderBottom: '1px solid ' + C.line }}><span style={{ flex: 1, letterSpacing: 1 }}>GUIDED TOURS</span><span {...tap(() => setTours(false))} style={{ cursor: 'pointer', display: 'flex' }}><Ico n="close" s={22} /></span></div>
@@ -3093,7 +3119,7 @@ function Overlay({ eng }) {
       {/* controls help */}
       {help && <div {...tap(() => setHelp(false))} style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 5, left: '50%', top: '50%', transform: 'translate(-50%,-50%)', padding: '18px 22px', maxWidth: 'calc(100% - 32px)', lineHeight: 1.7, fontSize: 13 }}>
         {ui.touch ? <div><b style={{ color: C.acc }}>Touch</b><br />Left thumb: move stick (anywhere on the left)<br />Right side: drag to look<br />Tap a planet or label: select target<br />Tap a star in the sky: warp there<br />Target button (top right): list of all targets<br />FIND: search a city, mountain or planet and fly there<br />MAP: live system map, tap a planet to cruise there<br />CRUISE: fly fast to the target, STOP to drop out<br />Hold BOOST / ▲ ▼ / ⟲ ⟳ for boost, up/down, roll</div>
-          : <div><b style={{ color: C.acc }}>Keyboard &amp; mouse</b><br />W/S thrust · A/D strafe · Space/X up/down · Q/E roll<br />Mouse look (click to capture) · Shift boost<br />Click a planet or T: choose target · Tab: next target<br />/ search · N map · F supercruise · M sound · P photo mode · C constellations · G stats · B benchmark · J system · H hint bar</div>}
+          : <div><b style={{ color: C.acc }}>Keyboard &amp; mouse</b><br />W/S thrust · A/D strafe · Space/X up/down · Q/E roll<br />Mouse look (click to capture) · Shift boost<br />Click a planet or T: choose target · Tab: next target<br />/ search · N map · F supercruise · M sound · P photo mode · C constellations · Y time speed · K pause time · G stats · B benchmark · H hint bar</div>}
         <div style={{ color: C.dim, fontSize: 11, marginTop: 8 }}>Tap to close</div></div>}
       {ui.map.on && <MapUI eng={eng} m={ui.map} sysName={ui.system} date={ui.date} />}
       {ui.galaxy && <GalaxyUI eng={eng} gv={ui.galaxy} wsel={ui.wsel} />}

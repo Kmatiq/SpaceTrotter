@@ -36,7 +36,8 @@ textures, models or libraries to download apart from React. Everything you see i
 - Warp to other stars and galaxies.
 - Use photo mode.
 
-**Controls:** WASD + mouse (`F` supercruise, `/` find, `N` map, `P` photo, `H` help). On phones: a stick on the
+**Controls:** WASD + mouse (`F` supercruise, `/` find, `N` map, `Y` time speed, `K` pause time, `P` photo, `H` help). The clock
+(top left) runs in real time; tap it to speed time up or pick any date. On phones: a stick on the
 left, look on the right.
 
 ## Data sources
