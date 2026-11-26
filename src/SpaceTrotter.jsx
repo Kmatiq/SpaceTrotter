@@ -2570,6 +2570,11 @@ async function createEngine(canvas, systemId, opts = {}) {
     unlockMouse: () => { if (document.pointerLockElement === canvas) document.exitPointerLock(); },
     teleport: (id, distRadii = 3, az, el, pitch) => { const i = sys.idx[id]; if (i !== undefined) { target = i; placeNear(i, distRadii, az, el, pitch); cruise = false; } },
     debugView: (id, dx, dy, dz, lx, ly, lz) => { const i = sys.idx[id]; if (i === undefined) return; const R = sys.list[i].R; ship.ref = i; ship.off[0] = dx * R; ship.off[1] = dy * R; ship.off[2] = dz * R; ship.vel.fill(0); ship.w.fill(0); cruise = false; qlook(ship.q, 0, lx === undefined ? -dx : lx, ly === undefined ? -dy : ly, lz === undefined ? -dz : lz, 0, 1, 0); },
+    view: () => { const i = ship.ref, b = sys.list[i], q = i * 4; tq[0] = -bq[q]; tq[1] = -bq[q + 1]; tq[2] = -bq[q + 2]; tq[3] = bq[q + 3]; // where the ship is: body, lat, lon (deg), height above the sphere (game m), heading, pitch (deg)
+      const r = Math.hypot(ship.off[0], ship.off[1], ship.off[2]); qrot(t3, 0, tq, 0, ship.off[0] / r, ship.off[1] / r, ship.off[2] / r); const ux = t3[0], uy = t3[1], uz = t3[2], la = Math.asin(Math.max(-1, Math.min(1, uy))), lo = Math.atan2(-uz, ux);
+      qrot(t3, 0, ship.q, 0, 0, 0, -1); qrot(t3, 0, tq, 0, t3[0], t3[1], t3[2]); const fx = t3[0], fy = t3[1], fz = t3[2], E2 = [-Math.sin(lo), 0, -Math.cos(lo)], N2 = [-Math.sin(la) * Math.cos(lo), Math.cos(la), Math.sin(la) * Math.sin(lo)];
+      const pitch = Math.asin(Math.max(-1, Math.min(1, fx * ux + fy * uy + fz * uz))), head = Math.atan2(fx * E2[0] + fy * E2[1] + fz * E2[2], fx * N2[0] + fy * N2[1] + fz * N2[2]);
+      return { id: b.id, lat: la / D2R, lon: lo / D2R, alt: r - b.R, head: ((head / D2R) + 360) % 360, pitch: pitch / D2R, ms: (jdNow() - 2440587.5) * 86400000, real: TS === TSR }; },
     flyTo: (id, lat, lon, altM = 5000, pitchDeg = -25, headDeg = 0) => placeAt(id, lat, lon, altM, pitchDeg, headDeg), // place the ship above a real location (lat/lon in degrees); heading 0 = north
     tutHelsinki: (ph) => tutHel(ph),
     setTime: (t) => { simT = t; }, setDate: (iso) => { jd0 = Date.parse(iso) / 86400000 + 2440587.5 - simT * TS; }, setExposure: (e) => { exposure = e; }, toggleThirdPerson: () => {},
@@ -2851,6 +2856,12 @@ function Tutorial({ ui, st, eng, onClose, setTours, setMenu }) {
     <style>{'@keyframes tutpulse{0%,100%{opacity:1}50%{opacity:.45}}'}</style>
   </>);
 }
+function viewLink(eng) { const v = eng.view(), f = (x, d) => (+x).toFixed(d); // a link that opens the game exactly here, now
+  const at = [v.id, f(v.lat, 5), f(v.lon, 5), f(v.alt, 1), f(v.head, 0), f(v.pitch, 0)].join(','), u = new URL(location.href); u.search = '?at=' + at + '&t=' + new Date(v.ms).toISOString().slice(0, 16) + 'Z'; u.hash = ''; return u.toString(); }
+function openShared(eng) { if (typeof location === 'undefined') return; const p = new URLSearchParams(location.search), at = p.get('at'); if (!at) return; const a = at.split(','); if (a.length < 3) return;
+  const id = isNaN(+a[0]) ? a.shift() : 'earth', [lat, lon, alt = 600, head = 0, pitch = -10] = a.map(Number); if (!isFinite(lat) || !isFinite(lon)) return;
+  const go = () => { const tt = Date.parse(p.get('t') || ''); if (isFinite(tt)) eng.setWhen(tt); const f0 = eng.frame, place = () => { if (eng.frame < f0 + 2) return setTimeout(place, 50); eng.flyTo(id, lat, lon, alt, pitch, head); }; place(); }; // time first, then place once the Earth has turned to that moment
+  setTimeout(go, 400); }
 function Credits({ ui }) { // data credits, shown only while that data is on screen (the Cesium ion terms ask for its logo and the OpenStreetMap credit)
   if (!ui.city && !ui.osm && !ui.g3d) return null;
   const a = { color: 'inherit', textDecoration: 'none' };
@@ -2863,7 +2874,7 @@ function Credits({ ui }) { // data credits, shown only while that data is on scr
   </div>;
 }
 function Overlay({ eng }) {
-  const [timeOpen, setTimeOpen] = useState(false), [passOpen, setPassOpen] = useState(false), [ui, setUi] = useState(null), [list, setList] = useState(null), [menu, setMenu] = useState(false), [help, setHelp] = useState(false), [tours, setTours] = useState(false), [tut, setTut] = useState(() => { try { return /tutorial/.test(location.search) || (!localStorage.getItem(TUT_KEY) && !/headless/.test(location.search)); } catch (e) { return false; } }), [find, setFind] = useState(null);
+  const [shared, setShared] = useState(false), [timeOpen, setTimeOpen] = useState(false), [passOpen, setPassOpen] = useState(false), [ui, setUi] = useState(null), [list, setList] = useState(null), [menu, setMenu] = useState(false), [help, setHelp] = useState(false), [tours, setTours] = useState(false), [tut, setTut] = useState(() => { try { return /tutorial/.test(location.search) || (!localStorage.getItem(TUT_KEY) && !/headless|[?&]at=/.test(location.search)); } catch (e) { return false; } }), [find, setFind] = useState(null);
   useEffect(() => { const id = setInterval(() => { setUi(eng.ui); if (list) setList(eng.bodies()); }, 120); return () => clearInterval(id); }, [eng, list]);
   useEffect(() => { const k = (e) => { if (e.target && e.target.tagName === 'INPUT') { if (e.code === 'Escape') setFind(null); return; } if (e.code === 'Slash') { e.preventDefault(); openFind(); } else if (e.code === 'KeyT') { e.preventDefault(); openList(); } else if (e.code === 'KeyN') { eng.unlockMouse(); setList(null); setMenu(false); if (eng.ui.map.on) eng.mapClose(); else eng.mapOpen(); } else if (e.code === 'Escape') { setList(null); setMenu(false); setHelp(false); setFind(null); eng.mapClose(); eng.galaxyClose(); } };
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); });
@@ -2919,6 +2930,7 @@ function Overlay({ eng }) {
       {menu && <div style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 5, top: 70, right: 12, width: 230, padding: 6 }}>
         {item(ui.sound ? 'snd' : 'mute', ui.sound ? 'Sound: on' : 'Sound: off', ui.sound, () => eng.act('KeyM'))}
         {item('pass', 'Explorer passport', passOpen, () => { setPassOpen(true); setMenu(false); })}
+        {item('cam', shared ? 'Link copied!' : 'Share this view (copy link)', !!shared, () => { const u = viewLink(eng); const done = () => { setShared(true); setTimeout(() => setShared(false), 2500); }; if (navigator.share && ui.touch) navigator.share({ title: 'SpaceTrotter', url: u }).then(done, () => {}); else navigator.clipboard.writeText(u).then(done, () => prompt('Copy this link', u)); })}
         {item('cam', 'Photo mode (hide all text)', false, () => { eng.act('KeyP'); setMenu(false); })}
         {item('help', 'Replay tutorial', false, () => { setMenu(false); setTut(true); })}
         {item('stats', 'Date & time: ' + ui.date.slice(0, 16), timeOpen, () => { setTimeOpen(true); setMenu(false); })}
@@ -3008,7 +3020,7 @@ export default function SpaceTrotter({ systemId = 'sol', onReady, style, offscre
   const ref = useRef(null), eng = useRef(null), [err, setErr] = useState(null), [api, setApi] = useState(null);
   useEffect(() => {
     let dead = false, e = null;
-    createEngine(ref.current, systemId, { offscreen, renderScale }).then((x) => { if (dead) return x.destroy(); eng.current = e = x; setApi(x); onReady && onReady(x); }).catch((x) => setErr(String((x && x.message) || x)));
+    createEngine(ref.current, systemId, { offscreen, renderScale }).then((x) => { if (dead) return x.destroy(); eng.current = e = x; setApi(x); onReady && onReady(x); openShared(x); }).catch((x) => setErr(String((x && x.message) || x)));
     return () => { dead = true; eng.current = null; e && e.destroy(); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { eng.current && eng.current.switchStarSystem(systemId); }, [systemId]); // V2 interstellar hook
