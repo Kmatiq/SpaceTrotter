@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 /* ============================== STAR SYSTEM REGISTRY ============================== */
-// Declarative schema: { id, name, scale, star, spawn, bodies[] }.  Body types: planet | moon | station | belt | comet.
+// Declarative schema: { id, name, scale, star, spawn, bodies[] }.  Body types: planet | moon | belt | comet.
 // radius: Earth radii (mapped through scale.radius*r^radiusExp); orbit.au (mapped au*au^auExp) or orbit.pr (parent radii).
 // surface/atmosphere/rings are pure uniform data consumed by the uber-shader — no per-body shader code exists.
 export const STAR_SYSTEMS = {};
@@ -26,11 +26,9 @@ registerStarSystem({
       atmosphere: { height: 0.025, rayleigh: [0.058, 0.135, 0.33], mie: 0.025, g: 0.8, clouds: 0.38, cloudHeight: 0.0035, cloudSpeed: 0.02 } },
     { id: 'luna', name: 'Luna', fact: 'Always shows the same face to Earth.', type: 'moon', parent: 'earth', radius: 0.273, orbit: { pr: 14, period: 400, inc: 5, phase: 2 }, spin: { period: 400, tilt: 1.5 },
       surface: { c: [[0.44, 0.43, 0.42], [0.17, 0.17, 0.18], 0, 0, 0], scale: 1.6, height: 0.003, craters: 0.55, craterScale: 8, mix: 1.8, seed: 11, maps: 'moon' } },
-    { id: 'gateway', name: 'Gateway Station', fact: 'Humanity\'s first deep-space harbour.', type: 'station', parent: 'earth', size: 1500, orbit: { pr: 1.45, period: 900, inc: 12, phase: 0.2 } },
     { id: 'mars', name: 'Mars', fact: 'Home to Olympus Mons, 2.5x taller than Everest.', type: 'planet', radius: 0.532, orbit: { au: 1.52, period: 2100, inc: 1.8, phase: 4.1 }, spin: { period: 620, tilt: 25 },
       surface: { c: [[0.46, 0.18, 0.07], [0.24, 0.11, 0.06], 0, [0.92, 0.9, 0.86], 0], scale: 2, height: 0.007, craters: 0.35, craterScale: 7, mix: 1.1, caps: 0.9, seed: 5, maps: 'mars' },
       atmosphere: { height: 0.018, rayleigh: [0.05, 0.03, 0.018], mie: 0.04, g: 0.65 } },
-    { id: 'ares', name: 'Ares Ring', fact: 'Built from asteroid iron hauled in from the belt.', type: 'station', parent: 'mars', size: 1200, orbit: { pr: 1.6, period: 800, inc: 25, phase: 3 } },
     { id: 'belt', type: 'belt', inner: 2.2, outer: 3.3, count: 2000, thickness: 0.035, color: [0.36, 0.32, 0.28] },
     { id: 'jupiter', name: 'Jupiter', fact: 'Its Great Red Spot is wider than Earth.', type: 'planet', radius: 11.2, orbit: { au: 5.2, period: 4200, inc: 1.3, phase: 5.3 }, spin: { period: 260, tilt: 3.1 },
       surface: { gas: 1, c: [[0.82, 0.72, 0.57], [0.52, 0.33, 0.2], 0, [0.93, 0.88, 0.78], [0.72, 0.27, 0.13]], bands: { amt: 1, freq: 19, turb: 2.4, speed: 0.01 }, spot: { lat: -22, lon: 40, size: 0.13, amt: 1 } },
@@ -41,7 +39,6 @@ registerStarSystem({
       surface: { c: [[0.84, 0.8, 0.72], [0.7, 0.62, 0.5], 0, 0, [0.42, 0.22, 0.1]], scale: 1.5, height: 0.0008, accent: 0.9, craters: 0.05, craterScale: 6, mix: 0.6, seed: 9 } },
     { id: 'ganymede', name: 'Ganymede', fact: 'The largest moon - bigger than Mercury.', type: 'moon', parent: 'jupiter', radius: 0.413, orbit: { pr: 9, period: 760, phase: 5 }, spin: { period: 760 },
       surface: { c: [[0.52, 0.48, 0.43], [0.3, 0.27, 0.24], 0, 0, [0.62, 0.6, 0.57]], scale: 1.8, height: 0.002, accent: 0.4, craters: 0.4, craterScale: 8, mix: 1.2, seed: 13 } },
-    { id: 'jovian', name: 'Jovian Relay', fact: 'Relays signals from the outer system to Earth.', type: 'station', parent: 'jupiter', size: 1800, orbit: { pr: 2.2, period: 900, inc: 8, phase: 4 } },
     { id: 'saturn', name: 'Saturn', fact: 'Light enough to float in a giant bathtub.', type: 'planet', radius: 9.45, orbit: { au: 9.5, period: 6000, inc: 2.5, phase: 0.9 }, spin: { period: 280, tilt: 26.7 },
       surface: { gas: 1, c: [[0.86, 0.77, 0.56], [0.68, 0.56, 0.36], 0, [0.92, 0.86, 0.68], 0], bands: { amt: 0.6, freq: 24, turb: 1.3, speed: 0.008 } },
       atmosphere: { height: 0.012, rayleigh: [0.04, 0.05, 0.07], mie: 0.03, g: 0.7 },
@@ -49,7 +46,6 @@ registerStarSystem({
     { id: 'titan', name: 'Titan', fact: 'Rains liquid methane onto hydrocarbon seas.', type: 'moon', parent: 'saturn', radius: 0.404, orbit: { pr: 9.5, period: 900, inc: 0.3, phase: 2.2 }, spin: { period: 900 },
       surface: { c: [[0.5, 0.36, 0.16], [0.36, 0.26, 0.12], 0, 0, 0], scale: 1.5, height: 0.002, mix: 1, seed: 4 },
       atmosphere: { height: 0.12, rayleigh: [0.3, 0.17, 0.06], mie: 0.6, g: 0.72 } },
-    { id: 'cassini', name: 'Cassini Hub', fact: 'Named for the probe that dove into Saturn.', type: 'station', parent: 'saturn', size: 2000, orbit: { pr: 2.9, period: 1200, inc: 26.7, phase: 1.5 } },
     { id: 'uranus', name: 'Uranus', fact: 'Rolls around the Sun tipped on its side.', type: 'planet', radius: 4.0, orbit: { au: 19.2, period: 8000, inc: 0.8, phase: 3.7 }, spin: { period: -340, tilt: 97.8 },
       surface: { gas: 1, c: [[0.6, 0.84, 0.88], [0.52, 0.77, 0.83], 0, [0.7, 0.9, 0.92], 0], bands: { amt: 0.12, freq: 14, turb: 0.8, speed: 0.006 } },
       atmosphere: { height: 0.03, rayleigh: [0.02, 0.05, 0.06], mie: 0.01, g: 0.7 },
@@ -59,27 +55,7 @@ registerStarSystem({
       atmosphere: { height: 0.03, rayleigh: [0.02, 0.05, 0.1], mie: 0.01, g: 0.7 } },
     { id: 'triton', name: 'Triton', fact: 'Orbits backwards - a captured dwarf planet.', type: 'moon', parent: 'neptune', radius: 0.212, orbit: { pr: 8, period: 600, inc: 157, phase: 1 }, spin: { period: 600 },
       surface: { c: [[0.76, 0.72, 0.69], [0.62, 0.5, 0.45], 0, [0.85, 0.8, 0.78], 0], scale: 1.8, height: 0.0015, craters: 0.15, craterScale: 7, caps: 0.6, mix: 1, seed: 21 } },
-    { id: 'vesper', name: 'Comet Vesper', fact: 'A dirty snowball older than the planets.', type: 'comet', size: 4000, orbit: { au: 9, ecc: 0.86, period: 1400, inc: 18, node: 40, phase: 5.8 } },
-  ],
-});
-
-// A second, fictional system proves the data-driven path for V2 (press J in-game).
-registerStarSystem({
-  id: 'kestrel', name: 'Kestrel (V2 demo)',
-  scale: { radius: 1.2e6, radiusExp: 0.75, au: 4e9, auExp: 0.55, lightRef: 2.5e9, lightExp: 0.5 },
-  star: { id: 'kestrel-a', name: 'Kestrel A', fact: 'A small, stubborn red dwarf.', radius: 60, color: [1, 0.55, 0.32], intensity: 30, corona: 1.4 },
-  spawn: { near: 'kestrel-c', dist: 3.5 },
-  bodies: [
-    { id: 'kestrel-b', name: 'Kestrel b', fact: 'Tidally locked; its day side never cools.', type: 'planet', radius: 0.7, orbit: { au: 0.3, period: 500, phase: 1 }, spin: { period: 500, tilt: 2 },
-      surface: { c: [[0.12, 0.1, 0.09], [0.05, 0.04, 0.04], 0, 0, [0.6, 0.12, 0.02]], scale: 2.4, height: 0.004, accent: -1.5, craters: 0.3, craterScale: 6, mix: 1, seed: 31 } },
-    { id: 'kestrel-c', name: 'Kestrel c', fact: 'An ocean world under a red sun.', type: 'planet', radius: 1.3, orbit: { au: 0.8, period: 1200, phase: 2 }, spin: { period: 500, tilt: 12 },
-      surface: { c: [[0.12, 0.2, 0.08], [0.5, 0.45, 0.4], [0.01, 0.05, 0.07], [0.9, 0.92, 0.95], 0], ocean: 0.25, scale: 2.5, height: 0.005, mix: 0.6, caps: 0.8, specular: 1, seed: 17 },
-      atmosphere: { height: 0.03, rayleigh: [0.1, 0.12, 0.2], mie: 0.04, g: 0.8, clouds: 0.7, cloudHeight: 0.004, cloudSpeed: 0.03 } },
-    { id: 'kestrel-port', name: 'Kestrel Port', fact: 'The first human outpost beyond Sol.', type: 'station', parent: 'kestrel-c', size: 1600, orbit: { pr: 1.5, period: 900 } },
-    { id: 'kestrel-d', name: 'Kestrel d', fact: 'Its rings glitter in the dim red light.', type: 'planet', radius: 8, orbit: { au: 3, period: 3000, phase: 4 }, spin: { period: 300, tilt: 15 },
-      surface: { gas: 1, c: [[0.75, 0.55, 0.62], [0.42, 0.3, 0.45], 0, [0.9, 0.8, 0.85], [0.95, 0.85, 0.5]], bands: { amt: 0.9, freq: 15, turb: 3, speed: 0.01 }, spot: { lat: 30, lon: 0, size: 0.1, amt: 0.8 } },
-      atmosphere: { height: 0.015, rayleigh: [0.05, 0.04, 0.08], mie: 0.02, g: 0.7 },
-      rings: { inner: 1.4, outer: 2.6, opacity: 0.7, color: [0.7, 0.75, 0.85] } },
+    { id: 'halley', name: "Halley's Comet", fact: 'Last seen in 1986, back in 2061. Right now it is out past Neptune.', type: 'comet', size: 4000 },
   ],
 });
 
@@ -236,6 +212,7 @@ const JPL = { mercury: [0.38709927, 3.7e-7, 0.20563593, 1.906e-5, 7.00497902, -0
   jupiter: [5.202887, -0.00011607, 0.04838624, -0.00013253, 1.30439695, -0.00183714, 34.39644051, 3034.74612775, 14.72847983, 0.21252668, 100.47390909, 0.20469106],
   saturn: [9.53667594, -0.0012506, 0.05386179, -0.00050991, 2.48599187, 0.00193609, 49.95424423, 1222.49362201, 92.59887831, -0.41897216, 113.66242448, -0.28867794],
   uranus: [19.18916464, -0.00196176, 0.04725744, -4.397e-5, 0.77263783, -0.00242939, 313.23810451, 428.48202785, 170.9542763, 0.40805281, 74.01692503, 0.04240589],
+  halley: [17.834, 0, 0.96714, 0, 162.26, 0, 236.16, 477.97, 169.75, 0, 58.42, 0], // 1P/Halley, perihelion 1986-02-09
   neptune: [30.06992276, 0.00026291, 0.00859048, 5.105e-5, 1.77004347, 0.00035372, -55.12002969, 218.45945325, 44.96476227, -0.32241464, 131.78422574, -0.00508664] };
 /* Guided tours (tourist mode). Each stop is a landmark name from PLACES (p) or a body id (b), with a short story. */
 export const TOURS = [
@@ -1618,7 +1595,6 @@ async function createEngine(canvas, systemId, opts = {}) {
       case 'KeyP': photo = !photo; break;
       case 'KeyC': conMode = (conMode + 1) % 3; try { localStorage.setItem('spacetrotter.constellations', conMode); } catch (e) { /* ignore */ } banner('CONSTELLATIONS: ' + ['AUTO (NIGHT SKY)', 'ALWAYS', 'OFF'][conMode], false); break;
       case 'Time': { const nt = TS === TSF ? TSR : TSF; jd0 += simT * (TS - nt); TS = nt; break; } // keeps the current date
-      case 'KeyJ': switchStarSystem(sys.def.id === 'sol' ? 'kestrel' : 'sol'); break;
       case 'BracketLeft': exposure /= 1.15; break; case 'BracketRight': exposure *= 1.15; break;
     }
   };
@@ -1665,10 +1641,10 @@ async function createEngine(canvas, systemId, opts = {}) {
 
   const dist = (i) => { const o = i * 3; return Math.hypot(pos[o] - abs[0], pos[o + 1] - abs[1], pos[o + 2] - abs[2]); };
 
-  // ---- benchmark: 60s scripted tour (Earth → Sun → Saturn rings → station) ----
+  // ---- benchmark: 60s scripted tour (Earth → Sun → Saturn rings → Moon) ----
   const BSEG = [ // body, start s, r0,r1 (radii), az0,az1, el0,el1
     ['earth', 0, 7, 1.12, -0.2, 1.6, 0.25, 0.03], ['sun', 15, 9, 1.7, 2.0, 3.4, 0.3, 0.05],
-    ['saturn', 28, 4.2, 1.55, 0.3, 1.9, 0.12, 0.012], ['gateway', 45, 14, 1.6, 0.4, 2.6, 0.5, 0.12]];
+    ['saturn', 28, 4.2, 1.55, 0.3, 1.9, 0.12, 0.012], ['luna', 45, 9, 1.4, 0.4, 2.6, 0.5, 0.12]];
   const bench = { on: false, t: 0, n: 0, seg: -1, lag: new Float64Array(3), v: new Float64Array(3), rel: new Float64Array(3), cpu: new Float32Array(NSLOT), res: null };
   function startBench() { if (!sys.idx.saturn) { switchStarSystem('sol'); } bench.on = true; bench.t = 0; bench.n = 0; bench.seg = -1; bench.res = null; cruise = false; simT = 100; console.log('[SpaceTrotter] benchmark started (60 s)'); }
   function benchCam(dt) {
@@ -2623,9 +2599,9 @@ function findTree(eng, ui) {
   const planets = []; B.filter((b) => b.type === 'planet').forEach((p) => { planets.push(bo(p, 0)); B.filter((m) => m.parent === p.id && m.type === 'moon').forEach((m) => planets.push(bo(m, 1))); });
   const hel = P.find((p) => p.name === 'Helsinki' && p.bid === 'earth'), south = (c) => c.dec < -40;
   return [
-    node(ui.inSol ? 'Solar System' : ui.system + ' system', 'the star, planets, moons, stations', [
+    node(ui.inSol ? 'Solar System' : ui.system + ' system', 'the star, planets, moons, comets', [
       node(ui.inSol ? 'The Sun' : 'The star', null, B.filter((b) => b.type === 'star').map((b) => bo(b, 0))), node('Planets & moons', null, planets),
-      node('Stations', null, B.filter((b) => b.type === 'station').map((b) => bo(b, 0))), node('Comets', null, B.filter((b) => b.type === 'comet').map((b) => bo(b, 0)))]),
+      node('Comets', null, B.filter((b) => b.type === 'comet').map((b) => bo(b, 0)))]),
     node('Earth', 'cities, wonders, mountains, seas, dark-sky sites', [
       node('Cities', 'by region', REGIONS.map((r) => node(r, null, on('earth', (p) => p.kc === 'c' && region(p) === r)))),
       hel ? node('3D cities', 'real buildings', [{ name: 'Helsinki', sub: 'Real 3D buildings and aerial photo', go: () => { eng.cityOn(true); eng.goPlace(hel.k); } }]) : null,
@@ -2782,7 +2758,7 @@ function Tutorial({ ui, st, eng, onClose, setTours, setMenu }) {
     { welcome: true },
     { t: 'Look around', b: T ? 'Drag on the right half of the screen to turn the ship.' : 'Click the screen to capture the mouse, then move it to turn. (Esc releases the mouse.)', area: T ? 'right' : null, done: () => ui.tut.look - base.current.look > 1.2 },
     { t: 'Fly forward', b: T ? 'Put your left thumb anywhere on the left half and push the stick up.' : 'Hold W to thrust forward. S brakes, A / D strafe, Space / X go up and down.', area: T ? 'left' : null, done: () => ui.tut.move - base.current.move > 1.2 },
-    { t: 'Choose a target', b: 'This shows where you are heading. Tap it to see every planet, moon and station.', sel: 'target', done: () => st.list },
+    { t: 'Choose a target', b: 'This shows where you are heading. Tap it to see every planet and moon.', sel: 'target', done: () => st.list },
     { t: 'Pick Mars', b: 'Tap Mars in the list. You can also tap any planet directly on screen.', sel: 'body-mars', done: () => ui.target === 'mars' },
     { t: 'Cruise there', b: T ? 'Tap CRUISE. The ship turns, charges and jumps toward Mars at incredible speed.' : 'Press F to cruise. The ship turns, charges and jumps toward Mars at incredible speed.', sel: T ? 'cruise' : null, done: () => { if (ui.cruise || ui.charging) was.current = true; return was.current; } },
     { t: 'Arriving', b: 'Cruise slows down by itself and drops you out near the target. Tap CRUISE again (or press F) to stop early.', sel: T ? 'cruise' : null, done: () => !ui.cruise && !ui.charging },
@@ -2943,7 +2919,6 @@ function Overlay({ eng }) {
         {location.protocol !== 'file:' && item('save', 'Download game file (play offline / share)', false, () => { const a = document.createElement('a'); a.href = 'spacetrotter.html'; a.download = 'spacetrotter.html'; document.body.appendChild(a); a.click(); a.remove(); setMenu(false); })}
         {item('help', 'Controls', help, () => { setHelp(!help); setMenu(false); })}
         {item('stats', 'Performance stats', ui.stats, () => eng.act('KeyG'))}
-        {item('sys', 'Switch star system', false, () => { eng.act('KeyJ'); setMenu(false); })}
         {item('bench', ui.bench ? 'Stop benchmark' : 'Run benchmark', ui.bench, () => { eng.act('KeyB'); setMenu(false); })}
         <div style={{ padding: '6px 14px 4px', fontSize: 10, color: C.dim }}>Version {typeof __BUILD__ !== 'undefined' ? __BUILD__ : 'dev'}</div>
       </div>}
