@@ -48,6 +48,7 @@ left, look on the right.
 | Earth terrain | [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen Terrarium) | open data |
 | Night lights | [NASA Black Marble](https://earthdata.nasa.gov/) (GIBS) | NASA, public |
 | Moon / Mars imagery and heights | [NASA Moon Trek](https://trek.nasa.gov/moon/) (LRO) / [Mars Trek](https://trek.nasa.gov/mars/) (Viking, MOLA) | NASA, public |
+| Mercury imagery | [NASA Mercury Trek](https://trek.nasa.gov/mercury/) (MESSENGER MDIS) | NASA, public |
 | Buildings worldwide | [Cesium OSM Buildings](https://cesium.com/platform/cesium-ion/content/cesium-osm-buildings/) via Cesium ion | © OpenStreetMap contributors, ODbL |
 | Photorealistic 3D cities | [Google Photorealistic 3D Tiles](https://developers.google.com/maps/documentation/tile/3d-tiles) via Cesium ion | © Google and data providers |
 | Helsinki 3D model and aerial photo | [City of Helsinki](https://kartta.hel.fi) | CC BY 4.0 |

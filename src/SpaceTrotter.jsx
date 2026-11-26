@@ -17,7 +17,7 @@ registerStarSystem({
   spawn: { near: 'earth', dist: 3.2 },
   bodies: [
     { id: 'mercury', name: 'Mercury', fact: 'A day on Mercury lasts longer than its year.', type: 'planet', radius: 0.383, orbit: { au: 0.39, period: 700, inc: 7, phase: 1.1 }, spin: { period: 900, tilt: 0.03 },
-      surface: { c: [[0.45, 0.42, 0.39], [0.3, 0.29, 0.28], 0, 0, 0], scale: 2.2, height: 0.003, craters: 0.6, craterScale: 9, mix: 0.7, seed: 3 } },
+      surface: { c: [[0.45, 0.42, 0.39], [0.3, 0.29, 0.28], 0, 0, 0], scale: 2.2, height: 0.003, craters: 0.6, craterScale: 9, mix: 0.7, seed: 3, maps: 'mercury' } },
     { id: 'venus', name: 'Venus', fact: 'Hot enough at the surface to melt lead.', type: 'planet', radius: 0.95, orbit: { au: 0.72, period: 1100, inc: 3.4, phase: 2.6 }, spin: { period: -2000, tilt: 177 },
       surface: { gas: 1, c: [[0.9, 0.78, 0.52], [0.72, 0.6, 0.38], 0, [0.95, 0.9, 0.75], 0], bands: { amt: 0.35, freq: 7, turb: 4, speed: 0.004 } },
       atmosphere: { height: 0.05, rayleigh: [0.25, 0.2, 0.1], mie: 0.35, g: 0.7 } },
@@ -210,7 +210,8 @@ function starDef(st) { // a full star-system definition: real planets where know
 // JPL "Approximate Positions of the Planets" (Standish), J2000 elements + rates per century: a, e, I, L, long. perihelion, long. node
 // IAU north poles (RA, Dec at J2000) -> real axis tilts; and the big moons on JPL mean elements (epoch 2000-01-01.5; u0 = arg. of perijove + mean anomaly, node, incl. in deg; sidereal period in days),
 // in their planet's equatorial (Laplace) frame. Sources: IAU WGCCRE 2015; JPL SSD planetary satellite mean elements.
-const POLES = { mercury: [281.01, 61.41], venus: [272.76, 67.16], mars: [317.68, 52.89], jupiter: [268.05, 64.49], saturn: [40.58, 83.54], uranus: [257.31, -15.18], neptune: [299.36, 43.46] };
+const POLES = { mercury: [281.01, 61.41, 329.5469, 6.1385025], venus: [272.76, 67.16, 160.2, -1.4813688], mars: [317.68, 52.89, 176.63, 350.89198226], jupiter: [268.05, 64.49, 284.95, 870.536], saturn: [40.58, 83.54, 38.9, 810.7939024],
+  uranus: [257.31, -15.18, 203.81, -501.1600928], neptune: [299.36, 43.46, 249.978, 541.1397757] }; // RA, Dec of the pole; prime meridian W = W0 + rate * days since J2000
 const MOONS = { io: [20.0, 0, 0, 1.769137786], europa: [30.4, 184.0, 0.5, 3.551181], ganymede: [163.1, 58.5, 0.2, 7.15455296], titan: [90.0, 78.6, 0.3, 15.945421], triton: [63.0, 177.7, 157.3, 5.876854] };
 const eqDir = (ra, de) => { const a = ra * Math.PI / 180, d = de * Math.PI / 180; return [Math.cos(d) * Math.cos(a), Math.cos(d) * Math.sin(a), Math.sin(d)]; };
 const JPL = { mercury: [0.38709927, 3.7e-7, 0.20563593, 1.906e-5, 7.00497902, -0.00594749, 252.2503235, 149472.67411175, 77.45779628, 0.16047689, 48.33076593, -0.12534081],
@@ -501,7 +502,7 @@ fn albedo(mm:f32,n:vec3f,fp:f32,pr:vec3f)->vec4f{let eq=mm>1.5;
   if(zd>=13.5&&lo>${(HOR.w*Math.PI/180).toFixed(6)}&&lo<${(HOR.e*Math.PI/180).toFixed(6)}&&la>${(HOR.s*Math.PI/180).toFixed(6)}&&la<${(HOR.n*Math.PI/180).toFixed(6)}){let h=hsel(hrel(pr),zd);
    if(h.x>=0.){let o=textureSampleLevel(TA,smp,clamp(h.yz/256.,vec2f(.002),vec2f(.998)),i32(h.x),0.);if(o.a>.99){return vec4f(pow(o.rgb,vec3f(2.2)),2.);}
     let r=tsel(0u,tuv(n,false),zd,13,false,0u);var c=o.rgb;if(r.x>=0.){c=mix(textureSampleLevel(TA,smp,clamp(r.yz/256.,vec2f(.003),vec2f(.997)),i32(r.x),0.).rgb,o.rgb,o.a);}return vec4f(pow(c,vec3f(2.2)),1.+o.a);}}}
- let r=tsel(select(0u,select(2u,3u,mm>2.5),eq),tuv(n,eq),log2(select(6.2832,3.1416,eq)/(256.*fp)),select(13,select(8,7,mm>2.5),eq),eq,0u);
+ let me=mm>3.5;let r=tsel(select(0u,select(select(2u,3u,mm>2.5),2u,me),eq),tuv(n,eq),log2(select(6.2832,3.1416,eq)/(256.*fp)),select(13,select(8,7,mm>2.5),eq),eq,select(0u,2048u,me));
  if(r.x<0.){return vec4f(0.);}let c=textureSampleLevel(TA,smp,clamp(r.yz/256.,vec2f(.003),vec2f(.997)),i32(r.x),0.).rgb;return vec4f(pow(c,vec3f(2.2)),1.);}
 // colour-shaded altimetry (LOLA / MOLA): hue runs blue (low) -> cyan -> green -> yellow -> red / white (high); hillshading only changes brightness
 fn d16(c:vec4f)->f32{return (c.r*65280.+c.g*255.)/65535.;}// relief tiles: height pre-decoded on the CPU
@@ -511,6 +512,7 @@ fn relief(n:vec3f,fp:f32,ms:bool)->vec2f{let r=tsel(select(2u,3u,ms),tuv(n,true)
  return vec2f(mix(mix(a,bb,f.x),mix(c,d,f.x),f.y),1.);}
 fn terrMap(b:array<vec4f,16>,n:vec3f,fp:f32)->TR{
  let s=b[5].w*90.;let dt=fbm(n*s+vec3f(b[8].w),max(lod(fp,s)-1.,0.),.5);let da=b[4].w*.04;
+ if(b[12].w>3.5){if(tsel(2u,tuv(n,true),0.,0,true,2048u).x<0.){return TR(0.,vec3f(0.),0.,0.,0.);}return TR(dt.x*da*.4,dt.yzw*s*da*.4,.5,0.,1.);}// Mercury: MESSENGER photo (shading is in the photo), fine procedural grain only
  if(b[12].w>1.5){let ms=b[12].w>2.5;if(tsel(select(2u,3u,ms),tuv(n,true),0.,0,true,0u).x<0.){return TR(0.,vec3f(0.),0.,0.,0.);}
   let e=relief(n,fp,ms);if(e.y<.5){return TR(dt.x*da,dt.yzw*s*da,1.,0.,1.);}// Moon / Mars: photo + real altimetry relief (+ fine procedural detail)
   let lo=select(-9100.,-8200.,ms);let hi=select(10700.,21200.,ms);let K=select(8.6e-7,4.4e-7,ms);// metres -> R (x1.5 relief)
@@ -617,7 +619,7 @@ fn aur(ro:vec3f,rd:vec3f,tmax:f32,L:vec3f,dt:f32)->vec3f{
  if(ds>=0.&&bb<0.){tS=c0/(-bb+sqrt(ds));}
  cov=clamp(.5-(bm-1.)/fpc,0.,1.);if(tS<0.&&cov>0.){tS=tc;}
  // terrain heightfield raymarch (real silhouettes close-up)
- let hm=select(max(b[4].w+b[8].x*.3/max(b[8].y,1.),select(0.,select(.013,.017,b[12].w>2.5),b[12].w>1.5)),0.,gas||(SHB.p.z>.5&&v.id==u32(SHB.p.w)));// map relief bound (Moon / Mars altimetry); none while the photorealistic city covers the ground (our terrain is only its backdrop then)
+ let hm=select(max(b[4].w+b[8].x*.3/max(b[8].y,1.),select(0.,select(.013,.017,b[12].w>2.5),b[12].w>1.5&&b[12].w<3.5)),0.,gas||(SHB.p.z>.5&&v.id==u32(SHB.p.w)));// map relief bound (Moon / Mars altimetry); none while the photorealistic city covers the ground (our terrain is only its backdrop then)
  if(hm>0.){let ct=(an-hm)*(dn+1.+hm);let d2=bb*bb-ct;
   if(d2>0.){let sq=sqrt(d2);let te=select(ct/(-bb+sq),0.,ct<0.);let tx=-bb+sq;
    if(tx>0.&&hm/(max(te,1e-7)*pa)>.6){var t=te;var hit=true;let fm=max(te*pa,hm*.02);
@@ -685,7 +687,7 @@ fn aur(ro:vec3f,rd:vec3f,tmax:f32,L:vec3f,dt:f32)->vec3f{
 // ================= 3D CITY (real buildings, rasterised; base sits on the same terrain the ground raymarch draws) =================
 struct CV{@builtin(position) p:vec4f,@location(0) n:vec3f,@location(1) u:vec3f,@location(2) q:vec4f,@location(3) @interpolate(flat) c:vec4f,@location(4) @interpolate(flat) L:vec3f,@location(5) @interpolate(flat) E:vec3f,@location(6) w:vec3f,@location(7) @interpolate(flat) sl:u32};
 fn cityW(o:vec3f,hr:f32,bo:vec3f,i:u32)->vec3f{let A=TLB[i*2u];let C=TLB[i*2u+1u];let b=BD[u32(C.w)].d;let R=b[0].w;let n=normalize(A.xyz+o);
- let hm=max(b[4].w+b[8].x*.3/max(b[8].y,1.),select(0.,select(.013,.017,b[12].w>2.5),b[12].w>1.5));
+ let hm=max(b[4].w+b[8].x*.3/max(b[8].y,1.),select(0.,select(.013,.017,b[12].w>2.5),b[12].w>1.5&&b[12].w<3.5));
  OCM=mix(5.,7.,g.fx.z);let h=terr(b,normalize(A.xyz+o+bo),hm*.08).h*R;return C.xyz+qr(b[2],o+n*(h+hr));}
 @vertex fn vsCH(@location(0) o:vec3f,@location(1) hr:f32,@location(4) bo:vec4f,@builtin(instance_index) i:u32)->@builtin(position) vec4f{return HMB.m*vec4f(cityW(o,hr,bo.xyz,i),1.);}
 @vertex fn vsCS(@location(0) o:vec3f,@location(1) hr:f32,@location(4) bo:vec4f,@builtin(instance_index) i:u32)->@builtin(position) vec4f{return SHB.m*vec4f(cityW(o,hr,bo.xyz,i),1.);}
@@ -694,7 +696,7 @@ fn shad(w:vec3f)->f32{if(SHB.p.x<.5){return 1.;}let c=SHB.m*vec4f(w,1.);let uv=c
  return mix(s/9.,1.,smoothstep(.85,1.,e));}
 struct PV{@builtin(position) p:vec4f,@location(0) uv:vec2f,@location(1) w:vec3f,@location(2) @interpolate(flat) sl:u32};
 fn photoW(o:vec3f,i:u32)->vec3f{let A=TLB[i*2u];let C=TLB[i*2u+1u];let b=BD[u32(C.w)].d;let R=b[0].w;let n=normalize(A.xyz+o);
- let hm=max(b[4].w+b[8].x*.3/max(b[8].y,1.),select(0.,select(.013,.017,b[12].w>2.5),b[12].w>1.5));OCM=mix(5.,7.,g.fx.z);let h=terr(b,n,hm*.08).h*R;// our terrain doubles real relief: lift the mesh by the real ground height so its streets sit on our ground and buildings keep their height
+ let hm=max(b[4].w+b[8].x*.3/max(b[8].y,1.),select(0.,select(.013,.017,b[12].w>2.5),b[12].w>1.5&&b[12].w<3.5));OCM=mix(5.,7.,g.fx.z);let h=terr(b,n,hm*.08).h*R;// our terrain doubles real relief: lift the mesh by the real ground height so its streets sit on our ground and buildings keep their height
  return C.xyz+qr(b[2],o+n*(max(h,0.)*.5));}// never below sea level: our sea floor must not pull shore buildings under our water
 @vertex fn vsP(@location(0) o:vec3f,@location(1) uv:vec2f,@builtin(instance_index) i:u32)->PV{let wp=photoW(o,i);return PV(g.vp*vec4f(wp,1.),uv,wp,u32(TLB[i*2u+1u].w));}
 @vertex fn vsPH(@location(0) o:vec3f,@location(1) uv:vec2f,@builtin(instance_index) i:u32)->@builtin(position) vec4f{return HMB.m*vec4f(photoW(o,i),1.);}
@@ -994,8 +996,10 @@ function compileSystem(def) {
     L.tq = new Float64Array(4); qaxis(L.tq, 0, 0, 0, 1, L.tilt); // axis tilt (made up for other systems; real for the Sun's planets)
     const pp = def.id === 'sol' && (POLES[b.id] || (MOONS[b.id] && POLES[b.parent]));
     if (pp) { const P = eq2game(eqDir(pp[0], pp[1])), ax = Math.hypot(P[2], P[0]); if (ax > 1e-9) qaxis(L.tq, 0, P[2] / ax, 0, -P[0] / ax, Math.acos(Math.max(-1, Math.min(1, P[1]))));
-      if (MOONS[b.id]) { const Pe = eqDir(pp[0], pp[1]), N = [-Pe[1], Pe[0], 0], nl = Math.hypot(N[0], N[1]); N[0] /= nl; N[1] /= nl; // node of the planet's equator on the celestial equator
-        const Q = [Pe[1] * N[2] - Pe[2] * N[1], Pe[2] * N[0] - Pe[0] * N[2], Pe[0] * N[1] - Pe[1] * N[0]]; L.mf = [eq2game(N), eq2game(Q), P]; L.me = MOONS[b.id]; } }
+      const Pe = eqDir(pp[0], pp[1]), N = [-Pe[1], Pe[0], 0], nl = Math.hypot(N[0], N[1]); N[0] /= nl; N[1] /= nl; // node of the planet's equator on the celestial equator
+      if (MOONS[b.id]) { const Q = [Pe[1] * N[2] - Pe[2] * N[1], Pe[2] * N[0] - Pe[0] * N[2], Pe[0] * N[1] - Pe[1] * N[0]]; L.mf = [eq2game(N), eq2game(Q), P]; L.me = MOONS[b.id]; }
+      else if (pp.length > 2) { const c = new Float64Array(4), v = new Float64Array(3), Ng = eq2game(N); c[0] = -L.tq[0]; c[1] = -L.tq[1]; c[2] = -L.tq[2]; c[3] = L.tq[3]; qrot(v, 0, c, 0, Ng[0], Ng[1], Ng[2]); // real rotation: prime meridian W east of that node
+        L.W = [Math.atan2(-v[2], v[0]) + pp[2] * D2R, pp[3] * D2R]; } }
   }
   for (const b of list) {
     b.sphere = b.type === 'star' || b.type === 'planet' || b.type === 'moon';
@@ -1022,7 +1026,7 @@ function packStatic(F, slot, b, sys) { // writes static uber-shader parameters f
   const bd = s.bands || {}, sp = s.spot || {};
   F.set([s.craters || 0, s.craterScale || 8, s.mix || 0.8, s.seed || 1, bd.amt || 0, bd.freq || 10, bd.turb || 1, sp.amt || 0,
     sp.lat || 0, sp.lon || 0, sp.size || 0.1, s.lights || 0, at.height || 0, at.mie || 0, at.g || 0.75, at.clouds || 0], o + 32);
-  set(12, at.rayleigh || [0, 0, 0], s.maps === 'earth' ? 1 : s.maps === 'moon' ? 2 : s.maps === 'mars' ? 3 : 0); // streamed real maps
+  set(12, at.rayleigh || [0, 0, 0], s.maps === 'earth' ? 1 : s.maps === 'moon' ? 2 : s.maps === 'mars' ? 3 : s.maps === 'mercury' ? 4 : 0); // streamed real maps
   F.set([ri.inner || 0, ri.outer || 0, ri.opacity || 0, b.box], o + 52);
   set(14, ri.color || [0, 0, 0], s.specular || 0);
   F.set([bd.speed || at.cloudSpeed || 0, 0, at.cloudHeight || 0.004, 0], o + 60);
@@ -1170,8 +1174,9 @@ async function createEngine(canvas, systemId, opts = {}) {
     (z, x, y) => `https://trek.nasa.gov/tiles/Mars/EQ/mola128_mola64_merge_90Nto90S_SimpleC_clon0/1.0.0/default/default028mm/${z}/${y}/${x}.png`, // MOLA DEM, 8-bit grey: -8200..21200 m
     (z, x, y) => { const s = 40075016.686 / (1 << z), x0 = -20037508.343 + x * s, y1 = 20037508.343 - y * s; // Helsinki orthophoto via WMS (transparent outside the city)
       return `https://kartta.hel.fi/ws/geoserver/avoindata/wms?service=WMS&version=1.1.1&request=GetMap&layers=avoindata:Ortoilmakuva_2025_5cm&styles=&srs=EPSG:3857&bbox=${x0.toFixed(3)},${(y1 - s).toFixed(3)},${(x0 + s).toFixed(3)},${y1.toFixed(3)}&width=256&height=256&format=image/vnd.jpeg-png&transparent=true`; },
-    (z, x, y) => `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/${z}/${y}/${x}.png`];
-  const TZM = [13, 12, 8, 7, 5, 5, 16, 8], tKey = new Uint32Array(NTL).fill(0xffffffff), tUse = new Int32Array(NTL), tmap = new Map();
+    (z, x, y) => `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/${z}/${y}/${x}.png`,
+    (z, x, y) => `https://trek.nasa.gov/tiles/Mercury/EQ/Mercury_MESSENGER_MDIS_Basemap_BDR_Mosaic_Global_166m/1.0.0/default/default028mm/${z}/${y}/${x}.jpg`]; // MESSENGER MDIS global mosaic, ~230 m/px at z7
+  const TZM = [13, 12, 8, 7, 5, 5, 16, 8, 7], tKey = new Uint32Array(NTL).fill(0xffffffff), tUse = new Int32Array(NTL), tmap = new Map();
   let tFly = 0, thDirty = false, tilesSeen = false;
   const tileLoad = (k, kind, z, x, y) => {
     tFly++; tmap.set(k, -1);
@@ -1203,7 +1208,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     for (let i = 0; i < 65536; i++) { const v = Math.round(Math.min(1, Math.max(0, rh[i])) * 65535); rbuf[i * 4] = v >> 8; rbuf[i * 4 + 1] = v & 255; rbuf[i * 4 + 2] = 0; rbuf[i * 4 + 3] = 255; }
     device.queue.writeTexture({ texture: tileTex, origin: [0, 0, sl] }, rbuf, { bytesPerRow: 1024, rowsPerImage: 256 }, [256, 256, 1]);
   }
-  const want = (kind, z, x, y) => { const k = kind === 7 ? ((3 << 30) | ((z < 8 ? 8 + z : 15) << 26) | ((z < 8 ? y : y + 4096) << 13) | x) >>> 0 : (kind >= 4 ? ((kind - 2) << 30) | (z << 26) | ((y + 4096) << 13) | x : (kind << 30) | (z << 26) | (y << 13) | x) >>> 0, v = tmap.get(k); if (v === undefined) { if (tFly < 12) tileLoad(k, kind, z, x, y); } else if (v >= 0) tUse[v] = frame; };
+  const want = (kind, z, x, y) => { const k = kind === 8 ? ((2 << 30) | (z << 26) | ((y + 2048) << 13) | x) >>> 0 : kind === 7 ? ((3 << 30) | ((z < 8 ? 8 + z : 15) << 26) | ((z < 8 ? y : y + 4096) << 13) | x) >>> 0 : (kind >= 4 ? ((kind - 2) << 30) | (z << 26) | ((y + 4096) << 13) | x : (kind << 30) | (z << 26) | (y << 13) | x) >>> 0, v = tmap.get(k); if (v === undefined) { if (tFly < 12) tileLoad(k, kind, z, x, y); } else if (v >= 0) tUse[v] = frame; };
   const wantH = (z, x, y) => { const lx = x - (HOR.x14 << (z - 14)), ly = y - (HOR.y14 << (z - 14)); if (lx < 0 || ly < 0) return; // Helsinki photo tiles share the hash: z 14/15 -> kind 0 slots 14/15, z 16..18 -> kind 1 slots 13..15
     const k = (((z >= 16 ? 1 : 0) << 30) | ((z >= 16 ? z - 3 : z) << 26) | (ly << 13) | lx) >>> 0, v = tmap.get(k); if (v === undefined) { if (tFly < 12) tileLoad(k, 6, z, x, y); } else if (v >= 0) tUse[v] = frame; };
   const helZmax = () => tc.on ? 17 : 18;
@@ -1225,8 +1230,8 @@ async function createEngine(canvas, systemId, opts = {}) {
     for (let pass = 0; pass < 2; pass++) for (let i = 0; i < sys.n; i++) { // nearest mapped body first
       if ((pass === 0) !== (i === near)) continue;
       const b = sys.list[i], mp = b.def && b.def.surface && b.def.surface.maps; if (!mp) continue;
-      const eq = mp !== 'earth', ek = mp === 'mars' ? 3 : 2, o = i * 3, d = dist(i);
-      for (let kk = 0; kk < (eq ? 2 : 3); kk++) { const kind = eq ? (kk ? ek : ek + 2) : (kk === 2 ? 7 : kk ? 0 : 1); // elevation / relief first, Earth: night lights last
+      const eq = mp !== 'earth', ek = mp === 'mars' ? 3 : 2, o = i * 3, d = dist(i), nk = mp === 'mercury' ? 1 : eq ? 2 : 3;
+      for (let kk = 0; kk < nk; kk++) { const kind = mp === 'mercury' ? 8 : eq ? (kk ? ek : ek + 2) : (kk === 2 ? 7 : kk ? 0 : 1); // elevation / relief first, Earth: night lights last; Mercury: imagery only
         const zb = eq ? 1 : 2; for (let z = 0; z <= zb; z++) { const n = 1 << z; for (let y = 0; y < n; y++) for (let x = 0; x < n * (eq ? 2 : 1); x++) want(kind, z, x, y); }
         if (d > 8 * b.R) continue;
         const cx = cam[0] - pos[o], cy = cam[1] - pos[o + 1], cz = cam[2] - pos[o + 2], q = i * 4;
@@ -1638,7 +1643,7 @@ async function createEngine(canvas, systemId, opts = {}) {
       if (b.jpl) { jplSet(b, T); const M = ((el6[3] - el6[4]) * D2R) % 6.283185307179586, e = el6[1]; let E = M; for (let k = 0; k < 8; k++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
         jplPos(E, kp); pos[o] = kp[0]; pos[o + 1] = kp[1]; pos[o + 2] = kp[2];
         if (b.id === 'earth') { qaxis(tq, 0, 1, 0, 0, -OBL); qaxis(sq, 0, 0, 1, 0, (280.46061837 + 360.98564736629 * dd) * D2R); } // real axis, real sidereal rotation
-        else { tq.set(b.tq); qaxis(sq, 0, 0, 1, 0, (6.283185307179586 * t) / b.spinP); }
+        else { tq.set(b.tq); qaxis(sq, 0, 0, 1, 0, b.W ? b.W[0] + b.W[1] * dd : (6.283185307179586 * t) / b.spinP); }
         qmul(bq, i * 4, tq, 0, sq, 0); continue; }
       if (b.id === 'luna') { // real lunar phase/position (low-precision mean elements), compressed distance kept
         const Lm = (218.316 + 13.176396 * dd) * D2R, Mm = (134.963 + 13.064993 * dd) * D2R, Fm = (93.272 + 13.22935 * dd) * D2R, lon = Lm + 6.289 * D2R * Math.sin(Mm), lat = 5.128 * D2R * Math.sin(Fm), p = b.parent * 3;
@@ -2053,7 +2058,7 @@ async function createEngine(canvas, systemId, opts = {}) {
       ts(l1); tout(cx, by, fz, 0.8, 0.9, 1, 0.85, 0.5); ts(l2); tout(cx, by + fz * 1.45, fz, 0.8, 0.9, 1, 0.85, 0.5);
       creditY = H - 10 * s;
     }
-    if (tilesSeen && altT < 3e6) { const mk = sys.list[prBody].def.surface.maps; ts(mk === 'moon' ? 'Imagery: NASA/GSFC/ASU LRO WAC (Moon Trek)' : mk === 'mars' ? 'Imagery: NASA/USGS Viking MDIM 2.1 (Mars Trek)' : 'Sentinel-2 cloudless by EOX (Copernicus Sentinel data 2023) - Elevation: AWS Terrain Tiles');
+    if (tilesSeen && altT < 3e6) { const mk = sys.list[prBody].def.surface.maps; ts(mk === 'mercury' ? 'Imagery: NASA/JHUAPL/CIW MESSENGER MDIS (Mercury Trek)' : mk === 'moon' ? 'Imagery: NASA/GSFC/ASU LRO WAC (Moon Trek)' : mk === 'mars' ? 'Imagery: NASA/USGS Viking MDIM 2.1 (Mars Trek)' : 'Sentinel-2 cloudless by EOX (Copernicus Sentinel data 2023) - Elevation: AWS Terrain Tiles');
       tout(L, T + PH + 8 * s, 10 * s, 0.7, 0.8, 0.9, 0.4, 0); }
   }
 
