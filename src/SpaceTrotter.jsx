@@ -1218,9 +1218,9 @@ async function createEngine(canvas, systemId, opts = {}) {
     srcFetch(S, url).then((r) => r.json()).then((j) => { const r = cityNode(j.root, url, T, S.fx || ((u) => withQ(u, S.q)), n !== S && n.add); if (n === S) S.root = r; else { n.kids = [r]; n.st = 3; } })
       .catch(() => { S.err++; n.st = 4; n.rt = performance.now() + 30000; }).finally(() => { S.fly--; }); }
   const tileFree = (tl) => { tl.buf.destroy(); if (tl.parts) for (const p of tl.parts) if (p.tex) p.tex.destroy(); };
-  const decQ = []; const decodeSlot = () => new Promise((r) => decQ.push(r)); // tile decodes wait their turn: a few per frame, no hitches when many arrive at once
+  const decQ = []; let decT = 0; const decodeSlot = () => new Promise((r) => decQ.push(r)); // tile decodes wait their turn: a few per frame, no hitches when many arrive at once
   function srcTile(S, n) { if (S.fly >= (S.mf || 8)) return; n.st = 1; S.fly++; let net = true;
-    srcFetch(S, n.url).then((r) => r.arrayBuffer()).then((ab) => { net = false; return decodeSlot().then(() => cityDecode(ab, n, S)); })
+    srcFetch(S, n.url).then((r) => r.arrayBuffer()).then((ab) => { net = false; return decodeSlot().then(() => { const t0 = performance.now(); return cityDecode(ab, n, S).finally(() => { decT += performance.now() - t0; }); }); })
       .then((tl) => { n.tile = tl; n.st = tl ? 3 : 4; if (tl) { S.nT++; S.nV += tl.n; S.texB = (S.texB || 0) + (tl.bytes || 0); } })
       .catch((e) => { S.err++; n.st = 4; if (net) n.rt = performance.now() + 30000; else if (S.err < 5) console.warn('3D tile skipped:', n.url, e); }) // network trouble: try again in 30 s; a tile we cannot read stays out
       .finally(() => { S.fly--; }); }
@@ -1369,9 +1369,9 @@ async function createEngine(canvas, systemId, opts = {}) {
       if (rk) n.kids.forEach((k) => visit(k, depth + 1)); else if (S.photo) n.kids.forEach((k) => pre(k, depth + 1, 6)); };
     visit(S.root, 0); S.vis = city.n > n0;
     if (S.photo && S.vis) { const cc = {}; for (let i = n0; i < city.n; i++) for (const s of (city.draws[i].cr || '').split(';')) { const k = s.trim(); if (k) cc[k] = (cc[k] || 0) + 1; } S.credit = Object.keys(cc).sort((a, b) => cc[b] - cc[a]).join('; '); } // the data credits of what is on screen
-    { let dv = 0, db = 0; for (let i = n0; i < city.n; i++) { dv += city.draws[i].n; db += city.draws[i].bytes || 0; } const f = Math.max(dv / S.vmax, db / (tc.on ? 1e8 : 4e8)); S.k = f > 0.7 ? Math.min(6, (S.k || 1) * 1.04) : f < 0.45 ? Math.max(1, (S.k || 1) / 1.01) : S.k || 1; } // detail follows the vertex budget
+    { let dv = 0, db = 0; for (let i = n0; i < city.n; i++) { dv += city.draws[i].n; db += city.draws[i].bytes || 0; } const f = Math.max(dv / S.vmax, db / (tc.on ? 2e8 : 4e8)); S.k = f > 0.85 ? Math.min(6, (S.k || 1) * 1.04) : f < 0.6 ? Math.max(1, (S.k || 1) / 1.01) : S.k || 1; } // detail follows the vertex budget
     rq.sort((a, b) => a[0] - b[0]); for (let i = 0; i < rq.length && S.fly < (S.mf || 8); i++) { const n = rq[i][1]; if (n.st) continue; if (n.kind === 1) srcJson(S, n, n.url, n.T); else srcTile(S, n); }
-    const tmax = tc.on ? 1e8 : 4e8; // texture bytes (photorealistic tiles)
+    const tmax = tc.on ? 2e8 : 4e8; // texture bytes (photorealistic tiles)
     if (S.nV > S.vmax || (S.texB || 0) > tmax) { const all = []; const walk = (n) => { if (n.tile) all.push(n); if (n.kind !== 1 || n.st === 3) n.kids.forEach(walk); }; walk(S.root); all.sort((a, b) => a.tile.use - b.tile.use); // evict least recently drawn
       for (const n of all) { if ((S.nV <= S.vmax * 0.75 && (S.texB || 0) <= tmax * 0.75) || n.tile.use === S.use) break; tileFree(n.tile); S.nV -= n.tile.n; S.texB = (S.texB || 0) - (n.tile.bytes || 0); S.nT--; n.tile = null; n.st = 0; } }
   }
@@ -2350,7 +2350,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     // ---- encode ----
     if (frame % 2 === 0) tiles();
     const enc = device.createCommandEncoder();
-    { const eb = sys.idx.earth, dE = eb === undefined ? 1 : dist(eb); for (let k = tc.on ? 1 : 2; k > 0 && decQ.length; k--) decQ.shift()(); city.n = 0; srcFrame(g3d, eb, dE); if (g3d.vis) g3d.seen = performance.now(); if (g3d.vis || (g3d.on && performance.now() - (g3d.seen || -1e9) < 4000 && g3d.active && g3d.root)) { city.vis = osm.vis = false; } else { srcFrame(city, eb, dE); srcFrame(osm, eb, dE); lmFrame(eb, dE); } drawsUpload(eb); }
+    { const eb = sys.idx.earth, dE = eb === undefined ? 1 : dist(eb); decT = Math.max(0, decT - 6); for (let k = 0; k < 24 && decQ.length && (k === 0 || decT < 6); k++) decQ.shift()(); city.n = 0; srcFrame(g3d, eb, dE); if (g3d.vis) g3d.seen = performance.now(); if (g3d.vis || (g3d.on && performance.now() - (g3d.seen || -1e9) < 4000 && g3d.active && g3d.root)) { city.vis = osm.vis = false; } else { srcFrame(city, eb, dE); srcFrame(osm, eb, dE); lmFrame(eb, dE); } drawsUpload(eb); }
     passTick();
     // ground probe: nearest solid body, direction in its local (spin) frame
     let doProbe = false;
