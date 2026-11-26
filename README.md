@@ -5,7 +5,7 @@
 Fly your own ship from orbit down to street level: real satellite imagery and terrain, real 3D cities, planets
 where they are today, 900 real stars and other galaxies. No install, no account. It runs on phones too.
 
-**▶ Play: https://kmatiq.github.io/SpaceTrotter/** · [Download as one file](https://kmatiq.github.io/SpaceTrotter/spacetrotter.html) (472 KB, double-click to play)
+**▶ Play: https://kmatiq.github.io/SpaceTrotter/** · [Download as one file](https://kmatiq.github.io/SpaceTrotter/spacetrotter.html) (493 KB, double-click to play)
 
 <p align="center"><img src="docs/media/paris_orbit.gif" width="98%" alt="Flying around the Eiffel Tower in photorealistic 3D at golden hour"></p>
 
