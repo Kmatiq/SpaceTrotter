@@ -30,6 +30,7 @@ textures, models or libraries to download apart from React. Everything you see i
 - See photorealistic 3D cities (Google) by day, in more than 2,500 cities.
 - Take guided tours, search for places, and look up constellations from a dark spot on Earth.
 - Collect passport stamps and badges.
+- See tonight's real northern and southern lights (live NOAA forecast).
 - Fly up to the ISS, Tiangong and Hubble where they are right now (live orbits).
 - Warp to other stars and galaxies.
 - Use photo mode.
@@ -49,6 +50,7 @@ left, look on the right.
 | Photorealistic 3D cities | [Google Photorealistic 3D Tiles](https://developers.google.com/maps/documentation/tile/3d-tiles) via Cesium ion | © Google and data providers |
 | Helsinki 3D model and aerial photo | [City of Helsinki](https://kartta.hel.fi) | CC BY 4.0 |
 | Planet positions | NASA/JPL approximate planetary positions (Standish) | public |
+| Aurora forecast (live) | [NOAA SWPC OVATION](https://www.swpc.noaa.gov/products/aurora-30-minute-forecast) | public |
 | ISS, Tiangong, Hubble orbits (live) | [CelesTrak](https://celestrak.org) | free to use |
 | Stars | [HYG database v4.1](https://github.com/astronexus/HYG-Database) | CC BY-SA |
 | Constellation lines | [d3-celestial](https://github.com/ofrohn/d3-celestial) | BSD-3-Clause |

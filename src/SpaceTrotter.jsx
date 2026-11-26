@@ -366,7 +366,8 @@ struct Hud{a:vec4f,c:vec4f,b:vec4f};
 @group(0)@binding(8) var<storage,read> TLB:array<vec4f>;
 struct SHU{m:mat4x4f,p:vec4f};// sun shadow map: world (cam-rel) -> light clip; p: on, texel (light units), -, earth slot
 @group(0)@binding(9) var<uniform> SHB:SHU;
-@group(0)@binding(10) var<uniform> HMB:SHU;// top-down height map around the ship (building collision)
+@group(0)@binding(10) var<uniform> HMB:SHU;
+@group(0)@binding(11) var auT:texture_2d<f32>;// NOAA Ovation aurora probability (lon x lat, 1 deg)// top-down height map around the ship (building collision)
 @group(1)@binding(4) var shT:texture_depth_2d;
 @group(1)@binding(5) var shS:sampler_comparison;
 @group(1)@binding(6) var phT:texture_2d<f32>;// photorealistic tile texture
@@ -397,6 +398,7 @@ ${GXM_W}
 ${GX_WGSL}
 fn ray(f:vec2f)->vec3f{let n=vec2f(f.x*g.res.z*2.-1.,1.-f.y*g.res.w*2.);return normalize(g.fw.xyz+n.x*g.rt.w*g.rt.xyz+n.y*g.up.w*g.up.xyz);}
 fn zdep(t:f32,rd:vec3f)->f32{return clamp(g.fw.w/max(t*dot(rd,g.fw.xyz),1e-30),0.,1.);}// reversed-Z, infinite far
+const AUK=.035;
 fn isph(o:vec3f,d:vec3f,r:f32)->vec2f{let b=dot(o,d);let c=dot(o,o)-r*r;let h=b*b-c;if(h<0.){return vec2f(1e30,-1e30);}let s=sqrt(h);return vec2f(-b-s,-b+s);}
 fn cube(v:u32)->vec3f{let f=v/6u;let a=f>>1u;let s=select(1.,-1.,(f&1u)==1u);var U=array(vec2f(-1,-1),vec2f(1,-1),vec2f(1,1),vec2f(-1,-1),vec2f(1,1),vec2f(-1,1));let u=U[v%6u];var p=vec3f(0.);p[a]=s;p[(a+1u)%3u]=u.x*s;p[(a+2u)%3u]=u.y;return p;}
 fn vsq(v:u32)->vec4f{let p=vec2f(f32((v<<1u)&2u),f32(v&2u))*2.-1.;return vec4f(p,0.,1.);}
@@ -557,6 +559,24 @@ fn star(b:array<vec4f,16>,ro:vec3f,rd:vec3f,rdw:vec3f,dn:f32,an:f32,pa:f32)->FO{
  let e=col*a+sc*.012*cr*b[15].y;
  let tD=select(t0,tS,tS>0.);if(a<.001&&cr<1e-4){discard;}
  return FO(vec4f(e,a),zdep(max(tD,1e-6)*b[0].w,rdw));}
+// aurora: emission in a shell 100-250 km up (real heights, scaled with the planet); oval from NOAA, arcs + vertical rays from noise
+fn aur(ro:vec3f,rd:vec3f,tmax:f32,L:vec3f,dt:f32)->vec3f{
+ let o=isph(ro,rd,1.042);if(o.y<0.||o.x>o.y){return vec3f(0.);}
+ var ta=max(o.x,0.);var tb=min(o.y,tmax);let ir=isph(ro,rd,1.0157);
+ if(ir.x<ir.y){if(dot(ro,ro)<1.0157*1.0157){ta=max(ta,ir.y);}else if(ir.x>0.){tb=min(tb,ir.x);}}
+ if(tb<=ta){return vec3f(0.);}
+ let pm=normalize(ro+rd*(ta+tb)*.5);if(max(abs(pm.y),max(abs(normalize(ro+rd*ta).y),abs(normalize(ro+rd*tb).y)))<.6){return vec3f(0.);}
+ let N=16;let ds=(tb-ta)/f32(N);var c=vec3f(0.);let tm=g.mi.x*.15;
+ for(var i=0;i<N;i++){let p=ro+rd*(ta+ds*(f32(i)+dt));let l=length(p);let n=p/l;let hk=(l-1.)*6371.;
+  let lo=atan2(-n.z,n.x);let la=asin(clamp(n.y,-1.,1.));
+  let v=textureSampleLevel(auT,smp,vec2f(fract(lo/6.2832),(la/3.14159+.5)*.99448+.00276),0.).r;if(v<.004){continue;}
+  let arc=smoothstep(.4,.75,vn(vec3f(lo*3.+tm*.3,la*90.+vn(vec3f(lo*2.5,la*8.,tm*.15)).x*4.,tm*.2)).x);
+  let ray=.55+.45*vn(vec3f(lo*700.,la*700.,tm*2.)).x;
+  let a=clamp(v*4.,0.,1.)*(.45+arc*1.3)*ray;
+  let gr=exp(-pow((hk-118.)/22.,2.))+.35*exp(-(hk-118.)/45.)*step(118.,hk);let rr=exp(-pow((hk-215.)/38.,2.));
+  let day=smoothstep(-.12,.06,dot(n,L));
+  c+=(vec3f(.12,1.,.32)*gr+vec3f(.9,.12,.3)*rr*.45)*a*(1.-day*.92);}
+ return c*ds*240.;}
 @fragment fn fsB(v:VB)->FO{
  let b=BD[v.id].d;let R=b[0].w;let q=qc(b[2]);let rdw=ray(v.p.xy);let rd=qr(q,rdw);
  let ro=qr(q,-b[0].xyz/R);let dn=b[1].x/R;let an=b[1].y/R;let pa=g.mi.w;
@@ -632,6 +652,7 @@ fn star(b:array<vec4f,16>,ro:vec3f,rd:vec3f,rdw:vec3f,dn:f32,an:f32,pa:f32)->FO{
  let atm=tA.y>0.&&tA.x<tA.y;let t0=max(tA.x,0.);let t1=select(tA.y,min(tA.y,tS),tS>0.);
  if(rC.a>0.&&atm&&tR>(t0+t1)*.5){acc=rC+(1.-rC.a)*acc;rC=vec4f(0.);tD=min(tD,tR);}
  if(atm&&t1>t0){let A=atmo(b,ro,rd,t0,t1,L,dt,E);let veil=clamp(dot(A.c,vec3f(.3,.5,.2))*5.,0.,1.);acc=vec4f(A.c+A.t*acc.rgb,1.-(1.-acc.a)*dot(A.t,vec3f(.3333))*(1.-veil));if(t0>1e-6){tD=min(tD,t0);}}// daylit sky drowns out the stars; inside the air the depth stays at the ground, so buildings in front are not hidden
+ if(b[10].w>0.){acc=vec4f(acc.rgb+aur(ro,rd,select(1e9,tS,tS>0.),L,dt)*AUK,acc.a);}
  if(rC.a>0.){acc=rC+(1.-rC.a)*acc;tD=min(tD,tR);}
  if(acc.a<.002&&max(acc.r,max(acc.g,acc.b))<.0004){discard;}
  let push=select(0.,SHB.p.z,v.id==u32(SHB.p.w)&&tS>0.&&tD>=tS);return FO(acc,select(zdep(max(tD,1e-9)*R,rdw),1e-9,push>.5));}// far away our ground gives way to the sky: Google's city fades into the horizon haze, the Moon is not cut// with the photorealistic city on, our ground is the backdrop: behind everything, seen only where Google has nothing
@@ -923,8 +944,10 @@ const SATS = {}, SATIDS = [25544, 48274, 20580]; // NORAD ids -> parsed elements
 async function loadSats(done) { // CelesTrak asks clients to cache: refresh at most every 12 h; elements older than 10 days are not used (drag makes them drift)
   let c = null; try { c = JSON.parse(localStorage.getItem(TLEKEY)); } catch (e) { /* storage unavailable */ }
   if (!c || !c.d || Date.now() - c.t > 432e5) {
-    const r = await Promise.all(SATIDS.map((id) => fetch('https://celestrak.org/NORAD/elements/gp.php?CATNR=' + id + '&FORMAT=json').then((x) => (x.ok ? x.json() : null)).catch(() => null)));
-    const d = {}; r.forEach((a, k) => { if (Array.isArray(a) && a[0] && a[0].MEAN_MOTION) d[SATIDS[k]] = a[0]; });
+    const d = {}, own = location.protocol === 'file:' ? null : await fetch('tle.json', { cache: 'no-cache' }).then((x) => (x.ok ? x.json() : null)).catch(() => null); // optional copy on the site itself
+    if (own) for (const id of SATIDS) if (own[id] && own[id].MEAN_MOTION) d[id] = own[id];
+    if (Object.keys(d).length < SATIDS.length) { const r = await Promise.all(SATIDS.map((id) => (d[id] ? null : fetch('https://celestrak.org/NORAD/elements/gp.php?CATNR=' + id + '&FORMAT=json').then((x) => (x.ok ? x.json() : null)).catch(() => null))));
+      r.forEach((a, k) => { if (Array.isArray(a) && a[0] && a[0].MEAN_MOTION) d[SATIDS[k]] = a[0]; }); }
     if (Object.keys(d).length) { c = { t: Date.now(), d: Object.assign({}, c && c.d, d) }; try { localStorage.setItem(TLEKEY, JSON.stringify(c)); } catch (e) { /* storage unavailable */ } }
   }
   if (!c || !c.d) return; const now = Date.now() / 86400000 + 2440587.5;
@@ -1014,18 +1037,26 @@ async function createEngine(canvas, systemId, opts = {}) {
   const MAXDR = 2048, tlF = new Float32Array(MAXDR * 8), tlBuf = buf(tlF.byteLength, U.STORAGE | U.COPY_DST); // per-draw city tile anchors
   const HMN = 128, hmF = new Float32Array(20), hmU = buf(80, U.UNIFORM | U.COPY_DST), hmTex = device.createTexture({ size: [HMN, HMN], format: 'depth32float', usage: T.RENDER_ATTACHMENT | T.COPY_SRC }), hmRd = buf(HMN * HMN * 4, U.MAP_READ | U.COPY_DST); // building height map
   const shF = new Float32Array(20), shBuf = buf(80, U.UNIFORM | U.COPY_DST), shTex = device.createTexture({ size: [2048, 2048], format: 'depth32float', usage: T.RENDER_ATTACHMENT | T.TEXTURE_BINDING }); // sun shadow map
+  const auTex = device.createTexture({ size: [360, 181], format: 'r8unorm', usage: T.TEXTURE_BINDING | T.COPY_DST }), aur = { t: 0, busy: false, on: false }; // live aurora (NOAA SWPC Ovation)
+  function auroraFetch() { // ~150 KB gzipped; refreshed every 20 min while near Earth
+    aur.busy = true; fetch('https://services.swpc.noaa.gov/json/ovation_aurora_latest.json').then((r) => (r.ok ? r.json() : null)).then((j) => {
+      if (!j || !Array.isArray(j.coordinates)) return; const a = new Uint8Array(360 * 181);
+      for (const c of j.coordinates) { const x = c[0] | 0, y = (c[1] + 90) | 0; if (x >= 0 && x < 360 && y >= 0 && y < 181) a[y * 360 + x] = Math.min(255, c[2] * 2.55); }
+      device.queue.writeTexture({ texture: auTex }, a, { bytesPerRow: 360 }, [360, 181]); aur.on = true; aur.when = j['Forecast Time'];
+    }).catch(() => {}).finally(() => { aur.busy = false; aur.t = performance.now(); });
+  }
   const bgl0 = device.createBindGroupLayout({ entries: [
     { binding: 0, visibility: VFC, buffer: {} }, { binding: 1, visibility: VFC, buffer: { type: 'read-only-storage' } },
     { binding: 2, visibility: VF, buffer: { type: 'read-only-storage' } }, { binding: 3, visibility: VF, buffer: { type: 'read-only-storage' } },
     { binding: 4, visibility: VF, texture: {} }, { binding: 5, visibility: VFC, sampler: {} },
-    { binding: 6, visibility: VFC, buffer: { type: 'read-only-storage' } }, { binding: 7, visibility: VFC, texture: { viewDimension: '2d-array' } }, { binding: 8, visibility: VF, buffer: { type: 'read-only-storage' } }, { binding: 9, visibility: VF, buffer: {} }, { binding: 10, visibility: VF, buffer: {} }] });
+    { binding: 6, visibility: VFC, buffer: { type: 'read-only-storage' } }, { binding: 7, visibility: VFC, texture: { viewDimension: '2d-array' } }, { binding: 8, visibility: VF, buffer: { type: 'read-only-storage' } }, { binding: 9, visibility: VF, buffer: {} }, { binding: 10, visibility: VF, buffer: {} }, { binding: 11, visibility: VF, texture: {} }] });
   const bgl1 = device.createBindGroupLayout({ entries: [
     { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'unfilterable-float' } },
     { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'depth' } }] });
   const bg0 = device.createBindGroup({ layout: bgl0, entries: [
     { binding: 0, resource: { buffer: gBuf } }, { binding: 1, resource: { buffer: bBuf } }, { binding: 2, resource: { buffer: iBuf } },
     { binding: 3, resource: { buffer: hBuf } }, { binding: 4, resource: atlas.createView() }, { binding: 5, resource: device.createSampler({ magFilter: 'linear', minFilter: 'linear' }) },
-    { binding: 6, resource: { buffer: thBuf } }, { binding: 7, resource: tileTex.createView({ dimension: '2d-array' }) }, { binding: 8, resource: { buffer: tlBuf } }, { binding: 9, resource: { buffer: shBuf } }, { binding: 10, resource: { buffer: hmU } }] });
+    { binding: 6, resource: { buffer: thBuf } }, { binding: 7, resource: tileTex.createView({ dimension: '2d-array' }) }, { binding: 8, resource: { buffer: tlBuf } }, { binding: 9, resource: { buffer: shBuf } }, { binding: 10, resource: { buffer: hmU } }, { binding: 11, resource: auTex.createView() }] });
   const bglS = device.createBindGroupLayout({ entries: [{ binding: 4, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'depth' } }, { binding: 5, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'comparison' } }] });
   const bglT = device.createBindGroupLayout({ entries: [{ binding: 6, visibility: GPUShaderStage.FRAGMENT, texture: {} }, { binding: 7, visibility: GPUShaderStage.FRAGMENT, sampler: {} }] }), phSmp = device.createSampler({ magFilter: 'linear', minFilter: 'linear', addressModeU: 'clamp-to-edge', addressModeV: 'clamp-to-edge' });
   const bgS = device.createBindGroup({ layout: bglS, entries: [{ binding: 4, resource: shTex.createView() }, { binding: 5, resource: device.createSampler({ compare: 'less', magFilter: 'linear', minFilter: 'linear' }) }] });
@@ -2124,6 +2155,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     resize();
     if (bench.on) { if (bench.n < NSLOT) bench.cpu[bench.n] = rawDt * 1000; }
     simT += dt; tutTime(); skyTime(); updateOrbits(simT); tutPlace(); skyPlace();
+    { const ei = sys.idx.earth; if (ei !== undefined && !aur.busy && (aur.t === 0 || performance.now() - aur.t > (aur.on ? 12e5 : 3e5)) && dist(ei) < 60 * sys.list[ei].R) auroraFetch(); }
     // reference frame (sphere of influence): deepest body whose SOI contains the ship
     const ro = ship.ref * 3; abs[0] = pos[ro] + ship.off[0]; abs[1] = pos[ro + 1] + ship.off[1]; abs[2] = pos[ro + 2] + ship.off[2];
     let nr = 0, best = Infinity;
