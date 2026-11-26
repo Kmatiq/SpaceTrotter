@@ -416,7 +416,7 @@ fn ecl(pw:vec3f)->vec3f{if(g.oA.w<=0.){return vec3f(1.);}
  for(var k=0;k<2;k++){let o=select(g.oB,g.oA,k==0);let cv=o.xyz-pw;let dc=length(cv);if(o.w<=0.||dc<o.w*1.06||dot(cv,sd)<=0.||dc>ds){continue;}
   let ae=asin(min(o.w/dc,1.));let th=acos(clamp(dot(cv,sd)/dc,-1.,1.));
   var vis:f32;if(ae>=an){vis=smoothstep(ae-an,ae+an,th);}else{vis=mix(1.-ae*ae/(an*an),1.,smoothstep(an-ae,an+ae,th));}
-  if(k==0){f=f*vis+vec3f(.5,.13,.05)*.04*(1.-vis);}else{f*=vis;}}
+  if(k==0){f=f*vis+vec3f(.6,.12,.03)*.09*(1.-vis);}else{f*=vis;}}
  return f;}
 fn isph(o:vec3f,d:vec3f,r:f32)->vec2f{let b=dot(o,d);let c=dot(o,o)-r*r;let h=b*b-c;if(h<0.){return vec2f(1e30,-1e30);}let s=sqrt(h);return vec2f(-b-s,-b+s);}
 fn cube(v:u32)->vec3f{let f=v/6u;let a=f>>1u;let s=select(1.,-1.,(f&1u)==1u);var U=array(vec2f(-1,-1),vec2f(1,-1),vec2f(1,1),vec2f(-1,-1),vec2f(1,1),vec2f(-1,1));let u=U[v%6u];var p=vec3f(0.);p[a]=s;p[(a+1u)%3u]=u.x*s;p[(a+2u)%3u]=u.y;return p;}

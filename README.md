@@ -13,7 +13,7 @@ where they are today, 900 real stars and other galaxies. No install, no account.
   <img src="docs/screenshots/paris_3d.jpg" width="49%" alt="Paris in photorealistic 3D at golden hour">
   <img src="docs/screenshots/nyc_3d.jpg" width="49%" alt="Manhattan in photorealistic 3D">
   <img src="docs/screenshots/earth_orbit.jpg" width="49%" alt="Earth from orbit">
-  <img src="docs/screenshots/eclipse.jpg" width="49%" alt="Total solar eclipse">
+  <img src="docs/screenshots/eclipse.jpg" width="49%" alt="Total solar eclipse over Burgos, Spain, 12 August 2026">
   <img src="docs/screenshots/saturn.jpg" width="49%" alt="Saturn and its rings">
 </p>
 
