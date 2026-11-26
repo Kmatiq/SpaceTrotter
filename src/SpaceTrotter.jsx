@@ -2349,7 +2349,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     // ---- encode ----
     if (frame % 2 === 0) tiles();
     const enc = device.createCommandEncoder();
-    { const eb = sys.idx.earth, dE = eb === undefined ? 1 : dist(eb); decT = Math.max(0, decT - 6); for (let k = 0; k < 24 && decQ.length && (k === 0 || decT < 6); k++) decQ.shift()(); city.n = 0; srcFrame(g3d, eb, dE); if (g3d.vis) g3d.seen = performance.now(); if (g3d.vis || (g3d.on && performance.now() - (g3d.seen || -1e9) < 4000 && g3d.active && g3d.root)) { city.vis = osm.vis = false; } else { srcFrame(city, eb, dE); srcFrame(osm, eb, dE); lmFrame(eb, dE); } drawsUpload(eb); }
+    { const eb = sys.idx.earth, dE = eb === undefined ? 1 : dist(eb); decT = Math.max(0, decT - 6); for (let k = 0; k < 24 && decQ.length && (k === 0 || decT < 6); k++) decQ.shift()(); city.n = 0; srcFrame(g3d, eb, dE); if (g3d.vis) { g3d.seen = performance.now(); if (!g3d.noted) { g3d.noted = true; try { if (!localStorage.getItem('spacetrotter.datanote')) { localStorage.setItem('spacetrotter.datanote', '1'); banner('3D CITIES STREAM A LOT OF DATA - WI-FI RECOMMENDED (MENU TO TURN OFF)', false); } } catch (e) { /* private mode */ } } } if (g3d.vis || (g3d.on && performance.now() - (g3d.seen || -1e9) < 4000 && g3d.active && g3d.root)) { city.vis = osm.vis = false; } else { srcFrame(city, eb, dE); srcFrame(osm, eb, dE); lmFrame(eb, dE); } drawsUpload(eb); }
     passTick();
     // ground probe: nearest solid body, direction in its local (spin) frame
     let doProbe = false;
@@ -3024,7 +3024,18 @@ export default function SpaceTrotter({ systemId = 'sol', onReady, style, offscre
     return () => { dead = true; eng.current = null; e && e.destroy(); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { eng.current && eng.current.switchStarSystem(systemId); }, [systemId]); // V2 interstellar hook
-  if (err) return <div style={{ color: '#9cf', font: '16px monospace', padding: 24, background: '#000', height: '100%' }}>SpaceTrotter: {err}</div>;
+  if (err) { const noGpu = /WebGPU/i.test(err); // a friendly page instead of a raw error
+    return <div style={{ color: '#cfe', font: '15px/1.55 ui-monospace, monospace', background: 'radial-gradient(ellipse at 50% 30%, #12202e, #000 70%)', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, boxSizing: 'border-box' }}>
+      <div style={{ maxWidth: 520, border: '1px solid rgba(120,220,200,.35)', borderRadius: 14, padding: '22px 24px', background: 'rgba(5,12,20,.85)' }}>
+        <div style={{ fontSize: 26, letterSpacing: 4, color: '#6fe0c0' }}>SPACETROTTER</div>
+        <div style={{ fontSize: 12, letterSpacing: 2, color: '#f2b45a', margin: '4px 0 16px' }}>EXPLORE THE REAL SOLAR SYSTEM</div>
+        {noGpu ? <>
+          <p style={{ margin: '0 0 10px' }}>This browser can't run SpaceTrotter yet: it needs <b>WebGPU</b> for its 3D graphics.</p>
+          <p style={{ margin: '0 0 6px' }}>It works in:</p>
+          <ul style={{ margin: '0 0 12px', paddingLeft: 20 }}><li>Chrome or Edge (Windows, Mac, Linux, ChromeOS)</li><li>Chrome on Android (recent phones and tablets)</li><li>Safari 26 or newer (Mac, iPhone, iPad)</li></ul>
+          <p style={{ margin: 0, opacity: 0.75, fontSize: 13 }}>Firefox is rolling out WebGPU (Windows first): if yours can't run it yet, please open this page in one of the browsers above.</p></>
+          : <><p style={{ margin: '0 0 10px' }}>Something went wrong while starting the 3D engine.</p><p style={{ margin: 0, opacity: 0.7, fontSize: 13 }}>{err}</p><p style={{ margin: '10px 0 0', fontSize: 13 }}>Reloading the page often helps.</p></>}
+      </div></div>; }
   return (<div style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden', background: '#000', ...style }}>
     <canvas ref={ref} tabIndex={0} style={{ width: '100%', height: '100%', display: 'block', outline: 'none', cursor: 'crosshair', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }} />
     {api && <Overlay eng={api} />}</div>);
