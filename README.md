@@ -19,7 +19,7 @@ where they are today, 900 real stars and other galaxies. No install, no account.
 
 ## Tiny
 
-The whole game (engine, shaders, UI and data) is **one 534 KB JavaScript file, 201 KB gzipped**. There are no
+The whole game (engine, shaders, UI and data) is **one 536 KB JavaScript file, 202 KB gzipped**. There are no
 textures, models or libraries to download apart from React. Everything you see is either generated on the GPU
 (WebGPU) or streamed as open data while you fly.
 

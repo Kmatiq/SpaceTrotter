@@ -672,16 +672,16 @@ fn terr(b:array<vec4f,16>,n:vec3f,fp:f32)->TR{
  h*=b[4].w;gr*=b[4].w;var cr=0.;
  if(b[8].x>0.){let cs=b[8].y;let c=crats(n*cs+sd*1.3,clamp(log2(.5/(fp*cs))/1.26,0.,5.));h+=b[8].x*c.x/cs;gr+=b[8].x*c.yzw;cr=c.x;}
  return TR(h,gr,f.x,cr,0.);}
-fn wxS(n:vec3f)->vec2f{// live IR: (brightness, data weight)
- let v=textureSampleLevel(wxT,smp,vec2f(atan2(-n.z,n.x)/6.2832+.5,.5-asin(clamp(n.y,-1.,1.))/3.14159),0.).r;
- return vec2f(v,smoothstep(.03,.08,v)*smoothstep(.94,.87,abs(n.y)));}// past 60-70 deg frozen ground and ice sheets look like cloud in infrared
+fn wxS(n:vec3f)->vec3f{// live IR: (brightness, data weight, clear-sky brightness nearby)
+ let t=textureSampleLevel(wxT,smp,vec2f(atan2(-n.z,n.x)/6.2832+.5,.5-asin(clamp(n.y,-1.,1.))/3.14159),0.);let v=t.r;
+ return vec3f(v,smoothstep(.03,.08,v)*smoothstep(.94,.87,abs(n.y)),t.g);}// past 60-70 deg frozen ground and ice sheets look like cloud in infrared
 fn lwk(b:array<vec4f,16>,n:vec3f)->f32{if(g.wA.w<=0.||abs(b[12].w-1.)>.1){return 0.;}return smoothstep(.987,.995,dot(n,g.wA.xyz))*g.wA.w;}// the weather you picked, over one region (an overcast deck reaches the horizon)
 fn storm(b:array<vec4f,16>,n:vec3f)->f32{var s=0.;if(b[15].y>0.){let w=wxS(n);s=smoothstep(.65,.78,w.x)*w.y*b[15].y*smoothstep(.8,.7,abs(n.y));}return mix(s,g.wB.w,lwk(b,n));}// deep convection: the coldest, highest cloud tops
 fn cloud(b:array<vec4f,16>,n:vec3f,fp:f32)->f32{
  let td=b[15].w;let p=ry(n,td*.05);let w=fbm(p*3.+vec3f(td*.11,0.,td*.07),4.,.5);// clouds drift and change with game time (days), not wall time
  let f=fbm(p*7.+w.yzw*.04+vec3f(w.x*.6)+vec3f(0.,td*.23,0.),min(lod(fp,7.),mix(8.,11.,g.fx.z)),.56).x;let th=.3-b[11].w*.55;
  let a=smoothstep(th,th+.35,f)*smoothstep(th-.15,th+.6,f);var r=a;
- if(b[15].y>0.){let s=wxS(n);r=mix(a,clamp(smoothstep(.33,.55,s.x)*1.35-.12+(a-.5)*.45,0.,1.),s.y*b[15].y);}
+ if(b[15].y>0.){let s=wxS(normalize(n+vn(n*350.).yzw*.0012));let cv=max(smoothstep(.03,.11,s.x-s.z),smoothstep(.46,.62,s.x));r=mix(a,clamp(cv*1.3-.12+(a-.5)*.45,0.,1.),s.y*b[15].y);}// cloud = colder than this spot's clear sky on the last days, or simply very cold; a little warp hides the 20 km pixels
  let k=lwk(b,n);if(k>0.){r=mix(r,clamp(g.wB.x*1.4-.2+(a-.5)*.5,0.,1.),k);}return r;}// real cloud cover from the satellites; the noise only adds the fine detail
 fn ringD(b:array<vec4f,16>,r:f32,fp:f32)->f32{
  let w=b[13].y-b[13].x;let x=(r-b[13].x)/w;if(x<0.||x>1.){return 0.;}let px=fp/w;
@@ -1237,15 +1237,35 @@ async function createEngine(canvas, systemId, opts = {}) {
   const MAXDR = 2048, tlF = new Float32Array(MAXDR * 8), tlBuf = buf(tlF.byteLength, U.STORAGE | U.COPY_DST); // per-draw city tile anchors
   const HMN = 128, hmF = new Float32Array(20), hmU = buf(80, U.UNIFORM | U.COPY_DST), hmTex = device.createTexture({ size: [HMN, HMN], format: 'depth32float', usage: T.RENDER_ATTACHMENT | T.COPY_SRC }), hmRd = buf(HMN * HMN * 4, U.MAP_READ | U.COPY_DST); // building height map
   const shF = new Float32Array(20), shBuf = buf(80, U.UNIFORM | U.COPY_DST), shTex = device.createTexture({ size: [2048, 2048], format: 'depth32float', usage: T.RENDER_ATTACHMENT | T.TEXTURE_BINDING }); // sun shadow map
-  const wxTex = device.createTexture({ size: [2048, 1024], format: 'rgba8unorm', usage: T.TEXTURE_BINDING | T.COPY_DST | T.RENDER_ATTACHMENT }), wx = { t: 0, busy: false, on: false, jd: 0, slot: -1, fade: 0, live: false, fail: 0, nf: 0 }; // live clouds (EUMETSAT)
-  function wxFetch(slot, live) { // global IR cloud map, 2048x1024 JPEG (~220 KB), every 3 h back to mid-2021
-    wx.busy = true; const t = live ? '' : '&time=' + new Date((slot - 2440587.5) * 864e5).toISOString().slice(0, 13) + ':00:00Z';
-    fetch('https://view.eumetsat.int/geoserver/wms?service=WMS&version=1.3.0&request=GetMap&layers=mumi:worldcloudmap_ir108&styles=&crs=EPSG:4326&bbox=-90,-180,90,180&width=2048&height=1024&format=image/jpeg' + t)
-      .then((r) => (r.ok && /image/.test(r.headers.get('content-type') || '') ? r.blob() : null)).then((bl) => (bl ? createImageBitmap(bl) : null)).then((bm) => {
-        if (!bm) { wx.fail = performance.now(); wx.nf++; return; } wx.nf = 0; device.queue.copyExternalImageToTexture({ source: bm }, { texture: wxTex }, [2048, 1024]);
-        if (!wx.on) wx.fade = 0; wx.on = true; wx.slot = live ? -2 : slot; wx.live = live; wx.jd = live ? Date.now() / 864e5 + 2440587.5 - 2.5 / 24 : slot;
-      }).catch(() => { wx.fail = performance.now(); wx.nf++; }).finally(() => { wx.busy = false; wx.t = performance.now(); });
+  const wxTex = device.createTexture({ size: [2048, 1024], format: 'rgba8unorm', usage: T.TEXTURE_BINDING | T.COPY_DST }), wx = { t: 0, busy: false, on: false, jd: 0, slot: -1, fade: 0, live: false, fail: 0, nf: 0 }; // live clouds (EUMETSAT)
+  function wxProc(bm, backs) { // R: IR brightness now. G: the warmest it has been at this spot at the same hour on the last days = clear sky there. Clouds = colder than that:
+    const W = 2048, H = 1024, w = 1024, h = 512, can = (a, b) => typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(a, b) : Object.assign(document.createElement('canvas'), { width: a, height: b }); // works on coasts, deserts and cold plateaus alike
+    const px = (im, a, b) => { const c = can(a, b).getContext('2d', { willReadFrequently: true }); c.drawImage(im, 0, 0, a, b); return c.getImageData(0, 0, a, b).data; };
+    const d = px(bm, W, H), lo = px(bm, w, h), g = new Float32Array(w * h), t = new Float32Array(w * h);
+    for (let k = 0; k < w * h; k++) { const v = lo[k * 4]; g[k] = v > 14 ? v : 255; }
+    for (const b of backs) { const e = px(b, w, h); for (let k = 0; k < w * h; k++) { const v = e[k * 4]; if (v > 14 && v < g[k]) g[k] = v; } }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let m = 255; for (let k = -1; k <= 1; k++) m = Math.min(m, g[y * w + ((x + k + w) % w)]); t[y * w + x] = m; } // a pixel of slack for image jitter
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let m = 255; for (let k = -1; k <= 1; k++) m = Math.min(m, t[Math.min(h - 1, Math.max(0, y + k)) * w + x]); g[y * w + x] = m; }
+    const out = new Uint8Array(W * H * 4);
+    for (let y = 0; y < H; y++) { const fy = Math.min(h - 1.001, Math.max(0, (y + 0.5) / 2 - 0.5)), y0 = fy | 0, ay = fy - y0;
+      for (let x = 0; x < W; x++) { const fx = (x + 0.5) / 2 - 0.5, x0 = Math.floor(fx), ax = fx - x0, xa = (x0 + w) % w, xb = (x0 + 1) % w, o = (y * W + x) * 4;
+        const bg = (g[y0 * w + xa] * (1 - ax) + g[y0 * w + xb] * ax) * (1 - ay) + (g[(y0 + 1) * w + xa] * (1 - ax) + g[(y0 + 1) * w + xb] * ax) * ay;
+        out[o] = d[o]; out[o + 1] = bg > 254 ? 0 : bg; out[o + 3] = 255; } }
+    device.queue.writeTexture({ texture: wxTex }, out, { bytesPerRow: W * 4 }, [W, H]);
   }
+  function wxFetch(slot, live) { // global IR cloud map, 2048x1024 JPEG (~220 KB), every 3 h back to mid-2021; for "now" ask first which image is the newest (19 KB)
+    wx.busy = true; const base = 'https://view.eumetsat.int/geoserver/wms?service=WMS&version=1.3.0';
+    const when = live ? fetch(base + '&request=GetCapabilities&namespace=mumi').then((r) => (r.ok ? r.text() : '')).then((x) => { const i = x.indexOf('worldcloudmap_ir108</Name>'), m = i >= 0 && /<Dimension name="time" default="([^"]+)"/.exec(x.slice(i, i + 4000)); return m ? Date.parse(m[1]) : NaN; }).catch(() => NaN) : Promise.resolve((slot - 2440587.5) * 864e5);
+    when.then((ms) => { const ok = !isNaN(ms), t = ok ? '&time=' + new Date(ms).toISOString().slice(0, 19) + 'Z' : '';
+      const img = (q, sz) => fetch(base + '&request=GetMap&layers=mumi:worldcloudmap_ir108&styles=&crs=EPSG:4326&bbox=-90,-180,90,180&' + sz + '&format=image/jpeg' + q)
+        .then((r) => (r.ok && /image/.test(r.headers.get('content-type') || '') ? r.blob() : null)).then((bl) => (bl ? createImageBitmap(bl) : null)).catch(() => null);
+      const back = (dd) => (ok ? img('&time=' + new Date(ms - dd * 864e5).toISOString().slice(0, 19) + 'Z', 'width=1024&height=512') : Promise.resolve(null)); // same hour, 1 and 2 days before (~60 KB each)
+      return Promise.all([img(t, 'width=2048&height=1024'), back(1), back(2)]).then(([bm, b1, b2]) => {
+          if (!bm) { wx.fail = performance.now(); wx.nf++; return; } wx.nf = 0; wxProc(bm, [b1, b2].filter(Boolean));
+          if (!wx.on) wx.fade = 0; wx.on = true; wx.slot = live ? -2 : slot; wx.live = live; wx.exact = ok; wx.jd = ok ? ms / 864e5 + 2440587.5 : Date.now() / 864e5 + 2440587.5 - 2.5 / 24;
+        }); }).catch(() => { wx.fail = performance.now(); wx.nf++; }).finally(() => { wx.busy = false; wx.t = performance.now(); });
+  }
+  const agoTxt = (ms) => { const m = Math.max(0, Math.round(ms / 6e4)); return (m >= 60 ? Math.floor(m / 60) + ' h ' : '') + (m % 60) + ' min old'; };
   function wxTick(ei, dt) { // fetch the map for the game's date when time runs slowly; when time races ahead, real clouds fade into simulated ones
     const pn = performance.now(), jn = jdNow(), realNow = Date.now() / 864e5 + 2440587.5, live = jn > realNow - 4 / 24, slot = live ? -2 : Math.floor(jn * 8) / 8;
     if (!wx.busy && Math.abs(TS) <= 60 / 86400 && jn > 2459369.25 && dist(ei) < 60 * sys.list[ei].R && pn - wx.t > 2500 && (!wx.fail || pn - wx.fail > (wx.nf < 4 ? 8000 : 3e5)) && (slot !== wx.slot || (live && pn - wx.t > 18e5))) wxFetch(live ? realNow : slot, live);
@@ -2315,7 +2335,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     }
     if (tilesSeen && altT < 3e6) { const mk = sys.list[prBody].def.surface.maps; ts(mk === 'mercury' ? 'Imagery: NASA/JHUAPL/CIW MESSENGER MDIS (Mercury Trek)' : mk === 'moon' ? 'Imagery: NASA/GSFC/ASU LRO WAC (Moon Trek)' : mk === 'mars' ? 'Imagery: NASA/USGS Viking MDIM 2.1 (Mars Trek)' : 'Sentinel-2 cloudless by EOX (Copernicus Sentinel data 2023) - Elevation: AWS Terrain Tiles');
       tout(L, T + PH + 8 * s, 10 * s, 0.7, 0.8, 0.9, 0.4, 0); }
-    if (wxW > 0.5 && sys.list[ship.ref].id === 'earth') { const d = new Date((wx.jd - 2440587.5) * 864e5); ts('Clouds: © EUMETSAT, ' + (wx.live ? 'latest satellite image (every 3 h)' : d.toISOString().slice(0, 10) + ' ' + d.toISOString().slice(11, 16) + ' UTC')); tout(L, T + PH + (tilesSeen && altT < 3e6 ? 22 : 8) * s, 10 * s, 0.7, 0.8, 0.9, 0.4, 0); }
+    if (wxW > 0.5 && sys.list[ship.ref].id === 'earth') { const d = new Date((wx.jd - 2440587.5) * 864e5); ts('Clouds: © EUMETSAT, satellite image ' + (wx.live && !wx.exact ? 'latest (every 3 h)' : d.toISOString().slice(0, 10) + ' ' + d.toISOString().slice(11, 16) + ' UTC' + (wx.live ? ' (' + agoTxt(Date.now() - d.getTime()) + ')' : ''))); tout(L, T + PH + (tilesSeen && altT < 3e6 ? 22 : 8) * s, 10 * s, 0.7, 0.8, 0.9, 0.4, 0); }
   }
 
   // ---- landmark autopilot: cruise to the body if needed, then a guided descent to a viewpoint beside the place ----
@@ -2951,7 +2971,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     debugView: (id, dx, dy, dz, lx, ly, lz) => { const i = sys.idx[id]; if (i === undefined) return; const R = sys.list[i].R; ship.ref = i; ship.off[0] = dx * R; ship.off[1] = dy * R; ship.off[2] = dz * R; ship.vel.fill(0); ship.w.fill(0); cruise = false; qlook(ship.q, 0, lx === undefined ? -dx : lx, ly === undefined ? -dy : ly, lz === undefined ? -dz : lz, 0, 1, 0); },
     wxDbg: () => ({ wxW, ...wx }),
     wxBoltTest: (hold) => { lw.next = 0.001; lw.hold = hold === undefined ? -1 : hold; }, // tests: strike now (and freeze the flash)
-    weather: () => ({ earth: !!shipEF(), mode: lw.mode, here: lw.here, k: lw.k, on: lw.on, alt: shipEF() && Math.round(shipEF().alt), real: lw.real ? lw.real.code : null, near: !!(shipEF() && shipEF().alt < 6e4) }),
+    weather: () => ({ sat: wx.on && wxW > 0.3 ? { ms: (wx.jd - 2440587.5) * 864e5, live: wx.live, exact: wx.exact } : null, earth: !!shipEF(), mode: lw.mode, here: lw.here, k: lw.k, on: lw.on, alt: shipEF() && Math.round(shipEF().alt), real: lw.real ? lw.real.code : null, near: !!(shipEF() && shipEF().alt < 6e4) }),
     setWeather: (m, now) => { const se = shipEF(); if (m !== 'real' && se) { if (lw.on > 0.05 && !lw.here) lw.on = 0; lw.dir = se.v; } if (m === 'real') lw.real = lw.mode === 'real' ? lw.real : null; lw.mode = m; if (now && WXP[m]) { lw.on = 1; lw.p = WXP[m].slice(); } },
     view: () => { const i = ship.ref, b = sys.list[i], q = i * 4; tq[0] = -bq[q]; tq[1] = -bq[q + 1]; tq[2] = -bq[q + 2]; tq[3] = bq[q + 3]; // where the ship is: body, lat, lon (deg), height above the sphere (game m), heading, pitch (deg)
       const r = Math.hypot(ship.off[0], ship.off[1], ship.off[2]); qrot(t3, 0, tq, 0, ship.off[0] / r, ship.off[1] / r, ship.off[2] / r); const ux = t3[0], uy = t3[1], uz = t3[2], la = Math.asin(Math.max(-1, Math.min(1, uy))), lo = Math.atan2(-uz, ux);
@@ -3063,7 +3083,7 @@ function WxPanel({ eng, onClose, ui }) {
     <div style={{ padding: '0 14px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{btn('real', 'REAL', 'live data')}{btn('clear', 'CLEAR', 'no clouds')}{btn('cloudy', 'CLOUDY', 'broken cloud')}{btn('rain', 'RAIN', 'grey and wet')}{btn('storm', 'STORM', 'thunder, lightning')}{btn('snow', 'SNOW', 'falling snow')}</div>
       <div style={{ fontSize: 11, color: C.dim, lineHeight: 1.45 }}>{msg}</div>
-      <div style={{ fontSize: 10, color: C.dim, lineHeight: 1.4, opacity: 0.8 }}>Clouds seen from space are real satellite images (EUMETSAT, every 3 h).</div>
+      <div style={{ fontSize: 10, color: C.dim, lineHeight: 1.4, opacity: 0.85 }}>{W.sat ? <>Clouds seen from space: EUMETSAT satellite image from <span style={{ color: C.fg }}>{W.sat.exact || !W.sat.live ? new Date(W.sat.ms).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : 'the last 3 hours'}</span>{W.sat.live && W.sat.exact ? ' (' + Math.round((Date.now() - W.sat.ms) / 6e4 / 6) / 10 + ' h ago)' : ''}. A new image comes every 3 hours.</> : 'Clouds seen from space are real satellite images (EUMETSAT, every 3 h; from mid-2021 when you pick a date).'}</div>
     </div></div>);
 }
 function TimePanel({ eng, onClose, ui }) {
