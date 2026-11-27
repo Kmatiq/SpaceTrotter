@@ -2,6 +2,7 @@
 // Floating origin (f64 CPU → camera-relative f32 GPU), reversed-Z infinite depth, quaternion 6DoF,
 // one spherical-body uber-shader + one SDF uber-shader, zero per-frame JS allocations in engine code.
 import { useEffect, useRef, useState } from 'react';
+import { ofmBuildings, ofmMesh } from './ofm.js';
 
 /* ============================== STAR SYSTEM REGISTRY ============================== */
 // Declarative schema: { id, name, scale, star, spawn, bodies[] }.  Body types: planet | moon | belt | comet.
@@ -1778,6 +1779,32 @@ async function createEngine(canvas, systemId, opts = {}) {
     tq[0] = -bq[q]; tq[1] = -bq[q + 1]; tq[2] = -bq[q + 2]; tq[3] = bq[q + 3]; qrot(t3, 0, tq, 0, (cam[0] - pos[o]) / dc, (cam[1] - pos[o + 1]) / dc, (cam[2] - pos[o + 2]) / dc);
     for (let i = 0; i < LANDMARKS3D.length; i++) { const L = LANDMARKS3D[i], la = L.lat * D2R, lo = L.lon * D2R, c = t3[0] * Math.cos(la) * Math.cos(lo) + t3[1] * Math.sin(la) - t3[2] * Math.cos(la) * Math.sin(lo);
       if (c < Math.cos(90000 / 6371008.8) || city.n >= MAXDR) continue; if (!lmTiles[i]) lmTiles[i] = lmBuild(L); city.draws[city.n++] = lmTiles[i]; } } // within ~90 km (real)
+  // ---- prototype: OpenStreetMap buildings from OpenFreeMap vector tiles (?ofm), built here instead of streamed from Cesium ion ----
+  const ofm = { on: typeof location !== 'undefined' && /[?&]ofm\b/.test(location.search), t: new Map(), busy: 0, Z: 14, R: 2, bytes: 0, n: 0, url: null };
+  if (ofm.on) osm.on = false;
+  async function ofmLoad(T, x, y) { try { if (!ofm.url) { const j = await (await fetch('https://tiles.openfreemap.org/planet')).json(); ofm.url = j.tiles[0]; }
+      const r = await fetch(ofm.url.replace('{z}', ofm.Z).replace('{x}', x).replace('{y}', y)); if (!r.ok) throw new Error('ofm ' + r.status); const ab = await r.arrayBuffer(); ofm.bytes += ab.byteLength;
+      await decodeSlot(); const B = ofmBuildings(ab, ofm.Z, x, y), eb = sys.idx.earth; if (eb === undefined) return; const Rg = sys.list[eb].R, KS = Rg / 6371008.8, RE = 6371008.8;
+      const la0 = B.lat0 * D2R, lo0 = B.lon0 * D2R, cla = Math.cos(la0), half = [B.mx / 2, B.my / 2], V = [];
+      for (const b of B.blds) { const cl0 = la0 + b.cy / RE, co0 = lo0 + b.cx / (RE * cla); if (osm.drop(cl0, co0)) continue; const hs = Math.imul((Math.round(cl0 * 1e5) * 73856093) ^ (Math.round(co0 * 1e5) * 19349663), 2654435761) >>> 0;
+        ofmMesh(b, half, (e, n, h, nx, ny, nz) => V.push(e, n, h, nx, ny, nz, b.cx, b.cy, hs, 0)); }
+      const nv = V.length / 10; if (!nv) { T.done = true; return; }
+      const out = new ArrayBuffer(nv * 32), of = new Float32Array(out), ob = new Int8Array(out), ou = new Uint8Array(out), oh = new Uint16Array(out), P = (e, n) => { const la = la0 + n / RE, lo = lo0 + e / (RE * cla), c = Math.cos(la); return [c * Math.cos(lo) * Rg, Math.sin(la) * Rg, -c * Math.sin(lo) * Rg]; };
+      const A = P(0, 0), Ev = [-Math.sin(lo0), 0, -Math.cos(lo0)], Nv = [-Math.sin(la0) * Math.cos(lo0), Math.cos(la0), Math.sin(la0) * Math.sin(lo0)], Uv = [Math.cos(la0) * Math.cos(lo0), Math.sin(la0), -Math.cos(la0) * Math.sin(lo0)];
+      for (let v = 0; v < nv; v++) { const q = v * 10, o = v * 8, k = v * 32, p = P(V[q], V[q + 1]), c = P(V[q + 6], V[q + 7]), hr = V[q + 2];
+        of[o] = p[0] - A[0]; of[o + 1] = p[1] - A[1]; of[o + 2] = p[2] - A[2]; of[o + 3] = hr < 0.3 ? -8 * KS : hr * KS;
+        oh[v * 16 + 12] = f2h(c[0] - p[0]); oh[v * 16 + 13] = f2h(c[1] - p[1]); oh[v * 16 + 14] = f2h(c[2] - p[2]);
+        for (let j = 0; j < 3; j++) ob[k + 16 + j] = Math.round((Ev[j] * V[q + 3] + Nv[j] * V[q + 4] + Uv[j] * V[q + 5]) * 127);
+        const hs = V[q + 8]; ou[k + 20] = hs & 255; ou[k + 21] = (hs >>> 8) & 255; ou[k + 22] = (hs >>> 16) & 255; ou[k + 23] = 0; }
+      const gb = device.createBuffer({ size: out.byteLength, usage: U.VERTEX | U.COPY_DST }); device.queue.writeBuffer(gb, 0, out);
+      T.d = { buf: gb, n: nv, A, use: 0, rad: radOf(of, 8, nv) }; ofm.n += B.blds.length; T.done = true;
+    } catch (e) { T.err = (T.err || 0) + 1; T.busy = false; T.retry = performance.now() + 5000 * T.err; return; } finally { ofm.busy--; } }
+  function ofmFrame(eb, dc) { if (!ofm.on || eb === undefined || gx.a > 0.5 || mp.a > 0.5) return; const o = eb * 3, q = eb * 4, R0 = sys.list[eb].R, KS = R0 / 6371008.8; if ((dc - R0) / KS > 25000) return;
+    tq[0] = -bq[q]; tq[1] = -bq[q + 1]; tq[2] = -bq[q + 2]; tq[3] = bq[q + 3]; qrot(t3, 0, tq, 0, (cam[0] - pos[o]) / dc, (cam[1] - pos[o + 1]) / dc, (cam[2] - pos[o + 2]) / dc);
+    const la = Math.asin(t3[1]), lo = Math.atan2(-t3[2], t3[0]), N = 2 ** ofm.Z, fx = ((lo / D2R + 180) / 360) * N, fy = ((1 - Math.log(Math.tan(la) + 1 / Math.cos(la)) / Math.PI) / 2) * N, X = Math.floor(fx), Y = Math.floor(fy);
+    for (let dy = -ofm.R; dy <= ofm.R; dy++) for (let dx = -ofm.R; dx <= ofm.R; dx++) { const x = (((X + dx) % N) + N) % N, y = Y + dy, key = x + '/' + y; let T = ofm.t.get(key);
+      if (!T) { T = {}; ofm.t.set(key, T); } if (!T.busy && !T.done && ofm.busy < 6 && (!T.retry || performance.now() > T.retry)) { T.busy = true; ofm.busy++; ofmLoad(T, x, y); }
+      if (T.d && city.n < MAXDR) city.draws[city.n++] = T.d; } }
   // ---- surface flight: GPU height probe + co-rotating frame ----
   let prBody = -1, prH = 0, prValid = false, prBusy = false, prSent = -1, rqRef = -1, landed = false, altT = Infinity;
   // ---- surface transition: eye clearance, atmospheric-entry heat, banners, touchdown ----
@@ -2729,7 +2756,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     // ---- encode ----
     if (frame % 2 === 0) tiles();
     const enc = device.createCommandEncoder();
-    { const eb = sys.idx.earth, dE = eb === undefined ? 1 : dist(eb); decT = Math.max(0, decT - 6); for (let k = 0; k < (opts.offscreen ? 999 : 24) && decQ.length && (k === 0 || decT < 6 || opts.offscreen); k++) decQ.shift()(); city.n = 0; srcFrame(g3d, eb, dE); if (g3d.vis) { g3d.seen = performance.now(); if (!g3d.noted) { g3d.noted = true; try { if (!localStorage.getItem('spacetrotter.datanote')) { localStorage.setItem('spacetrotter.datanote', '1'); banner('3D CITIES STREAM A LOT OF DATA - WI-FI RECOMMENDED (MENU TO TURN OFF)', false); } } catch (e) { /* private mode */ } } } if (g3d.vis || (g3d.on && performance.now() - (g3d.seen || -1e9) < 4000 && g3d.active && g3d.root)) { city.vis = osm.vis = false; } else { srcFrame(city, eb, dE); srcFrame(osm, eb, dE); lmFrame(eb, dE); } drawsUpload(eb); }
+    { const eb = sys.idx.earth, dE = eb === undefined ? 1 : dist(eb); decT = Math.max(0, decT - 6); for (let k = 0; k < (opts.offscreen ? 999 : 24) && decQ.length && (k === 0 || decT < 6 || opts.offscreen); k++) decQ.shift()(); city.n = 0; srcFrame(g3d, eb, dE); if (g3d.vis) { g3d.seen = performance.now(); if (!g3d.noted) { g3d.noted = true; try { if (!localStorage.getItem('spacetrotter.datanote')) { localStorage.setItem('spacetrotter.datanote', '1'); banner('3D CITIES STREAM A LOT OF DATA - WI-FI RECOMMENDED (MENU TO TURN OFF)', false); } } catch (e) { /* private mode */ } } } if (g3d.vis || (g3d.on && performance.now() - (g3d.seen || -1e9) < 4000 && g3d.active && g3d.root)) { city.vis = osm.vis = false; } else { srcFrame(city, eb, dE); srcFrame(osm, eb, dE); ofmFrame(eb, dE); lmFrame(eb, dE); } drawsUpload(eb); }
     passTick();
     // ground probe: nearest solid body, direction in its local (spin) frame
     let doProbe = false;
@@ -2926,7 +2953,7 @@ async function createEngine(canvas, systemId, opts = {}) {
       return { ms: (jdNow() - 2440587.5) * 86400000, real: TS === TSR, rate: Math.round(TS * 86400), live: TS === TSR && Math.abs(jdNow() - Date.now() / 86400000 - 2440587.5) < 60 / 86400, lat, lon }; },
     setWhen: (ms) => { jd0 = ms / 86400000 + 2440587.5 - simT * TS; }, // a chosen moment; time keeps flowing at the chosen speed
     setRate: (r) => setRate(r), now: () => { setRate(1); jd0 = Date.now() / 86400000 + 2440587.5 - simT * TS; skyEnd(); evO = null; },
-    g3dToggle: () => { g3d.on = !g3d.on; try { localStorage.setItem('spacetrotter.g3d', g3d.on ? '1' : '0'); } catch (e) { /* private mode */ } }, shadowToggle: () => { shadowsOn = !shadowsOn; try { localStorage.setItem('spacetrotter.shadows', shadowsOn ? '1' : '0'); } catch (e) { /* private mode */ } }, get city() { return { on: city.on, root: !!city.root, tiles: city.nT, verts: city.nV, drawn: city.n, fly: city.fly, err: city.err }; }, get g3d() { return { on: g3d.on, root: !!g3d.root, tiles: g3d.nT, verts: g3d.nV, tex: g3d.texB, vis: g3d.vis, fly: g3d.fly, err: g3d.err, credit: g3d.credit }; }, get osm() { return { on: osm.on, root: !!osm.root, tiles: osm.nT, verts: osm.nV, vis: osm.vis, fly: osm.fly, err: osm.err, st: osm.st }; }, cityOn: (v) => { city.on = !!v; }, cityToggle: () => { city.on = !city.on; try { localStorage.setItem('spacetrotter.buildings', city.on ? '1' : '0'); } catch (e) { /* ignore */ } },
+    g3dToggle: () => { g3d.on = !g3d.on; try { localStorage.setItem('spacetrotter.g3d', g3d.on ? '1' : '0'); } catch (e) { /* private mode */ } }, shadowToggle: () => { shadowsOn = !shadowsOn; try { localStorage.setItem('spacetrotter.shadows', shadowsOn ? '1' : '0'); } catch (e) { /* private mode */ } }, get city() { return { on: city.on, root: !!city.root, tiles: city.nT, verts: city.nV, drawn: city.n, fly: city.fly, err: city.err }; }, get g3d() { return { on: g3d.on, root: !!g3d.root, tiles: g3d.nT, verts: g3d.nV, tex: g3d.texB, vis: g3d.vis, fly: g3d.fly, err: g3d.err, credit: g3d.credit }; }, get ofm() { return { on: ofm.on, tiles: [...ofm.t.values()].filter((t) => t.d).length, busy: ofm.busy, bytes: ofm.bytes, blds: ofm.n }; }, get osm() { return { on: osm.on, root: !!osm.root, tiles: osm.nT, verts: osm.nV, vis: osm.vis, fly: osm.fly, err: osm.err, st: osm.st }; }, cityOn: (v) => { city.on = !!v; }, cityToggle: () => { city.on = !city.on; try { localStorage.setItem('spacetrotter.buildings', city.on ? '1' : '0'); } catch (e) { /* ignore */ } },
     get tileCache() { const o = {}; tmap.forEach((v, k) => { const kd = k >>> 30, z = (k >>> 26) & 15; o[kd + "/" + z] = (o[kd + "/" + z] || 0) + (v >= 0 ? 1 : 0); }); return o; }, // PNG data URL of the next frame
     setTarget: (id) => { if (sys.idx[id] !== undefined) setTgt(sys.idx[id]); },
     act: (code) => { audioInit(); act(code); }, hold: (code, on) => { audioInit(); keys[code] = on ? 1 : 0; },
