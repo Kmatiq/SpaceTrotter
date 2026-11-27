@@ -3391,19 +3391,27 @@ function openShared(eng) { if (typeof location === 'undefined') return; const p 
   const id = isNaN(+a[0]) ? a.shift() : 'earth', [lat, lon, alt = 600, head = 0, pitch = -10] = a.map(Number); if (!isFinite(lat) || !isFinite(lon)) return;
   const go = () => { const tt = Date.parse(p.get('t') || ''); if (isFinite(tt)) eng.setWhen(tt); const f0 = eng.frame, place = () => { if (eng.frame < f0 + 2) return setTimeout(place, 50); eng.flyTo(id, lat, lon, alt, pitch, head); }; place(); }; // time first, then place once the Earth has turned to that moment
   setTimeout(go, 400); }
-function Credits({ ui }) { // data credits, shown only while that data is on screen (the Cesium ion terms ask for its logo and the OpenStreetMap credit)
+function Credits({ ui, onMore }) { // only what Cesium ion marks as must-stay-visible (its logo, the commercial-use note, Google's logo) plus Google's data line; the rest is under Data & credits
   if (!ui.city && !ui.osm && !ui.g3d) return null;
-  const a = { color: 'inherit', textDecoration: 'none' };
-  return <div style={{ position: 'absolute', left: '50%', ...(ui.narrow ? { bottom: 3 } : { top: ui.touch ? 76 : 3 }), transform: 'translateX(-50%)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, whiteSpace: 'nowrap', fontSize: ui.touch ? 9 : 10, opacity: 0.55, pointerEvents: ui.osm || ui.g3d ? 'auto' : 'none', textShadow: '0 0 3px #000', zIndex: 1 }}>
-    {ui.city && <span>Helsinki aerial photo and 3D buildings: City of Helsinki, CC BY 4.0</span>}
-    {ui.osm && <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><a href="https://cesium.com" target="_blank" rel="noreferrer" style={a}><img src="https://assets.ion.cesium.com/ion-credit.png" alt="Cesium ion" style={{ height: ui.touch ? 11 : 13, display: 'block' }} /></a>
-      <span>Buildings © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" style={a}>OpenStreetMap</a> contributors</span><a href="https://cesium.com/pricing/" target="_blank" rel="noreferrer" style={a}>Upgrade for commercial use.</a></span>}
-    {ui.g3d && <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><img src="https://assets.ion.cesium.com/google-credit.png" alt="Google" style={{ height: ui.touch ? 11 : 13, display: 'block' }} /><a href="https://cesium.com" target="_blank" rel="noreferrer" style={a}><img src="https://assets.ion.cesium.com/ion-credit.png" alt="Cesium ion" style={{ height: ui.touch ? 11 : 13, display: 'block' }} /></a>
-      <span style={{ maxWidth: ui.touch ? 220 : 420, overflow: 'hidden', textOverflow: 'ellipsis' }}>{ui.g3d}</span><a href="https://cesium.com/pricing/" target="_blank" rel="noreferrer" style={a}>Upgrade for commercial use.</a></span>}
+  const a = { color: 'inherit', textDecoration: 'none' }, h = 10;
+  return <div style={{ position: 'absolute', left: '50%', bottom: 2, transform: 'translateX(-50%)', display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap', fontSize: 8, opacity: 0.4, pointerEvents: 'auto', textShadow: '0 0 3px #000', zIndex: 1, maxWidth: 'calc(100% - 8px)', overflow: 'hidden' }}>
+    {(ui.osm || ui.g3d) && <a href="https://cesium.com" target="_blank" rel="noreferrer" style={a}><img src="https://assets.ion.cesium.com/ion-credit.png" alt="Cesium ion" style={{ height: h, display: 'block' }} /></a>}
+    {ui.g3d && <img src="https://assets.ion.cesium.com/google-credit.png" alt="Google" style={{ height: h, display: 'block' }} />}
+    {ui.g3d && <span style={{ maxWidth: ui.touch ? 120 : 260, overflow: 'hidden', textOverflow: 'ellipsis' }}>{ui.g3d}</span>}
+    {(ui.osm || ui.g3d) && <a href="https://cesium.com/pricing/" target="_blank" rel="noreferrer" style={a}>Upgrade for commercial use.</a>}
+    <span onClick={(e) => { e.stopPropagation(); onMore(); }} style={{ cursor: 'pointer', textDecoration: 'underline' }}>Data & credits</span>
   </div>;
 }
+const DATA = [ // shown under Menu > Data & credits
+  ['Earth imagery', 'Sentinel-2 cloudless by EOX (Copernicus Sentinel data 2023)', 'CC BY-NC-SA 4.0'], ['Earth terrain', 'AWS Terrain Tiles (Mapzen Terrarium)', 'open data'],
+  ['Night lights', 'NASA Black Marble (GIBS)', 'public'], ['Moon, Mars, Mercury', 'NASA Moon / Mars / Mercury Trek (LRO, Viking, MOLA, MESSENGER)', 'public'],
+  ['Buildings worldwide', 'Cesium OSM Buildings via Cesium ion, © OpenStreetMap contributors', 'ODbL'], ['Photorealistic 3D cities', 'Google Photorealistic 3D Tiles via Cesium ion, © Google and data providers', 'Google terms'],
+  ['Helsinki 3D model and aerial photo', 'City of Helsinki', 'CC BY 4.0'], ['Clouds and storms (live)', '© EUMETSAT, geostationary-ring IR 10.8 µm image', 'EUMETSAT data policy'],
+  ['Weather on the ground (live)', 'Open-Meteo', 'CC BY 4.0'], ['Aurora (live)', 'NOAA SWPC OVATION', 'public'], ['ISS, Tiangong, Hubble (live)', 'CelesTrak', 'free to use'],
+  ['Planets, moons, axis tilts', 'NASA/JPL (Standish; satellite mean elements), IAU WGCCRE', 'public'], ['Stars', 'HYG database v4.1', 'CC BY-SA'], ['Constellation lines', 'd3-celestial', 'BSD-3-Clause'],
+];
 function Overlay({ eng }) {
-  const [shared, setShared] = useState(false), [info, setInfo] = useState(null), [peek, setPeek] = useState(null), [more, setMore] = useState(false), [timeOpen, setTimeOpen] = useState(false), [wxOpen, setWxOpen] = useState(false), [passOpen, setPassOpen] = useState(false), [ui, setUi] = useState(null), [list, setList] = useState(null), [menu, setMenu] = useState(false), [help, setHelp] = useState(false), [tours, setTours] = useState(false), [tut, setTut] = useState(() => { try { return /tutorial/.test(location.search) || (!localStorage.getItem(TUT_KEY) && !/headless|[?&]at=/.test(location.search)); } catch (e) { return false; } }), [find, setFind] = useState(null);
+  const [data, setData] = useState(false), [shared, setShared] = useState(false), [info, setInfo] = useState(null), [peek, setPeek] = useState(null), [more, setMore] = useState(false), [timeOpen, setTimeOpen] = useState(false), [wxOpen, setWxOpen] = useState(false), [passOpen, setPassOpen] = useState(false), [ui, setUi] = useState(null), [list, setList] = useState(null), [menu, setMenu] = useState(false), [help, setHelp] = useState(false), [tours, setTours] = useState(false), [tut, setTut] = useState(() => { try { return /tutorial/.test(location.search) || (!localStorage.getItem(TUT_KEY) && !/headless|[?&]at=/.test(location.search)); } catch (e) { return false; } }), [find, setFind] = useState(null);
   useEffect(() => { const id = setInterval(() => { setUi(eng.ui); if (list) setList(eng.bodies()); }, 120); return () => clearInterval(id); }, [eng, list]);
   useEffect(() => { const k = (e) => { if (e.target && e.target.tagName === 'INPUT') { if (e.code === 'Escape') setFind(null); return; } if (e.code === 'Slash') { e.preventDefault(); openFind(); } else if (e.code === 'KeyT') { e.preventDefault(); openList(); } else if (e.code === 'KeyI') { eng.unlockMouse(); setList(null); setFind(null); setMenu(false); setInfo((x) => (x ? null : eng.ui.target)); } else if (e.code === 'KeyN') { eng.unlockMouse(); setList(null); setMenu(false); if (eng.ui.map.on) eng.mapClose(); else eng.mapOpen(); } else if (e.code === 'Escape') { setList(null); setMenu(false); setHelp(false); setFind(null); eng.mapClose(); eng.galaxyClose(); } };
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); });
@@ -3426,7 +3434,7 @@ function Overlay({ eng }) {
   if (ui.photo && !mapOut) { // photo mode: clean view, two faint buttons only
     const pb = (x) => ({ ...panel, pointerEvents: 'auto', cursor: 'pointer', width: 44, height: 44, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 0.35, ...x });
     const snap = () => eng.capture().then((u) => { const a = document.createElement('a'); a.href = u; a.download = 'spacetrotter-' + Date.now() + '.png'; a.click(); });
-    return (<div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', color: C.fg }}><Credits ui={ui} />
+    return (<div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', color: C.fg }}><Credits ui={ui} onMore={() => setData(true)} />
       <div style={{ position: 'absolute', top: 12, right: 12, display: 'flex', gap: 8 }}>
         <div {...tap(snap)} style={pb()} title="Save picture"><Ico n="save" s={20} /></div>
         <div {...tap(() => eng.act('KeyP'))} style={pb()} title="Exit photo mode (P)"><Ico n="close" s={20} /></div>
@@ -3444,7 +3452,7 @@ function Overlay({ eng }) {
   const item = (icon, label, on, fn) => <div {...tap(fn)} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '11px 14px', borderRadius: 10, cursor: 'pointer', color: on ? C.acc : C.fg, background: on ? 'rgba(80,255,190,.08)' : 'transparent' }}><Ico n={icon} s={20} /><span>{label}</span></div>;
   return (
     <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', font: '14px ui-monospace,Consolas,monospace', color: C.fg }}>
-      <Credits ui={ui} />
+      <Credits ui={ui} onMore={() => setData(true)} />
       {/* target chip + menu (top right) */}
       <div style={{ position: 'absolute', top: 12, right: 12, display: mapOut ? 'none' : 'flex', gap: 8, alignItems: 'stretch' }}>
         <div data-tut="target" {...tap(openList)} style={btn({ flexDirection: 'row', gap: 10, padding: '8px 14px', minHeight: 48, alignItems: 'center', borderColor: 'rgba(125,255,200,.55)' })} title="Choose target (T)">
@@ -3475,6 +3483,7 @@ function Overlay({ eng }) {
         {sec('HELP')}
         {item('help', 'Controls', help, () => { setHelp(!help); setMenu(false); })}
         {item('help', 'Replay tutorial', false, () => { setMenu(false); setTut(true); })}
+        {item('help', 'Data & credits', data, () => { setMenu(false); setData(true); })}
         <div {...tap(() => setMore(!more))} style={{ padding: '10px 14px 4px', fontSize: 10, color: C.dim, letterSpacing: 2, cursor: 'pointer' }}>{more ? '▾' : '▸'} MORE</div>
         {more && <>
         {location.protocol !== 'file:' && item('save', 'Download game file (play offline / share)', false, () => { const a = document.createElement('a'); a.href = 'spacetrotter.html'; a.download = 'spacetrotter.html'; document.body.appendChild(a); a.click(); a.remove(); setMenu(false); })}
@@ -3541,6 +3550,12 @@ function Overlay({ eng }) {
           <div {...tap(() => eng.warpTo(ui.wsel.k))} style={{ ...panel, cursor: 'pointer', padding: '10px 16px', borderColor: C.warn, color: C.warn, display: 'flex', alignItems: 'center', gap: 8, font: '600 13px ui-monospace,Consolas,monospace', letterSpacing: 1 }}><Ico n="cruise" s={18} />WARP</div>
           <span style={{ flex: 1 }} /><div {...tap(() => eng.clearWarpSel())} style={{ ...panel, cursor: 'pointer', padding: 10, display: 'flex' }}><Ico n="close" s={16} /></div></div></div>}
       {/* controls help */}
+      {data && <div {...tap(() => setData(false))} style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 7, left: '50%', top: '50%', transform: 'translate(-50%,-50%)', width: 'min(560px, calc(100% - 24px))', maxHeight: 'calc(100% - 40px)', overflowY: 'auto', padding: '14px 18px', fontSize: 12, lineHeight: 1.45 }}>
+        <div style={{ display: 'flex', alignItems: 'center', marginBottom: 8 }}><span style={{ flex: 1, color: C.acc, letterSpacing: 2, fontSize: 15 }}>DATA & CREDITS</span><Ico n="close" s={18} /></div>
+        <div style={{ color: C.dim, marginBottom: 8 }}>Everything you see is open or public data, streamed while you fly. Thank you to all of these:</div>
+        {DATA.map(([w, src, lic]) => <div key={w} style={{ display: 'flex', gap: 10, padding: '5px 0', borderBottom: '1px solid rgba(120,200,255,.08)' }}><span style={{ width: ui.narrow ? 100 : 150, flex: 'none', color: C.dim }}>{w}</span><span style={{ flex: 1 }}>{src}</span><span style={{ color: C.dim, fontSize: 10, flex: 'none', maxWidth: 80, textAlign: 'right' }}>{lic}</span></div>)}
+        <div style={{ color: C.dim, marginTop: 10, fontSize: 11 }}>3D tiles are streamed through Cesium ion (community plan). <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" style={{ color: C.acc }}>OpenStreetMap copyright</a> · <a href="https://github.com/Kmatiq/SpaceTrotter" target="_blank" rel="noreferrer" style={{ color: C.acc }}>Source and full list on GitHub</a></div>
+      </div>}
       {help && <div {...tap(() => setHelp(false))} style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 5, left: '50%', top: '50%', transform: 'translate(-50%,-50%)', padding: '18px 22px', maxWidth: 'calc(100% - 32px)', lineHeight: 1.7, fontSize: 13 }}>
         {ui.touch ? <div><b style={{ color: C.acc }}>Touch</b><br />Left thumb: move stick (anywhere on the left)<br />Right side: drag to look<br />Tap a planet or label: select target<br />Tap a star in the sky: warp there<br />Target button (top right): list of all targets<br />FIND: search a city, mountain or planet and fly there<br />MAP: live system map, tap a planet to cruise there<br />CRUISE: fly fast to the target, STOP to drop out<br />Hold BOOST / ▲ ▼ / ⟲ ⟳ for boost, up/down, roll</div>
           : <div><b style={{ color: C.acc }}>Keyboard &amp; mouse</b><br />W/S thrust · A/D strafe · Space/X up/down · Q/E roll<br />Mouse look (click to capture) · Shift boost<br />Click a planet or T: choose target · Tab: next target<br />/ search · N map · F supercruise · M sound · P photo mode · C constellations · Y time speed · K pause time · G stats · B benchmark · H hint bar</div>}
