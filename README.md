@@ -19,7 +19,7 @@ where they are today, 900 real stars and other galaxies. No install, no account.
 
 ## Tiny
 
-The whole game (engine, shaders, UI and data) is **one 522 KB JavaScript file, 196 KB gzipped**. There are no
+The whole game (engine, shaders, UI and data) is **one 528 KB JavaScript file, 199 KB gzipped**. There are no
 textures, models or libraries to download apart from React. Everything you see is either generated on the GPU
 (WebGPU) or streamed as open data while you fly.
 
@@ -35,6 +35,7 @@ textures, models or libraries to download apart from React. Everything you see i
 - Stand in Spain for the total solar eclipse of 12 August 2026 (and other eclipses) at the right minute.
 - See tonight's real northern and southern lights (live NOAA forecast).
 - See today's real clouds, hurricanes and thunderstorms (live satellite data, with lightning on the night side), or the weather on any date since 2021.
+- Make it rain, snow or storm where you are (or clear the sky), or see the real weather on the ground right now (Open-Meteo).
 - Fly up to the ISS, Tiangong and Hubble where they are right now (live orbits).
 - Warp to other stars and galaxies.
 - Use photo mode.
@@ -58,6 +59,7 @@ left, look on the right.
 | Planet positions | NASA/JPL approximate planetary positions (Standish) | public |
 | Big moons, axis tilts | [JPL satellite mean elements](https://ssd.jpl.nasa.gov/sats/elem/), IAU WGCCRE poles | public |
 | Clouds and storms (live, every 3 h, archive from 2021) | [EUMETSAT](https://view.eumetsat.int) geostationary-ring IR 10.8 µm cloud map (Meteosat, GOES, Himawari) | © EUMETSAT |
+| Local weather on the ground (live) | [Open-Meteo](https://open-meteo.com) | CC BY 4.0 |
 | Aurora forecast (live) | [NOAA SWPC OVATION](https://www.swpc.noaa.gov/products/aurora-30-minute-forecast) | public |
 | ISS, Tiangong, Hubble orbits (live) | [CelesTrak](https://celestrak.org) | free to use |
 | Stars | [HYG database v4.1](https://github.com/astronexus/HYG-Database) | CC BY-SA |

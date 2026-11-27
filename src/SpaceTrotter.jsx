@@ -507,7 +507,7 @@ export const LANDMARKS3D = [
 ];
 /* ============================== WGSL (single module, all entry points) ============================== */
 const WGSL = /*wgsl*/`
-struct G{vp:mat4x4f,rt:vec4f,up:vec4f,fw:vec4f,res:vec4f,sun:vec4f,sc:vec4f,mi:vec4f,ss:vec4f,wp:vec4f,fx:vec4f,wv:vec4f,gx:vec4f,hA:vec4f,hE:vec4f,hN:vec4f,hU:vec4f,hT:vec4f,oA:vec4f,oB:vec4f};// oA/oB: eclipse casters (Earth, Moon) cam-rel + radius
+struct G{vp:mat4x4f,rt:vec4f,up:vec4f,fw:vec4f,res:vec4f,sun:vec4f,sc:vec4f,mi:vec4f,ss:vec4f,wp:vec4f,fx:vec4f,wv:vec4f,gx:vec4f,hA:vec4f,hE:vec4f,hN:vec4f,hU:vec4f,hT:vec4f,oA:vec4f,oB:vec4f,wA:vec4f,wB:vec4f,wC:vec4f,wD:vec4f};// wA..wD: local weather (centre dir Earth-fixed, weight | cover,rain,snow,storm | up at camera, camera strength | flash)// oA/oB: eclipse casters (Earth, Moon) cam-rel + radius
 struct Body{d:array<vec4f,16>};
 struct Inst{a:vec4f,q:vec4f,b:vec4f};
 struct Hud{a:vec4f,c:vec4f,b:vec4f};
@@ -675,12 +675,14 @@ fn terr(b:array<vec4f,16>,n:vec3f,fp:f32)->TR{
 fn wxS(n:vec3f)->vec2f{// live IR: (brightness, data weight)
  let v=textureSampleLevel(wxT,smp,vec2f(atan2(-n.z,n.x)/6.2832+.5,.5-asin(clamp(n.y,-1.,1.))/3.14159),0.).r;
  return vec2f(v,smoothstep(.03,.08,v)*smoothstep(.94,.87,abs(n.y)));}// past 60-70 deg frozen ground and ice sheets look like cloud in infrared
-fn storm(b:array<vec4f,16>,n:vec3f)->f32{if(b[15].y<=0.){return 0.;}let w=wxS(n);return smoothstep(.65,.78,w.x)*w.y*b[15].y*smoothstep(.8,.7,abs(n.y));}// deep convection: the coldest, highest cloud tops
+fn lwk(b:array<vec4f,16>,n:vec3f)->f32{if(g.wA.w<=0.||abs(b[12].w-1.)>.1){return 0.;}return smoothstep(.987,.995,dot(n,g.wA.xyz))*g.wA.w;}// the weather you picked, over one region (an overcast deck reaches the horizon)
+fn storm(b:array<vec4f,16>,n:vec3f)->f32{var s=0.;if(b[15].y>0.){let w=wxS(n);s=smoothstep(.65,.78,w.x)*w.y*b[15].y*smoothstep(.8,.7,abs(n.y));}return mix(s,g.wB.w,lwk(b,n));}// deep convection: the coldest, highest cloud tops
 fn cloud(b:array<vec4f,16>,n:vec3f,fp:f32)->f32{
  let td=b[15].w;let p=ry(n,td*.05);let w=fbm(p*3.+vec3f(td*.11,0.,td*.07),4.,.5);// clouds drift and change with game time (days), not wall time
  let f=fbm(p*7.+w.yzw*.04+vec3f(w.x*.6)+vec3f(0.,td*.23,0.),min(lod(fp,7.),mix(8.,11.,g.fx.z)),.56).x;let th=.3-b[11].w*.55;
- let a=smoothstep(th,th+.35,f)*smoothstep(th-.15,th+.6,f);if(b[15].y<=0.){return a;}
- let s=wxS(n);return mix(a,clamp(smoothstep(.33,.55,s.x)*1.35-.12+(a-.5)*.45,0.,1.),s.y*b[15].y);}// real cloud cover from the satellites; the noise only adds the fine detail
+ let a=smoothstep(th,th+.35,f)*smoothstep(th-.15,th+.6,f);var r=a;
+ if(b[15].y>0.){let s=wxS(n);r=mix(a,clamp(smoothstep(.33,.55,s.x)*1.35-.12+(a-.5)*.45,0.,1.),s.y*b[15].y);}
+ let k=lwk(b,n);if(k>0.){r=mix(r,clamp(g.wB.x*1.4-.2+(a-.5)*.5,0.,1.),k);}return r;}// real cloud cover from the satellites; the noise only adds the fine detail
 fn ringD(b:array<vec4f,16>,r:f32,fp:f32)->f32{
  let w=b[13].y-b[13].x;let x=(r-b[13].x)/w;if(x<0.||x>1.){return 0.;}let px=fp/w;
  var d=.55+.2*sin(x*31.+1.)*clamp(1.-31.*px,0.,1.)+.15*sin(x*87.+2.)*clamp(1.-87.*px,0.,1.)+.1*sin(x*213.)*clamp(1.-213.*px,0.,1.)+.12*vn(vec3f(x*700.,.5,.5)).x*clamp(1.-700.*px,0.,1.);
@@ -808,7 +810,7 @@ fn aur(ro:vec3f,rd:vec3f,tmax:f32,L:vec3f,dt:f32)->vec3f{
  if(b[11].w>0.){let ch=b[15].z;let cc=(an-ch)*(dn+1.+ch);let dd=bb*bb-cc;
   if(dd>0.){let sq=sqrt(dd);let t=select(select(cc/(-bb+sq),1e30,bb>0.),-bb+sq,cc<0.);
    if(t<1e29&&t>0.&&(tS<0.||t<tS)){let pc=ro+rd*t;let nc=normalize(pc);let st=storm(b,nc);var a=max(cloud(b,nc,t*pa)*.9,st*.97);
-    let rel=1.;let thk=select(mix(1.,1.15+st*.2,a),mix(1.,.5-st*.25,a*a),an<ch);// thick clouds: bright tops from above, grey bellies from below; storms darker still
+    let rel=1.;let dk=max(st,lwk(b,nc)*g.wB.y*.7);let thk=select(mix(1.,1.15+st*.2,a),mix(1.,.5-dk*.3,a*a),an<ch);// thick clouds: bright tops from above, grey bellies from below; storms darker still
     a=1.-pow(1.-a,1./max(abs(dot(nc,rd)),.4));let nl=dot(nc,L);
     var lt=vec3f(0.);if(st>.05){let cp=nc*90.;let ci=floor(cp);let h=hu(vec3i(ci)+vec3i(0,0,i32(floor(g.mi.x*9.))*7919));let lp=vec3f(f32(h&255u),f32((h>>8u)&255u),f32((h>>16u)&255u))*(1./255.);
      let ld=length(cp-ci-.5-(lp-.5)*.12)*2.;lt=vec3f(.75,.8,1.)*(exp(-ld*ld*9.)*1.6+(1.-smoothstep(.4,1.,ld))*.25)*step(f32(h>>24u)*(1./255.),.06*st);}// lightning: storm cells flicker, seen best on the night side
@@ -839,9 +841,9 @@ fn cityW(o:vec3f,hr:f32,bo:vec3f,i:u32)->vec3f{let A=TLB[i*2u];let C=TLB[i*2u+1u
  OCM=mix(5.,7.,g.fx.z);let h=terr(b,normalize(A.xyz+o+bo),hm*.08).h*R;return C.xyz+qr(b[2],o+n*(h+hr));}
 @vertex fn vsCH(@location(0) o:vec3f,@location(1) hr:f32,@location(4) bo:vec4f,@builtin(instance_index) i:u32)->@builtin(position) vec4f{return HMB.m*vec4f(cityW(o,hr,bo.xyz,i),1.);}
 @vertex fn vsCS(@location(0) o:vec3f,@location(1) hr:f32,@location(4) bo:vec4f,@builtin(instance_index) i:u32)->@builtin(position) vec4f{return SHB.m*vec4f(cityW(o,hr,bo.xyz,i),1.);}
-fn shad(w:vec3f)->f32{if(SHB.p.x<.5){return 1.;}let c=SHB.m*vec4f(w,1.);let uv=c.xy*vec2f(.5,-.5)+.5;let e=max(abs(c.x),abs(c.y));if(e>=1.||c.z<=0.||c.z>=1.){return 1.;}
+fn shad(w:vec3f)->f32{if(SHB.p.x<.5||g.wC.w*g.wB.x>.98){return 1.;}let c=SHB.m*vec4f(w,1.);let uv=c.xy*vec2f(.5,-.5)+.5;let e=max(abs(c.x),abs(c.y));if(e>=1.||c.z<=0.||c.z>=1.){return 1.;}
  let tx=1./2048.;var s=0.;for(var y=-1;y<=1;y++){for(var x=-1;x<=1;x++){s+=textureSampleCompareLevel(shT,shS,uv+vec2f(f32(x),f32(y))*tx,c.z-.0004);}}
- return mix(s/9.,1.,smoothstep(.85,1.,e));}
+ return mix(mix(s/9.,1.,smoothstep(.85,1.,e)),1.,g.wC.w*g.wB.x);}// overcast: no hard sun shadows
 struct PV{@builtin(position) p:vec4f,@location(0) uv:vec2f,@location(1) w:vec3f,@location(2) @interpolate(flat) sl:u32};
 fn photoW(o:vec3f,i:u32)->vec3f{let A=TLB[i*2u];let C=TLB[i*2u+1u];let b=BD[u32(C.w)].d;let R=b[0].w;let n=normalize(A.xyz+o);
  let hm=max(b[4].w+b[8].x*.3/max(b[8].y,1.),select(0.,select(.013,.017,b[12].w>2.5),b[12].w>1.5&&b[12].w<3.5));OCM=mix(5.,7.,g.fx.z);let h=terr(b,n,hm*.08).h*R;// our terrain doubles real relief: lift the mesh by the real ground height so its streets sit on our ground and buildings keep their height
@@ -1040,7 +1042,23 @@ fn ssao(p:vec2i,mx:vec2i)->f32{let d0=textureLoad(dep,p,0);if(d0<=0.){return 1.;
  if(g.fx.x>0.){let t=g.mi.x;let n1=vn(vec3f(cos(ha)*9.+9.,sin(ha)*9.,hr*5.-t*9.)).x*.5+.5;let n2=vn(vec3f(cos(ha)*22.,sin(ha)*22.+4.,hr*12.-t*19.)).x*.5+.5;
   let fl=pow(clamp(n1*.65+n2*.4,0.,1.2),5.)*he;let gl=pow(smoothstep(.35,1.,hr),3.)*g.fx.x;
   c=c*(1.-.25*he)+vec3f(1.,.36,.08)*fl*1.8+vec3f(1.,.3,.35)*gl*.35+vec3f(1.,.5,.2)*g.fx.y*.6;} // plasma sheath + touchdown/entry flash
+ var rsA=0.;
+ if(g.wC.w>0.){let k=g.wC.w;let r=ray(f.xy);let up=g.wC.xyz;let px=length(ray(f.xy+vec2f(1.,0.))-r);// local weather at the camera
+  let lu=dot(c,vec3f(.3,.55,.15));let el=dot(r,up);let gy=k*(g.wB.x*g.wB.x*g.wB.x*.35+g.wB.y*.25+g.wB.z*.2);c=mix(c,vec3f(lu)*mix(1.,.85,g.wB.y),gy)*(1.-k*g.wB.y*.25);// grey, flat light under the clouds
+  c=mix(c,vec3f(lu*.9+.002),k*max(g.wB.y,g.wB.z)*.45*exp(-abs(el)*7.));// mist toward the horizon
+  let pr=max(g.wB.y,g.wB.z);if(pr>0.){let e1=normalize(cross(up,select(vec3f(1.,0.,0.),vec3f(0.,0.,1.),abs(up.x)>.8)));let e2=cross(up,e1);
+   let az=atan2(dot(r,e2),dot(r,e1))/6.2832;let ce=sqrt(max(1.-el*el,.02));let sn=g.wB.z>g.wB.y;var rs=0.;
+   for(var l=0;l<3;l++){let fl=f32(l);let N=select(220.+fl*170.,120.+fl*90.,sn);let sc=select(5.+fl*3.,4.+fl*3.,sn);
+    let y=el*sc+g.mi.x*select(3.2+fl*.9,.35+fl*.12,sn);let cy=floor(y);let x0=az*N;
+    let sway=select(0.,sin(g.mi.x*1.3+cy*1.7+fl)*.25,sn);let x=x0+g.wD.y*el*sc*.15+sway;let cx=floor(x);let h=hf(vec3i(i32(cx),i32(cy),l*31+5));
+    if(h<pr*select(.3,.55,sn)){let fx=fract(x)-(.2+.6*hf(vec3i(i32(cx),i32(cy),l*31+9)));let fy=fract(y)-(.15+.5*h);
+     let ax=fx*6.2832/N*ce;let ay=fy/sc;// offsets as angles
+     if(sn){let rd=max(.0035/(1.+fl),px*.9);rs+=smoothstep(rd,rd*.35,length(vec2f(ax,ay)))*(.55+fl*.2);}
+     else{let hw=max(.0009/(1.+fl*.5),px*.6);rs+=smoothstep(hw,0.,abs(ax))*smoothstep(-.002,.01,ay)*smoothstep(.06,.015,ay)*(.3+fl*.15);}}}
+   rsA=clamp(rs*k*smoothstep(.97,.75,abs(el)),0.,1.)*select(.22,.8,sn);}
+  c+=vec3f(.8,.85,1.)*g.wD.x*k*.5/max(g.mi.z,1e-3);}// lightning lights up everything
  c*=g.mi.z;c=clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),vec3f(0.),vec3f(1.));
+ if(rsA>0.){c=mix(c,vec3f(.62,.66,.72)*(.3+.7*g.wD.z),rsA);}// rain and snow drawn on the final image: visible by day and night
  let uv=f.xy*g.res.zw-.5;c*=1.-dot(uv,uv)*.35;
  c=pow(c,vec3f(1./2.2))+(hf(vec3i(ip,7))-.5)/255.;return vec4f(c,1.);}
 // ================= HUD: instanced AA segments + glyphs =================
@@ -1198,9 +1216,9 @@ async function createEngine(canvas, systemId, opts = {}) {
   const U = GPUBufferUsage, T = GPUTextureUsage, VF = GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT;
 
   // ---- preallocated CPU mirrors + GPU buffers ----
-  const gF = new Float32Array(92), bodyF = new Float32Array(MAXB * BSTR), instF = new Float32Array(MAXI * ISTR), hudF = new Float32Array(MAXH * HSTR);
+  const gF = new Float32Array(108), bodyF = new Float32Array(MAXB * BSTR), instF = new Float32Array(MAXI * ISTR), hudF = new Float32Array(MAXH * HSTR);
   const buf = (size, usage) => device.createBuffer({ size, usage });
-  const gBuf = buf(368, U.UNIFORM | U.COPY_DST), bBuf = buf(bodyF.byteLength, U.STORAGE | U.COPY_DST);
+  const gBuf = buf(432, U.UNIFORM | U.COPY_DST), bBuf = buf(bodyF.byteLength, U.STORAGE | U.COPY_DST);
   const iBuf = buf(instF.byteLength, U.STORAGE | U.COPY_DST), hBuf = buf(hudF.byteLength, U.STORAGE | U.COPY_DST);
 
   // ---- glyph atlas (procedural: system monospace font rasterised once) ----
@@ -1231,6 +1249,39 @@ async function createEngine(canvas, systemId, opts = {}) {
     const pn = performance.now(), jn = jdNow(), realNow = Date.now() / 864e5 + 2440587.5, live = jn > realNow - 4 / 24, slot = live ? -2 : Math.floor(jn * 8) / 8;
     if (!wx.busy && Math.abs(TS) <= 60 / 86400 && jn > 2459369.25 && dist(ei) < 60 * sys.list[ei].R && pn - wx.t > 2500 && (!wx.fail || pn - wx.fail > (wx.nf < 4 ? 8000 : 3e5)) && (slot !== wx.slot || (live && pn - wx.t > 18e5))) wxFetch(live ? realNow : slot, live);
     wx.fade = Math.min(1, wx.fade + dt / 1.5); return wx.on ? wx.fade * Math.min(1, Math.max(0, 1 - (Math.abs(jn - wx.jd) - 0.2) / 0.3)) : 0;
+  }
+  // ---- local weather: the user's pick (clear/cloudy/rain/storm/snow) over one spot, or the real current weather there (Open-Meteo) ----
+  const WXP = { clear: [0, 0, 0, 0], cloudy: [0.5, 0, 0, 0], rain: [1, 0.8, 0, 0], storm: [1, 1, 0, 1], snow: [1, 0, 0.85, 0] };
+  const lw = { mode: 'real', dir: [0, 1, 0], on: 0, p: [0, 0, 0, 0], k: 0, up: [0, 1, 0], flash: 0, nf: 0, real: null, rt: 0, rbusy: false, rat: null, here: false };
+  function shipEF() { // ship position over Earth: Earth-fixed unit vector, height above the sphere (game m), world-space up
+    const eb = sys.idx.earth; if (eb === undefined || ship.ref !== eb) return null; const q = eb * 4, dx = ship.off[0], dy = ship.off[1], dz = ship.off[2], d = Math.hypot(dx, dy, dz); // ship.off: exact, same frame as the Earth's rotation
+    tq[0] = -bq[q]; tq[1] = -bq[q + 1]; tq[2] = -bq[q + 2]; tq[3] = bq[q + 3]; qrot(t3, 0, tq, 0, dx / d, dy / d, dz / d); return { v: [t3[0], t3[1], t3[2]], alt: d - sys.list[eb].R, up: [dx / d, dy / d, dz / d] };
+  }
+  function realWx(c, cc) { // WMO weather code -> cover, rain, snow, storm
+    let rain = 0, snow = 0, storm = 0, cover = (cc || 0) / 100;
+    if ((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) rain = [51, 56, 61, 80].includes(c) ? 0.35 : [53, 57, 63, 81].includes(c) ? 0.65 : 1;
+    if ((c >= 71 && c <= 77) || c === 85 || c === 86) snow = c === 71 || c === 85 || c === 77 ? 0.45 : c === 73 ? 0.7 : 1;
+    if (c >= 95) { rain = 1; storm = 1; } if (c === 45 || c === 48) cover = Math.max(cover, 0.85);
+    if (rain || snow) cover = Math.max(cover, 0.95); return [cover, rain, snow, storm];
+  }
+  function lwTick(dt) {
+    const se = shipEF(), live = Math.abs(jdNow() - Date.now() / 864e5 - 2440587.5) < 1 / 24, pn = performance.now();
+    if (se && lw.mode === 'real' && live && se.alt < 6e4 && !lw.rbusy && (!lw.real || pn - lw.rt > 9e5 || (se.v[0] - lw.real.v[0]) ** 2 + (se.v[1] - lw.real.v[1]) ** 2 + (se.v[2] - lw.real.v[2]) ** 2 > 2.5e-5) && pn - lw.rt > (lw.nf < 3 ? 1e4 : 3e5)) {
+      lw.rbusy = true; lw.rt = pn; const la = Math.asin(se.v[1]) / D2R, lo = Math.atan2(-se.v[2], se.v[0]) / D2R, v = se.v.slice();
+      fetch('https://api.open-meteo.com/v1/forecast?latitude=' + la.toFixed(2) + '&longitude=' + lo.toFixed(2) + '&current=weather_code,cloud_cover&timezone=UTC').then((r) => (r.ok ? r.json() : null)).then((j) => {
+        if (!j || !j.current) { lw.nf++; return; } lw.nf = 0; lw.real = { v, p: realWx(j.current.weather_code, j.current.cloud_cover), code: j.current.weather_code };
+      }).catch(() => { lw.nf++; }).finally(() => { lw.rbusy = false; });
+    }
+    let tgt = 0, P = lw.p;
+    if (lw.mode !== 'real') { tgt = 1; P = WXP[lw.mode]; } else if (lw.real && live) { tgt = 1; P = lw.real.p; if (lw.on < 0.02) lw.dir = lw.real.v.slice(); }
+    if (lw.mode === 'real' && lw.real && live && lw.on > 0.02 && (lw.dir[0] - lw.real.v[0]) ** 2 + (lw.dir[1] - lw.real.v[1]) ** 2 + (lw.dir[2] - lw.real.v[2]) ** 2 > 1e-8) tgt = 0; // moved on: fade out, then follow
+    const a = Math.min(1, dt / 2.5); lw.on += (tgt - lw.on) * a; for (let i = 0; i < 4; i++) lw.p[i] += (P[i] - lw.p[i]) * a;
+    lw.k = 0; lw.here = false; lw.day = 1;
+    if (se && lw.on > 0.001) { const c = se.v[0] * lw.dir[0] + se.v[1] * lw.dir[1] + se.v[2] * lw.dir[2], sm = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+      const inside = sm((c - 0.987) / 0.008); lw.here = inside > 0.5; lw.k = inside * lw.on * sm((14000 - se.alt) / 9000); lw.up = se.up;
+      const si = sys.idx.sun !== undefined ? sys.idx.sun : 0, sx = pos[si * 3] - cam[0], sy = pos[si * 3 + 1] - cam[1], sz = pos[si * 3 + 2] - cam[2], sl = Math.hypot(sx, sy, sz); lw.day = sm(((sx * se.up[0] + sy * se.up[1] + sz * se.up[2]) / sl + 0.1) / 0.35); }
+    lw.flash = Math.max(0, lw.flash - dt * 6); if (lw.k > 0.05 && lw.p[3] > 0.5 && Math.random() < dt * 0.25) { lw.flash = 0.6 + Math.random() * 0.6; const dl = 0.6 + Math.random() * 2.5; setTimeout(() => whoosh(2.8, 160, 35, 0.5 * lw.k), dl * 1000); }
+    if (au.rg) au.rg.gain.setTargetAtTime(lw.k * lw.p[1] * 0.35 * (TS === 0 ? 0 : 1), au.ctx.currentTime, 0.5);
   }
   const auTex = device.createTexture({ size: [360, 181], format: 'r8unorm', usage: T.TEXTURE_BINDING | T.COPY_DST }), aur = { t: 0, busy: false, on: false }; // live aurora (NOAA SWPC Ovation)
   function auroraFetch() { // ~150 KB gzipped; refreshed every 20 min while near Earth
@@ -1719,6 +1770,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     au.pg = G(0, au.m); au.p1 = O('sine', 196, au.pg); au.p2 = O('triangle', 294, G(0.5, au.pg));
     au.sg = G(0, au.m); au.so = O('sine', 200, au.sg);                                                                              // charge whine
     const dg = G(0.01, au.m), df = F('lowpass', 400, dg); O('sine', 55, df); O('sine', 82.7, df); O('triangle', 110.3, G(0.3, df)); // ambient drone
+    au.rg = G(0, au.m); nz.connect(F('highpass', 900, F('lowpass', 7000, au.rg))); // rain hiss
     au.nb = nb;
   }
   function blip(f0, f1, dur, type, vol, delay) { // one-shot event sound (allocates only on events)
@@ -2371,7 +2423,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     resize();
     if (bench.on) { if (bench.n < NSLOT) bench.cpu[bench.n] = rawDt * 1000; }
     simT += dt; tutTime(); skyTime(); updateOrbits(simT); tutPlace(); skyPlace();
-    { const ei = sys.idx.earth; wxW = ei !== undefined ? wxTick(ei, rawDt) : 0; }
+    { const ei = sys.idx.earth; wxW = ei !== undefined ? wxTick(ei, rawDt) : 0; lwTick(Math.min(rawDt, 0.25)); }
     { const ei = sys.idx.earth; if (ei !== undefined && !aur.busy && (aur.t === 0 || performance.now() - aur.t > (aur.on ? 12e5 : 3e5)) && dist(ei) < 60 * sys.list[ei].R) auroraFetch(); }
     // reference frame (sphere of influence): deepest body whose SOI contains the ship
     const ro = ship.ref * 3; abs[0] = pos[ro] + ship.off[0]; abs[1] = pos[ro + 1] + ship.off[1]; abs[2] = pos[ro + 2] + ship.off[2];
@@ -2549,6 +2601,8 @@ async function createEngine(canvas, systemId, opts = {}) {
     gF[32] = sx; gF[33] = sy; gF[34] = sz; gF[35] = sR; gF[36] = st.color[0]; gF[37] = st.color[1]; gF[38] = st.color[2]; gF[39] = st.intensity;
     { const ea = sys.idx.earth, mo = sys.idx.luna; gF[87] = gF[91] = 0; // eclipse casters
       if (ea !== undefined && mo !== undefined) { for (let j = 0; j < 3; j++) { gF[84 + j] = pos[ea * 3 + j] - cam[j]; gF[88 + j] = pos[mo * 3 + j] - cam[j]; } gF[87] = sys.list[ea].R; gF[91] = sys.list[mo].R; } }
+    gF[92] = lw.dir[0]; gF[93] = lw.dir[1]; gF[94] = lw.dir[2]; gF[95] = lw.on; for (let j = 0; j < 4; j++) gF[96 + j] = lw.p[j]; // local weather
+    gF[100] = lw.up[0]; gF[101] = lw.up[1]; gF[102] = lw.up[2]; gF[103] = lw.k; gF[104] = lw.flash; gF[105] = 0.6; gF[106] = lw.day;
     gF[40] = simT % 10000; gF[41] = warpVis; gF[42] = exposure; gF[43] = (2 * ty) / H;
     if (project(sx, sy, sz)) { gF[44] = scr[0] / W; gF[45] = scr[1] / H; gF[46] = Math.max(2, (sR / scr[2]) / ty * H * 0.5); gF[47] = 1; gF[50] = (near * sd) / (Math.max(sd - sR, 1) * scr[2]); }
     else gF[47] = 0;
@@ -2558,7 +2612,7 @@ async function createEngine(canvas, systemId, opts = {}) {
       if (tl > 1e-3) { tx /= tl; ty2 /= tl; tz /= tl; } else { tx = tr.up[1]; ty2 = -tr.up[0]; tz = 0; }
       let wx2 = rx + (tr.up[0] * 0.77 + tx * 0.64 - rx) * tr.lit, wy2 = ry + (tr.up[1] * 0.77 + ty2 * 0.64 - ry) * tr.lit, wz2 = rz + (tr.up[2] * 0.77 + tz * 0.64 - rz) * tr.lit; const wl = Math.hypot(wx2, wy2, wz2) || 1;
       gF[32] = bx + (wx2 / wl) * rl; gF[33] = by + (wy2 / wl) * rl; gF[34] = bz + (wz2 / wl) * rl; }
-    gF[48] = warpVis; gF[49] = flash; gF[52] = heat; gF[53] = eflash; gF[54] = tc.on ? 0 : 1; gF[55] = (1 - 0.85 * mp.a) * (1 - wp.fold); gxObs(); if (gx.a > 0) { gF[60] = gx.cam[0]; gF[61] = gx.cam[1]; gF[62] = gx.cam[2]; } else { gF[60] = gx.obs[0]; gF[61] = gx.obs[1]; gF[62] = gx.obs[2]; } gF[63] = gx.a > 0.5 ? smooth(0.5, 1, gx.a) : 0; gF[56] = wp.beta; gF[57] = wp.on ? wp.streak : 0; gF[58] = wp.flash; gF[59] = wp.fold; // sun glare dimmed in map view; warp optics
+    gF[48] = warpVis; gF[49] = flash; gF[52] = heat; gF[53] = eflash; gF[54] = tc.on ? 0 : 1; gF[55] = (1 - 0.85 * mp.a) * (1 - wp.fold) * (1 - lw.k * lw.p[0]); gxObs(); if (gx.a > 0) { gF[60] = gx.cam[0]; gF[61] = gx.cam[1]; gF[62] = gx.cam[2]; } else { gF[60] = gx.obs[0]; gF[61] = gx.obs[1]; gF[62] = gx.obs[2]; } gF[63] = gx.a > 0.5 ? smooth(0.5, 1, gx.a) : 0; gF[56] = wp.beta; gF[57] = wp.on ? wp.streak : 0; gF[58] = wp.flash; gF[59] = wp.fold; // sun glare dimmed in map view; warp optics
 
     // ---- bodies: dynamic block (camera-relative centre computed in f64), sorted far → near ----
     let nb = 0; const L = sys.def.scale;
@@ -2568,7 +2622,7 @@ async function createEngine(canvas, systemId, opts = {}) {
       bodyF[o] = x; bodyF[o + 1] = y; bodyF[o + 2] = z; bodyF[o + 3] = b.R; bodyF[o + 4] = d; bodyF[o + 5] = d - b.R; // altitude in f64 → exact ray-sphere
       bodyF[o + 6] = b.type === 'star' ? 1 : Math.min(2, Math.max(0.25, Math.pow(L.lightRef / Math.max(Math.hypot(pos[p], pos[p + 1], pos[p + 2]), 1e8), L.lightExp)));
       bodyF[o + 8] = bq[i * 4]; bodyF[o + 9] = bq[i * 4 + 1]; bodyF[o + 10] = bq[i * 4 + 2]; bodyF[o + 11] = bq[i * 4 + 3];
-      if (b.type !== 'star') { bodyF[o + 63] = (jdNow() - 2461000) % 1000; if (b.id === 'earth') bodyF[o + 61] = wxW; } // cloud clock (game days) + live weather weight
+      if (b.type !== 'star') { bodyF[o + 63] = (jdNow() - 2461000) % 1000; if (b.id === 'earth') { bodyF[o + 61] = wxW; bodyF[o + 6] *= 1 - lw.k * lw.p[0] * (0.35 + 0.3 * Math.max(lw.p[1], lw.p[3])); } } // overcast: dimmer light // cloud clock (game days) + live weather weight
       let k = nb++; while (k > 0 && odist[k - 1] < d) { odist[k] = odist[k - 1]; order[k] = order[k - 1]; k--; } odist[k] = d; order[k] = sl;
     }
     // ---- SDF instances: stations, comet, ship, asteroid belt (far orbiting set + local procedural field) ----
@@ -2864,6 +2918,8 @@ async function createEngine(canvas, systemId, opts = {}) {
     teleport: (id, distRadii = 3, az, el, pitch) => { const i = sys.idx[id]; if (i !== undefined) { target = i; placeNear(i, distRadii, az, el, pitch); cruise = false; } },
     debugView: (id, dx, dy, dz, lx, ly, lz) => { const i = sys.idx[id]; if (i === undefined) return; const R = sys.list[i].R; ship.ref = i; ship.off[0] = dx * R; ship.off[1] = dy * R; ship.off[2] = dz * R; ship.vel.fill(0); ship.w.fill(0); cruise = false; qlook(ship.q, 0, lx === undefined ? -dx : lx, ly === undefined ? -dy : ly, lz === undefined ? -dz : lz, 0, 1, 0); },
     wxDbg: () => ({ wxW, ...wx }),
+    weather: () => ({ mode: lw.mode, here: lw.here, k: lw.k, on: lw.on, alt: shipEF() && Math.round(shipEF().alt), real: lw.real ? lw.real.code : null, near: !!(shipEF() && shipEF().alt < 6e4) }),
+    setWeather: (m, now) => { const se = shipEF(); if (m !== 'real' && se) { if (lw.on > 0.05 && !lw.here) lw.on = 0; lw.dir = se.v; } if (m === 'real') lw.real = lw.mode === 'real' ? lw.real : null; lw.mode = m; if (now && WXP[m]) { lw.on = 1; lw.p = WXP[m].slice(); } },
     view: () => { const i = ship.ref, b = sys.list[i], q = i * 4; tq[0] = -bq[q]; tq[1] = -bq[q + 1]; tq[2] = -bq[q + 2]; tq[3] = bq[q + 3]; // where the ship is: body, lat, lon (deg), height above the sphere (game m), heading, pitch (deg)
       const r = Math.hypot(ship.off[0], ship.off[1], ship.off[2]); qrot(t3, 0, tq, 0, ship.off[0] / r, ship.off[1] / r, ship.off[2] / r); const ux = t3[0], uy = t3[1], uz = t3[2], la = Math.asin(Math.max(-1, Math.min(1, uy))), lo = Math.atan2(-uz, ux);
       qrot(t3, 0, ship.q, 0, 0, 0, -1); qrot(t3, 0, tq, 0, t3[0], t3[1], t3[2]); const fx = t3[0], fy = t3[1], fz = t3[2], E2 = [-Math.sin(lo), 0, -Math.cos(lo)], N2 = [-Math.sin(la) * Math.cos(lo), Math.cos(la), Math.sin(la) * Math.sin(lo)];
@@ -2957,9 +3013,11 @@ function TimeChip({ eng, open, onTap, ui }) { // always-visible clock: local tim
     <Ico n="clock" s={16} /><span style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.1 }}><span style={{ fontSize: 15, color: C.fg, letterSpacing: 1 }}>{hm}</span>{day !== today && <span style={{ fontSize: 9, color: C.dim }}>{day}</span>}</span>
     <span style={{ fontSize: 10, padding: '2px 6px', borderRadius: 8, letterSpacing: 1, color: T.live ? '#04140c' : T.rate === 1 ? C.fg : C.warn, background: T.live ? C.acc : 'transparent', border: '1px solid ' + (T.live ? C.acc : T.rate === 1 ? C.line : C.warn) }}>{T.live && <span style={{ display: 'inline-block', width: 5, height: 5, borderRadius: 3, background: '#04140c', marginRight: 4, verticalAlign: 1 }} />}{sp}</span></div>;
 }
+const WXN = (c) => c == null ? '' : c === 0 ? 'clear sky' : c <= 2 ? 'partly cloudy' : c === 3 ? 'overcast' : c <= 48 ? 'fog' : c <= 57 ? 'drizzle' : c <= 67 ? 'rain' : c <= 77 ? 'snow' : c <= 82 ? 'rain showers' : c <= 86 ? 'snow showers' : 'thunderstorm';
+const WXMODES = [['real', 'REAL'], ['clear', 'CLEAR'], ['cloudy', 'CLOUDY'], ['rain', 'RAIN'], ['storm', 'STORM'], ['snow', 'SNOW']];
 function TimePanel({ eng, onClose, ui }) {
-  const [more, setMore] = useState(false);
-  const T = eng.timeNow(), { lat, lon, tz, loc, tzs } = clockOf(T), tp = (fn) => ({ onClick: (e) => { e.stopPropagation(); fn(); } });
+  const [more, setMore] = useState(false), [, setWm] = useState('');
+  const Wx = eng.weather(), T = eng.timeNow(), { lat, lon, tz, loc, tzs } = clockOf(T), tp = (fn) => ({ onClick: (e) => { e.stopPropagation(); fn(); } });
   const d = new Date(T.ms), hm = (x) => x.toISOString().slice(11, 16), el = sunEl(T.ms, lat, lon), noon = sunMoment('day', T.ms, lat, lon), mx = sunEl(noon, lat, lon);
   const go = (k) => eng.setWhen(sunMoment(k, T.ms, lat, lon)), btn = (label, fn, on, x) => <div {...tp(fn)} style={{ flex: 1, minWidth: 0, padding: '9px 2px', textAlign: 'center', border: '1px solid ' + (on ? C.acc : C.line), borderRadius: 10, cursor: 'pointer', fontSize: 11, letterSpacing: 0.5, whiteSpace: 'nowrap', color: on ? C.acc : C.fg, background: on ? 'rgba(80,255,190,.08)' : 'transparent', ...x }}>{label}</div>;
   const iso = loc.toISOString().slice(0, 16), cap = (t) => <div style={{ fontSize: 10, color: C.dim, letterSpacing: 2, marginTop: 4 }}>{t}</div>;
@@ -2973,6 +3031,9 @@ function TimePanel({ eng, onClose, ui }) {
       {cap('TIME SPEED')}
       <div style={{ display: 'flex', gap: 5 }}>{SPEEDS.map(([r, l]) => btn(l, () => eng.setRate(r), T.rate === r, r === 0 ? { flex: 0.6 } : null))}</div>
       {!T.live && btn(T.rate === 1 ? 'BACK TO NOW (LIVE)' : 'BACK TO NOW, REAL TIME', () => eng.now(), false, { color: C.acc, borderColor: 'rgba(125,255,200,.55)' })}
+      {Wx.near && <>{cap('WEATHER HERE')}
+        <div style={{ display: 'flex', gap: 4 }}>{WXMODES.map(([m, l]) => btn(l, () => { eng.setWeather(m); setWm(m); }, Wx.mode === m, { fontSize: 10, padding: '9px 0' }))}</div>
+        <div style={{ fontSize: 10, color: C.dim, lineHeight: 1.4 }}>{Wx.mode === 'real' ? (Wx.real != null && T.live ? 'Real weather here right now: ' + WXN(Wx.real) + ' (Open-Meteo).' : T.live ? 'Checking the real weather here…' : 'Real local weather is shown only at the live time.') : (Wx.here ? 'Your weather covers the sky around this spot. Fly away and it stays here.' : 'Your weather stays where you picked it. Pick again to bring it here.')}</div></>}
       <div {...tp(() => setMore(!more))} style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontSize: 11, color: C.dim, letterSpacing: 2, marginTop: 4 }}>{more ? '▾' : '▸'} CHANGE DATE & TIME</div>
       {more && <>
         <div style={{ display: 'flex', gap: 5 }}>{btn('SUNRISE', () => go('rise'))}{btn('DAY', () => go('day'))}{btn('SUNSET', () => go('set'))}{btn('NIGHT', () => go('night'))}</div>
