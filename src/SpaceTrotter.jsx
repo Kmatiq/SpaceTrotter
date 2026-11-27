@@ -812,8 +812,9 @@ fn aur(ro:vec3f,rd:vec3f,tmax:f32,L:vec3f,dt:f32)->vec3f{
    if(t<1e29&&t>0.&&(tS<0.||t<tS)){let pc=ro+rd*t;let nc=normalize(pc);let st=storm(b,nc);var a=max(cloud(b,nc,t*pa)*.9,st*.97);
     let rel=1.;let dk=max(st,lwk(b,nc)*g.wB.y*.7);let thk=select(mix(1.,1.15+st*.2,a),mix(1.,.5-dk*.3,a*a),an<ch);// thick clouds: bright tops from above, grey bellies from below; storms darker still
     a=1.-pow(1.-a,1./max(abs(dot(nc,rd)),.4));let nl=dot(nc,L);
-    var lt=vec3f(0.);if(st>.05){let cp=nc*90.;let ci=floor(cp);let h=hu(vec3i(ci)+vec3i(0,0,i32(floor(g.mi.x*9.))*7919));let lp=vec3f(f32(h&255u),f32((h>>8u)&255u),f32((h>>16u)&255u))*(1./255.);
-     let ld=length(cp-ci-.5-(lp-.5)*.12)*2.;lt=vec3f(.75,.8,1.)*(exp(-ld*ld*9.)*1.6+(1.-smoothstep(.4,1.,ld))*.25)*step(f32(h>>24u)*(1./255.),.06*st);}// lightning: storm cells flicker, seen best on the night side
+    var lt=vec3f(0.);if(st>.05&&g.wD.w<.99){let cp=nc*90.;let ci=floor(cp);let h=hu(vec3i(ci)+vec3i(0,0,i32(floor(g.mi.x*9.))*7919));let lp=vec3f(f32(h&255u),f32((h>>8u)&255u),f32((h>>16u)&255u))*(1./255.);
+     let ld=length(cp-ci-.5-(lp-.5)*.12)*2.;lt=vec3f(.75,.8,1.)*(exp(-ld*ld*9.)*1.6+(1.-smoothstep(.4,1.,ld))*.25)*step(f32(h>>24u)*(1./255.),.02*st*(1.-g.wD.w));}// lightning: storm cells flicker, seen best on the night side
+    lt+=vec3f(.7,.75,1.)*g.wD.x*lwk(b,nc)*select(0.,.6,an<ch);// a flash lights the cloud deck from below
     let cc2=vec3f(1.)*E*(max(nl,0.)*.9*rel*thk+.1*smoothstep(-.2,.2,nl))*sunT(b,pc,L)*ecl(b[0].xyz+qr(b[2],pc*R))+E*.01+lt;
     acc=vec4f(cc2*a,a)+(1.-a)*acc;tD=min(tD,t);}}}
  // ---- rings ----
@@ -1044,7 +1045,7 @@ fn ssao(p:vec2i,mx:vec2i)->f32{let d0=textureLoad(dep,p,0);if(d0<=0.){return 1.;
   c=c*(1.-.25*he)+vec3f(1.,.36,.08)*fl*1.8+vec3f(1.,.3,.35)*gl*.35+vec3f(1.,.5,.2)*g.fx.y*.6;} // plasma sheath + touchdown/entry flash
  var rsA=0.;
  if(g.wC.w>0.){let k=g.wC.w;let r=ray(f.xy);let up=g.wC.xyz;let px=length(ray(f.xy+vec2f(1.,0.))-r);// local weather at the camera
-  let lu=dot(c,vec3f(.3,.55,.15));let el=dot(r,up);let gy=k*(g.wB.x*g.wB.x*g.wB.x*.35+g.wB.y*.25+g.wB.z*.2);c=mix(c,vec3f(lu)*mix(1.,.85,g.wB.y),gy)*(1.-k*g.wB.y*.25);// grey, flat light under the clouds
+  let lu=dot(c,vec3f(.3,.55,.15));let el=dot(r,up);let gy=k*(g.wB.x*g.wB.x*g.wB.x*.35+g.wB.y*.25+g.wB.z*.2);c=mix(c,vec3f(lu)*mix(1.,.85,g.wB.y),gy)*(1.-k*g.wB.y*.25)*(1.-k*g.wB.w*.25);// grey, flat light under the clouds
   c=mix(c,vec3f(lu*.9+.002),k*max(g.wB.y,g.wB.z)*.45*exp(-abs(el)*7.));// mist toward the horizon
   let pr=max(g.wB.y,g.wB.z);if(pr>0.){let e1=normalize(cross(up,select(vec3f(1.,0.,0.),vec3f(0.,0.,1.),abs(up.x)>.8)));let e2=cross(up,e1);
    let az=atan2(dot(r,e2),dot(r,e1))/6.2832;let ce=sqrt(max(1.-el*el,.02));let sn=g.wB.z>g.wB.y;var rs=0.;
@@ -1056,7 +1057,7 @@ fn ssao(p:vec2i,mx:vec2i)->f32{let d0=textureLoad(dep,p,0);if(d0<=0.){return 1.;
      if(sn){let rd=max(.0035/(1.+fl),px*.9);rs+=smoothstep(rd,rd*.35,length(vec2f(ax,ay)))*(.55+fl*.2);}
      else{let hw=max(.0009/(1.+fl*.5),px*.6);rs+=smoothstep(hw,0.,abs(ax))*smoothstep(-.002,.01,ay)*smoothstep(.06,.015,ay)*(.3+fl*.15);}}}
    rsA=clamp(rs*k*smoothstep(.97,.75,abs(el)),0.,1.)*select(.22,.8,sn);}
-  c+=vec3f(.8,.85,1.)*g.wD.x*k*.5/max(g.mi.z,1e-3);}// lightning lights up everything
+  c+=vec3f(.8,.85,1.)*g.wD.x*k*.12/max(g.mi.z,1e-3);}// lightning lights up everything
  c*=g.mi.z;c=clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),vec3f(0.),vec3f(1.));
  if(rsA>0.){c=mix(c,vec3f(.62,.66,.72)*(.3+.7*g.wD.z),rsA);}// rain and snow drawn on the final image: visible by day and night
  let uv=f.xy*g.res.zw-.5;c*=1.-dot(uv,uv)*.35;
@@ -1252,7 +1253,7 @@ async function createEngine(canvas, systemId, opts = {}) {
   }
   // ---- local weather: the user's pick (clear/cloudy/rain/storm/snow) over one spot, or the real current weather there (Open-Meteo) ----
   const WXP = { clear: [0, 0, 0, 0], cloudy: [0.5, 0, 0, 0], rain: [1, 0.8, 0, 0], storm: [1, 1, 0, 1], snow: [1, 0, 0.85, 0] };
-  const lw = { mode: 'real', dir: [0, 1, 0], on: 0, p: [0, 0, 0, 0], k: 0, up: [0, 1, 0], flash: 0, nf: 0, real: null, rt: 0, rbusy: false, rat: null, here: false };
+  const lw = { mode: 'real', dir: [0, 1, 0], on: 0, p: [0, 0, 0, 0], k: 0, up: [0, 1, 0], flash: 0, low: 0, bolt: null, next: 0, hold: -1, nf: 0, real: null, rt: 0, rbusy: false, rat: null, here: false };
   function shipEF() { // ship position over Earth: Earth-fixed unit vector, height above the sphere (game m), world-space up
     const eb = sys.idx.earth; if (eb === undefined || ship.ref !== eb) return null; const q = eb * 4, dx = ship.off[0], dy = ship.off[1], dz = ship.off[2], d = Math.hypot(dx, dy, dz); // ship.off: exact, same frame as the Earth's rotation
     tq[0] = -bq[q]; tq[1] = -bq[q + 1]; tq[2] = -bq[q + 2]; tq[3] = bq[q + 3]; qrot(t3, 0, tq, 0, dx / d, dy / d, dz / d); return { v: [t3[0], t3[1], t3[2]], alt: d - sys.list[eb].R, up: [dx / d, dy / d, dz / d] };
@@ -1263,6 +1264,26 @@ async function createEngine(canvas, systemId, opts = {}) {
     if ((c >= 71 && c <= 77) || c === 85 || c === 86) snow = c === 71 || c === 85 || c === 77 ? 0.45 : c === 73 ? 0.7 : 1;
     if (c >= 95) { rain = 1; storm = 1; } if (c === 45 || c === 48) cover = Math.max(cover, 0.85);
     if (rain || snow) cover = Math.max(cover, 0.95); return [cover, rain, snow, storm];
+  }
+  const sm2 = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+  const PULSE = [[0, 0.07, 1], [0.13, 0.19, 0.6], [0.32, 0.4, 0.85], [0.55, 0.6, 0.3]]; // a stroke flickers: several return strokes down the same channel
+  const pulseAt = (t) => { for (const [a, b, v] of PULSE) if (t >= a && t < b) return v * (1 - 0.5 * (t - a) / (b - a)); return 0; };
+  function lwBolt(dt, se) { // storm lightning near you: every 5-20 s, some hit the ground as visible bolts
+    const B = lw.bolt; lw.flash = 0;
+    if (B) { B.t = lw.hold >= 0 ? lw.hold : B.t + dt; const v = pulseAt(B.t); lw.flash = v * B.f; if (B.t > 0.7) lw.bolt = null; }
+    if (lw.k < 0.05 || lw.p[3] < 0.5 || TS === 0) { lw.next = 0; return; }
+    if (!lw.next) lw.next = 3 + Math.random() * 6; lw.next -= dt; if (lw.next > 0 || lw.bolt) return; lw.next = 5 + Math.random() * 15;
+    const ground = lw.hold >= 0 || Math.random() < 0.6, d = 2500 + Math.random() * 14000, az = Math.random() * 6.2832, up = se.up;
+    const ax = Math.abs(up[0]) > 0.8 ? [0, 0, 1] : [1, 0, 0], e1 = [up[1] * ax[2] - up[2] * ax[1], up[2] * ax[0] - up[0] * ax[2], up[0] * ax[1] - up[1] * ax[0]], l1 = Math.hypot(...e1); for (let j = 0; j < 3; j++) e1[j] /= l1;
+    const e2 = [up[1] * e1[2] - up[2] * e1[1], up[2] * e1[0] - up[0] * e1[2], up[0] * e1[1] - up[1] * e1[0]], eb = sys.idx.earth, base = [ship.off[0], ship.off[1], ship.off[2]];
+    const azz = lw.hold >= 0 ? Math.atan2(fw[0] * e2[0] + fw[1] * e2[1] + fw[2] * e2[2], fw[0] * e1[0] + fw[1] * e1[1] + fw[2] * e1[2]) + (Math.random() - 0.5) * 0.6 : az; // tests: in view
+    const at = (h, a, r) => { const out = []; for (let j = 0; j < 3; j++) out.push(base[j] + (e1[j] * Math.cos(a) + e2[j] * Math.sin(a)) * r + up[j] * (h - se.alt)); return out; };
+    const top = 4300, pts = [], br = [], OX = []; let ox = 0, oy = 0; const N = 26;
+    for (let i = 0; i <= N; i++) { const h = top * (1 - i / N); const j = i % 5 === 0 ? 900 : 380; ox += (Math.random() - 0.5) * j; oy += (Math.random() - 0.5) * j; OX.push([ox, oy]); pts.push(at(h, azz + ox / d, d + oy)); } // jagged: small kinks, now and then a big one
+    if (ground) for (let nb = 0; nb < 2; nb++) { const k0 = 3 + ((Math.random() * 9) | 0), s0 = Math.random() < 0.5 ? -1 : 1, b = [pts[k0]]; let [bx, by] = OX[k0]; const n = 5 + ((Math.random() * 5) | 0);
+      for (let i = 1; i <= n; i++) { bx += s0 * (120 + Math.random() * 300); by += (Math.random() - 0.5) * 400; b.push(at(top * (1 - (k0 + i * 0.8) / N), azz + bx / d, d + by)); } br.push(b); }
+    lw.bolt = { t: 0, f: ground ? Math.min(0.9, 0.25 + 4000 / d) : 0.3, pts: ground ? pts : null, br: ground ? br : null, ref: eb };
+    const dl = Math.min(9, d / 1800) + 0.2; setTimeout(() => whoosh(ground ? 3.4 : 2.6, ground ? 220 : 140, 30, Math.min(0.8, (ground ? 0.5 : 0.3) * 6000 / d + 0.1) * lw.k), dl * 1000);
   }
   function lwTick(dt) {
     const se = shipEF(), live = Math.abs(jdNow() - Date.now() / 864e5 - 2440587.5) < 1 / 24, pn = performance.now();
@@ -1280,7 +1301,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     if (se && lw.on > 0.001) { const c = se.v[0] * lw.dir[0] + se.v[1] * lw.dir[1] + se.v[2] * lw.dir[2], sm = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
       const inside = sm((c - 0.987) / 0.008); lw.here = inside > 0.5; lw.k = inside * lw.on * sm((14000 - se.alt) / 9000); lw.up = se.up;
       const si = sys.idx.sun !== undefined ? sys.idx.sun : 0, sx = pos[si * 3] - cam[0], sy = pos[si * 3 + 1] - cam[1], sz = pos[si * 3 + 2] - cam[2], sl = Math.hypot(sx, sy, sz); lw.day = sm(((sx * se.up[0] + sy * se.up[1] + sz * se.up[2]) / sl + 0.1) / 0.35); }
-    lw.flash = Math.max(0, lw.flash - dt * 6); if (lw.k > 0.05 && lw.p[3] > 0.5 && Math.random() < dt * 0.25) { lw.flash = 0.6 + Math.random() * 0.6; const dl = 0.6 + Math.random() * 2.5; setTimeout(() => whoosh(2.8, 160, 35, 0.5 * lw.k), dl * 1000); }
+    lw.low = se ? sm2((25000 - se.alt) / 15000) : 0; lwBolt(dt, se);
     if (au.rg) au.rg.gain.setTargetAtTime(lw.k * lw.p[1] * 0.35 * (TS === 0 ? 0 : 1), au.ctx.currentTime, 0.5);
   }
   const auTex = device.createTexture({ size: [360, 181], format: 'r8unorm', usage: T.TEXTURE_BINDING | T.COPY_DST }), aur = { t: 0, busy: false, on: false }; // live aurora (NOAA SWPC Ovation)
@@ -2055,6 +2076,13 @@ async function createEngine(canvas, systemId, opts = {}) {
     const ty = tanY(), tx = ty * W / H;
     scr[0] = (0.5 + 0.5 * (x * rt[0] + y * rt[1] + z * rt[2]) / (vz * tx)) * W; scr[1] = (0.5 - 0.5 * (x * up[0] + y * up[1] + z * up[2]) / (vz * ty)) * H; scr[2] = vz; return true;
   };
+  function boltHud(s) { // ground strike: a jagged channel from the cloud base to the ground (also in photo mode)
+    if (lw.bolt && lw.bolt.pts && !mp.on) { const B = lw.bolt, v = pulseAt(B.t); if (v > 0 && ship.ref === B.ref) { // ground strike: a jagged channel from the cloud base to the ground
+      const pr = [], line = (P, wc, wg, a) => { for (let i = 0; i + 1 < P.length; i++) { const p0 = P[i], p1 = P[i + 1]; if (!project(p0[0] - ship.off[0] + (abs[0] - cam[0]), p0[1] - ship.off[1] + (abs[1] - cam[1]), p0[2] - ship.off[2] + (abs[2] - cam[2]))) continue; const x0 = scr[0], y0 = scr[1];
+        if (!project(p1[0] - ship.off[0] + (abs[0] - cam[0]), p1[1] - ship.off[1] + (abs[1] - cam[1]), p1[2] - ship.off[2] + (abs[2] - cam[2]))) continue; seg(x0, y0, scr[0], scr[1], 0.6, 0.7, 1, 0.22 * a, wg); seg(x0, y0, scr[0], scr[1], 0.92, 0.95, 1, a, wc); } };
+      line(B.pts, 2.6 * s, 18 * s, Math.min(1, v * 1.2)); for (const b of B.br) line(b, 1.3 * s, 8 * s, Math.min(1, v) * 0.8);
+    } }
+  }
   function orbitPath(i, cr, cg, cb, a, w) { // projected orbit ellipse of body i around its parent
     const b = sys.list[i], p = b.parent * 3, N = b.ecc > 0 ? 160 : 128; let px = 0, py = 0, ok = false;
     if (b.jpl) { jplSet(b, (jdNow() - 2451545) / 36525); for (let k = 0; k <= 160; k++) { jplPos((k / 160) * 6.283185307179586, kp); const v = project(kp[0] - cam[0], kp[1] - cam[1], kp[2] - cam[2]) && !occluded(kp[0] - cam[0], kp[1] - cam[1], kp[2] - cam[2], -1);
@@ -2166,7 +2194,7 @@ async function createEngine(canvas, systemId, opts = {}) {
   }
   function buildHud(dt, spd) {
     hn = 0; const ch = canvas.clientHeight || H, s = hs = (H / ch) * Math.max(0.85, Math.min(1.45, ch / 850)), cx = W / 2, cy = H / 2; // HUD scale from CSS size: readable on phones and 4K alike
-    if (photo && !mp.on) { if (!wp.on && gx.a <= 0.5 && mp.a <= 0.02) { conHud(s); starHud(s, false); } return; } // photo mode: only the real stars (part of the sky)
+    if (photo && !mp.on) { if (!wp.on && gx.a <= 0.5 && mp.a <= 0.02) { conHud(s); starHud(s, false); } boltHud(s); return; } // photo mode: only the real stars (part of the sky)
     if (wp.on) { const st = STARS[wp.dest], rem = wp.ly * (1 - smooth(0, 1, Math.min(1, Math.max(0, (wp.t - WT1) / WT2)))), a = wp.t > WT1 + WT2 ? Math.max(0, 1 - (wp.t - WT1 - WT2) / WT3 * 2) : 1;
       ts(wp.t < WT1 ? 'SPOOLING' : wp.t < WT1 + WT2 ? 'IN WARP' : 'ARRIVING'); tout(cx, H - 120 * s, 15 * s, 0.6, 0.85, 1, 0.8 * a, 0.5);
       ts(st.name); tout(cx, H - 98 * s, 28 * s, 1, 1, 1, a, 0.5); if (rem > 1e5) { tn(rem / 1e6, 2); ts(' million ly'); } else { tn(rem, rem < 10 ? 2 : 1); ts(' ly'); } tout(cx, H - 58 * s, 20 * s, 1, 0.8, 0.4, a, 0.5);
@@ -2271,6 +2299,7 @@ async function createEngine(canvas, systemId, opts = {}) {
       ts('CPU avg '); tn(r.cpuAvg, 2); ts('  p99 '); tn(r.cpuP99, 2); ts(' ms (interval)'); tout(X, Y, F * 0.9, 1, 0.9, 0.5, 1, 0); Y += LH;
     }
     let creditY = H - 12 * s;
+    boltHud(s);
     if (lockT >= 0 && !tc.on) { const lt = (performance.now() - lockT) / 1000; if (lt < 9) { const hw = 71 * 0.3 * 14 * s + 14 * s, ha = Math.min(1, (9 - lt) / 2); seg(cx - hw, H * 0.5 + 90 * s, cx + hw, H * 0.5 + 90 * s, 0.01, 0.025, 0.05, 0.5 * ha, 30 * s); ts('Mouse captured for flying. ESC or RIGHT-CLICK frees it to use the buttons'); tout(cx, H * 0.5 + 90 * s, 14 * s, 0.85, 0.95, 1, 0.8 * Math.min(1, (9 - lt) / 2), 0.5); } } // the cursor is hidden while flying: say how to get it back
     if (tc.on) { // on-screen controls: translucent filled discs with outline rings
       const R = 64 * s, jx = tc.jid >= 0 ? tc.jox : 104 * s, jy = tc.jid >= 0 ? tc.joy : H - 112 * s;
@@ -2605,7 +2634,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     { const ea = sys.idx.earth, mo = sys.idx.luna; gF[87] = gF[91] = 0; // eclipse casters
       if (ea !== undefined && mo !== undefined) { for (let j = 0; j < 3; j++) { gF[84 + j] = pos[ea * 3 + j] - cam[j]; gF[88 + j] = pos[mo * 3 + j] - cam[j]; } gF[87] = sys.list[ea].R; gF[91] = sys.list[mo].R; } }
     gF[92] = lw.dir[0]; gF[93] = lw.dir[1]; gF[94] = lw.dir[2]; gF[95] = lw.on; for (let j = 0; j < 4; j++) gF[96 + j] = lw.p[j]; // local weather
-    gF[100] = lw.up[0]; gF[101] = lw.up[1]; gF[102] = lw.up[2]; gF[103] = lw.k; gF[104] = lw.flash; gF[105] = 0.6; gF[106] = lw.day;
+    gF[100] = lw.up[0]; gF[101] = lw.up[1]; gF[102] = lw.up[2]; gF[103] = lw.k; gF[104] = lw.flash; gF[105] = 0.6; gF[106] = lw.day; gF[107] = lw.low;
     gF[40] = simT % 10000; gF[41] = warpVis; gF[42] = exposure; gF[43] = (2 * ty) / H;
     if (project(sx, sy, sz)) { gF[44] = scr[0] / W; gF[45] = scr[1] / H; gF[46] = Math.max(2, (sR / scr[2]) / ty * H * 0.5); gF[47] = 1; gF[50] = (near * sd) / (Math.max(sd - sR, 1) * scr[2]); }
     else gF[47] = 0;
@@ -2921,7 +2950,8 @@ async function createEngine(canvas, systemId, opts = {}) {
     teleport: (id, distRadii = 3, az, el, pitch) => { const i = sys.idx[id]; if (i !== undefined) { target = i; placeNear(i, distRadii, az, el, pitch); cruise = false; } },
     debugView: (id, dx, dy, dz, lx, ly, lz) => { const i = sys.idx[id]; if (i === undefined) return; const R = sys.list[i].R; ship.ref = i; ship.off[0] = dx * R; ship.off[1] = dy * R; ship.off[2] = dz * R; ship.vel.fill(0); ship.w.fill(0); cruise = false; qlook(ship.q, 0, lx === undefined ? -dx : lx, ly === undefined ? -dy : ly, lz === undefined ? -dz : lz, 0, 1, 0); },
     wxDbg: () => ({ wxW, ...wx }),
-    weather: () => ({ mode: lw.mode, here: lw.here, k: lw.k, on: lw.on, alt: shipEF() && Math.round(shipEF().alt), real: lw.real ? lw.real.code : null, near: !!(shipEF() && shipEF().alt < 6e4) }),
+    wxBoltTest: (hold) => { lw.next = 0.001; lw.hold = hold === undefined ? -1 : hold; }, // tests: strike now (and freeze the flash)
+    weather: () => ({ earth: !!shipEF(), mode: lw.mode, here: lw.here, k: lw.k, on: lw.on, alt: shipEF() && Math.round(shipEF().alt), real: lw.real ? lw.real.code : null, near: !!(shipEF() && shipEF().alt < 6e4) }),
     setWeather: (m, now) => { const se = shipEF(); if (m !== 'real' && se) { if (lw.on > 0.05 && !lw.here) lw.on = 0; lw.dir = se.v; } if (m === 'real') lw.real = lw.mode === 'real' ? lw.real : null; lw.mode = m; if (now && WXP[m]) { lw.on = 1; lw.p = WXP[m].slice(); } },
     view: () => { const i = ship.ref, b = sys.list[i], q = i * 4; tq[0] = -bq[q]; tq[1] = -bq[q + 1]; tq[2] = -bq[q + 2]; tq[3] = bq[q + 3]; // where the ship is: body, lat, lon (deg), height above the sphere (game m), heading, pitch (deg)
       const r = Math.hypot(ship.off[0], ship.off[1], ship.off[2]); qrot(t3, 0, tq, 0, ship.off[0] / r, ship.off[1] / r, ship.off[2] / r); const ux = t3[0], uy = t3[1], uz = t3[2], la = Math.asin(Math.max(-1, Math.min(1, uy))), lo = Math.atan2(-uz, ux);
@@ -2948,7 +2978,7 @@ async function createEngine(canvas, systemId, opts = {}) {
 /* ============================== UI OVERLAY (DOM: target chip + list, menu, touch action buttons) ============================== */
 const fmtD = (m) => { const a = Math.abs(m); return a < 1e4 ? Math.round(m) + ' m' : a < 1e7 ? (m / 1e3).toFixed(1) + ' km' : a < 1e10 ? (m / 1e6).toFixed(1) + ' Mm' : (m / 1e9).toFixed(2) + ' Gm'; };
 const ICON = { // 24x24 stroke icons
-  clock: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 7v5l3 2',
+  clock: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 7v5l3 2', wx: 'M7 17h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 10.5A3.4 3.4 0 0 0 7 17M9 20l-1 2M13 20l-1 2M17 20l-1 2',
   pass: 'M6 3h10a3 3 0 0 1 3 3v15H9a3 3 0 0 1-3-3zM6 18a3 3 0 0 1 3-3h10M10 7.5h5M10 10.5h5',
   cruise: 'M4 6l7 6-7 6M12 6l7 6-7 6', stop: 'M7 7h10v10H7z', boost: 'M13 3L5 14h6l-1 7 8-11h-6z', up: 'M6 15l6-6 6 6', down: 'M6 9l6 6 6-6',
   rl: 'M4 12a8 8 0 1 0 3-6.2M4 4v4h4', rr: 'M20 12a8 8 0 1 1-3-6.2M20 4v4h-4', menu: 'M4 7h16M4 12h16M4 17h16', close: 'M6 6l12 12M18 6L6 18',
@@ -3012,15 +3042,33 @@ const clockOf = (T) => { const lat = T.lat ?? 60.17, lon = T.lon ?? 24.94, tz = 
 function TimeChip({ eng, open, onTap, ui }) { // always-visible clock: local time where you are + the time speed; tap for the time panel
   const T = eng.timeNow(), c = clockOf(T), hm = c.loc.toISOString().slice(11, 16), today = new Date(Date.now() + c.tz * 3600e3).toISOString().slice(0, 10), day = c.loc.toISOString().slice(0, 10);
   const sp = T.rate === 1 ? (T.live ? 'LIVE' : '1×') : T.rate === 0 ? '❚❚' : (SPEEDS.find((x) => x[0] === T.rate) || [0, T.rate + '×'])[1];
-  return <div data-tut="clock" onClick={(e) => { e.stopPropagation(); onTap(); }} title="Date, time and time speed (Y: speed, K: pause)" style={{ ...panel, pointerEvents: 'auto', cursor: 'pointer', position: 'absolute', left: 12, top: ui.narrow ? 86 : 12, display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', minHeight: 32, userSelect: 'none', borderColor: open ? C.acc : undefined }}>
+  return <div data-tut="clock" onClick={(e) => { e.stopPropagation(); onTap(); }} title="Date, time and time speed (Y: speed, K: pause)" style={{ ...panel, pointerEvents: 'auto', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', minHeight: 32, userSelect: 'none', borderColor: open ? C.acc : undefined }}>
     <Ico n="clock" s={16} /><span style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.1 }}><span style={{ fontSize: 15, color: C.fg, letterSpacing: 1 }}>{hm}</span>{day !== today && <span style={{ fontSize: 9, color: C.dim }}>{day}</span>}</span>
     <span style={{ fontSize: 10, padding: '2px 6px', borderRadius: 8, letterSpacing: 1, color: T.live ? '#04140c' : T.rate === 1 ? C.fg : C.warn, background: T.live ? C.acc : 'transparent', border: '1px solid ' + (T.live ? C.acc : T.rate === 1 ? C.line : C.warn) }}>{T.live && <span style={{ display: 'inline-block', width: 5, height: 5, borderRadius: 3, background: '#04140c', marginRight: 4, verticalAlign: 1 }} />}{sp}</span></div>;
 }
 const WXN = (c) => c == null ? '' : c === 0 ? 'clear sky' : c <= 2 ? 'partly cloudy' : c === 3 ? 'overcast' : c <= 48 ? 'fog' : c <= 57 ? 'drizzle' : c <= 67 ? 'rain' : c <= 77 ? 'snow' : c <= 82 ? 'rain showers' : c <= 86 ? 'snow showers' : 'thunderstorm';
 const WXMODES = [['real', 'REAL'], ['clear', 'CLEAR'], ['cloudy', 'CLOUDY'], ['rain', 'RAIN'], ['storm', 'STORM'], ['snow', 'SNOW']];
+function WxChip({ eng, open, onTap }) { // weather button beside the clock (only over Earth)
+  const W = eng.weather(); if (!W.earth) return null; const l = W.mode === 'real' ? (W.real != null && W.near ? WXN(W.real).toUpperCase() : 'WEATHER') : W.mode.toUpperCase();
+  return <div data-tut="weather" onClick={(e) => { e.stopPropagation(); onTap(); }} title="Weather where you are" style={{ ...panel, pointerEvents: 'auto', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 7, padding: '6px 10px', minHeight: 32, userSelect: 'none', borderColor: open ? C.acc : undefined, color: W.mode === 'real' ? C.fg : C.acc }}>
+    <Ico n="wx" s={17} /><span style={{ fontSize: 11, letterSpacing: 1, maxWidth: 110, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l}</span></div>;
+}
+function WxPanel({ eng, onClose, ui }) {
+  const [, setM] = useState(''); const W = eng.weather(), T = eng.timeNow(), tp = (fn) => ({ onClick: (e) => { e.stopPropagation(); fn(); } });
+  const btn = (m, l, sub) => { const on = W.mode === m; return <div key={m} {...tp(() => { eng.setWeather(m); setM(m); })} style={{ flex: '1 1 30%', padding: '10px 4px', textAlign: 'center', border: '1px solid ' + (on ? C.acc : C.line), borderRadius: 10, cursor: 'pointer', color: on ? C.acc : C.fg, background: on ? 'rgba(80,255,190,.08)' : 'transparent' }}><div style={{ fontSize: 12, letterSpacing: 1 }}>{l}</div><div style={{ fontSize: 9, color: C.dim, marginTop: 2 }}>{sub}</div></div>; };
+  const msg = W.mode === 'real' ? (!W.near ? 'Fly down close to the ground to see the real weather there right now.' : W.real != null && T.live ? 'Real weather here right now: ' + WXN(W.real) + ' (Open-Meteo).' : T.live ? 'Checking the real weather here…' : 'Real local weather is shown only at the live time (Clock: Back to now).')
+    : W.here ? 'Your weather covers the sky around this spot. Fly away and it stays here; pick again to move it.' : 'Your weather stays where you picked it. Pick again to bring it here.';
+  return (<div style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 6, top: ui.narrow ? 128 : 52, left: 12, width: 'min(340px, calc(100% - 24px))', maxHeight: 'calc(100% - ' + (ui.narrow ? 140 : 64) + 'px)', overflowY: 'auto' }}>
+    <div style={{ display: 'flex', alignItems: 'center', padding: '12px 14px 8px' }}><span style={{ flex: 1, fontSize: 16, color: C.acc, letterSpacing: 2 }}>WEATHER HERE</span><span {...tp(onClose)} style={{ cursor: 'pointer', padding: 4 }}><Ico n="close" s={18} /></span></div>
+    <div style={{ padding: '0 14px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{btn('real', 'REAL', 'live data')}{btn('clear', 'CLEAR', 'no clouds')}{btn('cloudy', 'CLOUDY', 'broken cloud')}{btn('rain', 'RAIN', 'grey and wet')}{btn('storm', 'STORM', 'thunder, lightning')}{btn('snow', 'SNOW', 'falling snow')}</div>
+      <div style={{ fontSize: 11, color: C.dim, lineHeight: 1.45 }}>{msg}</div>
+      <div style={{ fontSize: 10, color: C.dim, lineHeight: 1.4, opacity: 0.8 }}>Clouds seen from space are real satellite images (EUMETSAT, every 3 h).</div>
+    </div></div>);
+}
 function TimePanel({ eng, onClose, ui }) {
-  const [more, setMore] = useState(false), [, setWm] = useState('');
-  const Wx = eng.weather(), T = eng.timeNow(), { lat, lon, tz, loc, tzs } = clockOf(T), tp = (fn) => ({ onClick: (e) => { e.stopPropagation(); fn(); } });
+  const [more, setMore] = useState(false);
+  const T = eng.timeNow(), { lat, lon, tz, loc, tzs } = clockOf(T), tp = (fn) => ({ onClick: (e) => { e.stopPropagation(); fn(); } });
   const d = new Date(T.ms), hm = (x) => x.toISOString().slice(11, 16), el = sunEl(T.ms, lat, lon), noon = sunMoment('day', T.ms, lat, lon), mx = sunEl(noon, lat, lon);
   const go = (k) => eng.setWhen(sunMoment(k, T.ms, lat, lon)), btn = (label, fn, on, x) => <div {...tp(fn)} style={{ flex: 1, minWidth: 0, padding: '9px 2px', textAlign: 'center', border: '1px solid ' + (on ? C.acc : C.line), borderRadius: 10, cursor: 'pointer', fontSize: 11, letterSpacing: 0.5, whiteSpace: 'nowrap', color: on ? C.acc : C.fg, background: on ? 'rgba(80,255,190,.08)' : 'transparent', ...x }}>{label}</div>;
   const iso = loc.toISOString().slice(0, 16), cap = (t) => <div style={{ fontSize: 10, color: C.dim, letterSpacing: 2, marginTop: 4 }}>{t}</div>;
@@ -3034,9 +3082,6 @@ function TimePanel({ eng, onClose, ui }) {
       {cap('TIME SPEED')}
       <div style={{ display: 'flex', gap: 5 }}>{SPEEDS.map(([r, l]) => btn(l, () => eng.setRate(r), T.rate === r, r === 0 ? { flex: 0.6 } : null))}</div>
       {!T.live && btn(T.rate === 1 ? 'BACK TO NOW (LIVE)' : 'BACK TO NOW, REAL TIME', () => eng.now(), false, { color: C.acc, borderColor: 'rgba(125,255,200,.55)' })}
-      {Wx.near && <>{cap('WEATHER HERE')}
-        <div style={{ display: 'flex', gap: 4 }}>{WXMODES.map(([m, l]) => btn(l, () => { eng.setWeather(m); setWm(m); }, Wx.mode === m, { fontSize: 10, padding: '9px 0' }))}</div>
-        <div style={{ fontSize: 10, color: C.dim, lineHeight: 1.4 }}>{Wx.mode === 'real' ? (Wx.real != null && T.live ? 'Real weather here right now: ' + WXN(Wx.real) + ' (Open-Meteo).' : T.live ? 'Checking the real weather here…' : 'Real local weather is shown only at the live time.') : (Wx.here ? 'Your weather covers the sky around this spot. Fly away and it stays here.' : 'Your weather stays where you picked it. Pick again to bring it here.')}</div></>}
       <div {...tp(() => setMore(!more))} style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontSize: 11, color: C.dim, letterSpacing: 2, marginTop: 4 }}>{more ? '▾' : '▸'} CHANGE DATE & TIME</div>
       {more && <>
         <div style={{ display: 'flex', gap: 5 }}>{btn('SUNRISE', () => go('rise'))}{btn('DAY', () => go('day'))}{btn('SUNSET', () => go('set'))}{btn('NIGHT', () => go('night'))}</div>
@@ -3338,7 +3383,7 @@ function Credits({ ui }) { // data credits, shown only while that data is on scr
   </div>;
 }
 function Overlay({ eng }) {
-  const [shared, setShared] = useState(false), [info, setInfo] = useState(null), [peek, setPeek] = useState(null), [more, setMore] = useState(false), [timeOpen, setTimeOpen] = useState(false), [passOpen, setPassOpen] = useState(false), [ui, setUi] = useState(null), [list, setList] = useState(null), [menu, setMenu] = useState(false), [help, setHelp] = useState(false), [tours, setTours] = useState(false), [tut, setTut] = useState(() => { try { return /tutorial/.test(location.search) || (!localStorage.getItem(TUT_KEY) && !/headless|[?&]at=/.test(location.search)); } catch (e) { return false; } }), [find, setFind] = useState(null);
+  const [shared, setShared] = useState(false), [info, setInfo] = useState(null), [peek, setPeek] = useState(null), [more, setMore] = useState(false), [timeOpen, setTimeOpen] = useState(false), [wxOpen, setWxOpen] = useState(false), [passOpen, setPassOpen] = useState(false), [ui, setUi] = useState(null), [list, setList] = useState(null), [menu, setMenu] = useState(false), [help, setHelp] = useState(false), [tours, setTours] = useState(false), [tut, setTut] = useState(() => { try { return /tutorial/.test(location.search) || (!localStorage.getItem(TUT_KEY) && !/headless|[?&]at=/.test(location.search)); } catch (e) { return false; } }), [find, setFind] = useState(null);
   useEffect(() => { const id = setInterval(() => { setUi(eng.ui); if (list) setList(eng.bodies()); }, 120); return () => clearInterval(id); }, [eng, list]);
   useEffect(() => { const k = (e) => { if (e.target && e.target.tagName === 'INPUT') { if (e.code === 'Escape') setFind(null); return; } if (e.code === 'Slash') { e.preventDefault(); openFind(); } else if (e.code === 'KeyT') { e.preventDefault(); openList(); } else if (e.code === 'KeyI') { eng.unlockMouse(); setList(null); setFind(null); setMenu(false); setInfo((x) => (x ? null : eng.ui.target)); } else if (e.code === 'KeyN') { eng.unlockMouse(); setList(null); setMenu(false); if (eng.ui.map.on) eng.mapClose(); else eng.mapOpen(); } else if (e.code === 'Escape') { setList(null); setMenu(false); setHelp(false); setFind(null); eng.mapClose(); eng.galaxyClose(); } };
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); });
@@ -3439,8 +3484,11 @@ function Overlay({ eng }) {
         <span style={{ flex: 1, lineHeight: 1.35 }}><span style={{ color: C.acc, fontSize: 14 }}>{ui.sky.name}</span><br /><span style={{ fontSize: 11, color: C.dim }}>{ui.sky.phase === 'fly' ? 'Flying to ' + ui.sky.site + ' for the night of ' + ui.sky.when : 'Night sky over ' + ui.sky.site + ' · ' + ui.sky.when}</span></span>
         <div {...tap(() => eng.skyEnd())} style={{ ...panel, cursor: 'pointer', padding: '8px 12px', fontSize: 12, letterSpacing: 1, whiteSpace: 'nowrap' }}>BACK TO TODAY</div></div>}
       {passOpen && !mapOut && <PassportPanel eng={eng} onClose={() => setPassOpen(false)} />}
-      {!mapOut && <TimeChip eng={eng} ui={ui} open={timeOpen} onTap={() => { eng.unlockMouse(); setMenu(false); setTimeOpen(!timeOpen); }} />}
+      {!mapOut && <div style={{ position: 'absolute', left: 12, top: ui.narrow ? 86 : 12, display: 'flex', gap: 8, pointerEvents: 'none' }}>
+        <TimeChip eng={eng} ui={ui} open={timeOpen} onTap={() => { eng.unlockMouse(); setMenu(false); setWxOpen(false); setTimeOpen(!timeOpen); }} />
+        <WxChip eng={eng} open={wxOpen} onTap={() => { eng.unlockMouse(); setMenu(false); setTimeOpen(false); setWxOpen(!wxOpen); }} /></div>}
       {timeOpen && !mapOut && <TimePanel eng={eng} ui={ui} onClose={() => setTimeOpen(false)} />}
+      {wxOpen && !mapOut && <WxPanel eng={eng} ui={ui} onClose={() => setWxOpen(false)} />}
       {info && !mapOut && (typeof info === 'string' ? <InfoPanel eng={eng} id={info} onClose={() => setInfo(null)} onFind={openFind} onPlace={(k) => setInfo({ p: k })} />
         : info.p !== undefined ? <PlaceInfo eng={eng} k={info.p} onClose={() => setInfo(null)} /> : <ConInfo eng={eng} i={info.c} onClose={() => setInfo(null)} />)}
       {peek && !info && !list && !find && !mapOut && !ui.tour && !ui.wsel && <Peek eng={eng} ui={ui} id={peek} onAbout={() => { eng.unlockMouse(); setInfo(peek); setPeek(null); }} onClose={() => setPeek(null)} />}
