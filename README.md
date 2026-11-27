@@ -34,6 +34,7 @@ textures, models or libraries to download apart from React. Everything you see i
 - Collect passport stamps and badges.
 - Stand in Spain for the total solar eclipse of 12 August 2026 (and other eclipses) at the right minute.
 - See tonight's real northern and southern lights (live NOAA forecast).
+- See today's real clouds, hurricanes and thunderstorms (live satellite data, with lightning on the night side), or the weather on any date since 2021.
 - Fly up to the ISS, Tiangong and Hubble where they are right now (live orbits).
 - Warp to other stars and galaxies.
 - Use photo mode.
@@ -56,6 +57,7 @@ left, look on the right.
 | Helsinki 3D model and aerial photo | [City of Helsinki](https://kartta.hel.fi) | CC BY 4.0 |
 | Planet positions | NASA/JPL approximate planetary positions (Standish) | public |
 | Big moons, axis tilts | [JPL satellite mean elements](https://ssd.jpl.nasa.gov/sats/elem/), IAU WGCCRE poles | public |
+| Clouds and storms (live, every 3 h, archive from 2021) | [EUMETSAT](https://view.eumetsat.int) geostationary-ring IR 10.8 µm cloud map (Meteosat, GOES, Himawari) | © EUMETSAT |
 | Aurora forecast (live) | [NOAA SWPC OVATION](https://www.swpc.noaa.gov/products/aurora-30-minute-forecast) | public |
 | ISS, Tiangong, Hubble orbits (live) | [CelesTrak](https://celestrak.org) | free to use |
 | Stars | [HYG database v4.1](https://github.com/astronexus/HYG-Database) | CC BY-SA |

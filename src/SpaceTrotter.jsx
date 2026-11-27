@@ -523,7 +523,8 @@ struct Hud{a:vec4f,c:vec4f,b:vec4f};
 struct SHU{m:mat4x4f,p:vec4f};// sun shadow map: world (cam-rel) -> light clip; p: on, texel (light units), -, earth slot
 @group(0)@binding(9) var<uniform> SHB:SHU;
 @group(0)@binding(10) var<uniform> HMB:SHU;
-@group(0)@binding(11) var auT:texture_2d<f32>;// NOAA Ovation aurora probability (lon x lat, 1 deg)// top-down height map around the ship (building collision)
+@group(0)@binding(11) var auT:texture_2d<f32>;@group(0)@binding(12) var wxT:texture_2d<f32>;// live clouds: EUMETSAT geostationary-ring IR 10.8um (equirectangular, cold tops bright)
+// NOAA Ovation aurora probability (lon x lat, 1 deg)// top-down height map around the ship (building collision)
 @group(1)@binding(4) var shT:texture_depth_2d;
 @group(1)@binding(5) var shS:sampler_comparison;
 @group(1)@binding(6) var phT:texture_2d<f32>;// photorealistic tile texture
@@ -601,7 +602,7 @@ fn crats(p:vec3f,n:f32)->vec4f{var s=vec4f(0.);var f=1.;for(var i=0;i<5;i++){let
 // 3 c0,ocean | 4 c1,hAmp | 5 c2(ocean col),noiseScale | 6 c3(ice),capLat | 7 c4(accent),accentAmt
 // 8 craterAmt,craterScale,mixK,seed | 9 bandAmt,bandFreq,bandTurb,spotAmt | 10 spotLat,spotLon,spotSize,cityLights
 // 11 atmH,mieTau,mieG,cloudCover | 12 rayleighTau.rgb,_ | 13 ringIn,ringOut,ringOpacity,boxHalf
-// 14 ringCol,specular | 15 animSpeed,corona,cloudH,_
+// 14 ringCol,specular | 15 animSpeed,corona|liveWeather,cloudH,cloudDays
 struct VB{@builtin(position) p:vec4f,@location(0) @interpolate(flat) id:u32};
 struct FO{@location(0) c:vec4f,@builtin(frag_depth) d:f32};
 struct TR{h:f32,n:vec3f,f:f32,c:f32,m:f32};
@@ -671,9 +672,15 @@ fn terr(b:array<vec4f,16>,n:vec3f,fp:f32)->TR{
  h*=b[4].w;gr*=b[4].w;var cr=0.;
  if(b[8].x>0.){let cs=b[8].y;let c=crats(n*cs+sd*1.3,clamp(log2(.5/(fp*cs))/1.26,0.,5.));h+=b[8].x*c.x/cs;gr+=b[8].x*c.yzw;cr=c.x;}
  return TR(h,gr,f.x,cr,0.);}
+fn wxS(n:vec3f)->vec2f{// live IR: (brightness, data weight)
+ let v=textureSampleLevel(wxT,smp,vec2f(atan2(-n.z,n.x)/6.2832+.5,.5-asin(clamp(n.y,-1.,1.))/3.14159),0.).r;
+ return vec2f(v,smoothstep(.03,.08,v)*smoothstep(.94,.87,abs(n.y)));}// past 60-70 deg frozen ground and ice sheets look like cloud in infrared
+fn storm(b:array<vec4f,16>,n:vec3f)->f32{if(b[15].y<=0.){return 0.;}let w=wxS(n);return smoothstep(.65,.78,w.x)*w.y*b[15].y*smoothstep(.8,.7,abs(n.y));}// deep convection: the coldest, highest cloud tops
 fn cloud(b:array<vec4f,16>,n:vec3f,fp:f32)->f32{
- let p=ry(n,g.mi.x*b[15].x);let w=fbm(p*3.,4.,.5);
- let f=fbm(p*7.+w.yzw*.04+vec3f(w.x*.6),min(lod(fp,7.),mix(8.,11.,g.fx.z)),.56).x;let th=.3-b[11].w*.55;return smoothstep(th,th+.35,f)*smoothstep(th-.15,th+.6,f);}
+ let td=b[15].w;let p=ry(n,td*.05);let w=fbm(p*3.+vec3f(td*.11,0.,td*.07),4.,.5);// clouds drift and change with game time (days), not wall time
+ let f=fbm(p*7.+w.yzw*.04+vec3f(w.x*.6)+vec3f(0.,td*.23,0.),min(lod(fp,7.),mix(8.,11.,g.fx.z)),.56).x;let th=.3-b[11].w*.55;
+ let a=smoothstep(th,th+.35,f)*smoothstep(th-.15,th+.6,f);if(b[15].y<=0.){return a;}
+ let s=wxS(n);return mix(a,clamp(smoothstep(.33,.55,s.x)*1.35-.12+(a-.5)*.45,0.,1.),s.y*b[15].y);}// real cloud cover from the satellites; the noise only adds the fine detail
 fn ringD(b:array<vec4f,16>,r:f32,fp:f32)->f32{
  let w=b[13].y-b[13].x;let x=(r-b[13].x)/w;if(x<0.||x>1.){return 0.;}let px=fp/w;
  var d=.55+.2*sin(x*31.+1.)*clamp(1.-31.*px,0.,1.)+.15*sin(x*87.+2.)*clamp(1.-87.*px,0.,1.)+.1*sin(x*213.)*clamp(1.-213.*px,0.,1.)+.12*vn(vec3f(x*700.,.5,.5)).x*clamp(1.-700.*px,0.,1.);
@@ -800,10 +807,12 @@ fn aur(ro:vec3f,rd:vec3f,tmax:f32,L:vec3f,dt:f32)->vec3f{
  // ---- clouds ----
  if(b[11].w>0.){let ch=b[15].z;let cc=(an-ch)*(dn+1.+ch);let dd=bb*bb-cc;
   if(dd>0.){let sq=sqrt(dd);let t=select(select(cc/(-bb+sq),1e30,bb>0.),-bb+sq,cc<0.);
-   if(t<1e29&&t>0.&&(tS<0.||t<tS)){let pc=ro+rd*t;let nc=normalize(pc);var a=cloud(b,nc,t*pa)*.9;
-    let rel=1.;let thk=select(mix(1.,1.15,a),mix(1.,.5,a*a),an<ch);// thick clouds: bright tops from above, grey bellies from below
+   if(t<1e29&&t>0.&&(tS<0.||t<tS)){let pc=ro+rd*t;let nc=normalize(pc);let st=storm(b,nc);var a=max(cloud(b,nc,t*pa)*.9,st*.97);
+    let rel=1.;let thk=select(mix(1.,1.15+st*.2,a),mix(1.,.5-st*.25,a*a),an<ch);// thick clouds: bright tops from above, grey bellies from below; storms darker still
     a=1.-pow(1.-a,1./max(abs(dot(nc,rd)),.4));let nl=dot(nc,L);
-    let cc2=vec3f(1.)*E*(max(nl,0.)*.9*rel*thk+.1*smoothstep(-.2,.2,nl))*sunT(b,pc,L)*ecl(b[0].xyz+qr(b[2],pc*R))+E*.01;
+    var lt=vec3f(0.);if(st>.05){let cp=nc*90.;let ci=floor(cp);let h=hu(vec3i(ci)+vec3i(0,0,i32(floor(g.mi.x*9.))*7919));let lp=vec3f(f32(h&255u),f32((h>>8u)&255u),f32((h>>16u)&255u))*(1./255.);
+     let ld=length(cp-ci-.5-(lp-.5)*.12)*2.;lt=vec3f(.75,.8,1.)*(exp(-ld*ld*9.)*1.6+(1.-smoothstep(.4,1.,ld))*.25)*step(f32(h>>24u)*(1./255.),.06*st);}// lightning: storm cells flicker, seen best on the night side
+    let cc2=vec3f(1.)*E*(max(nl,0.)*.9*rel*thk+.1*smoothstep(-.2,.2,nl))*sunT(b,pc,L)*ecl(b[0].xyz+qr(b[2],pc*R))+E*.01+lt;
     acc=vec4f(cc2*a,a)+(1.-a)*acc;tD=min(tD,t);}}}
  // ---- rings ----
  var rC=vec4f(0.);var tR=-1.;
@@ -1209,6 +1218,20 @@ async function createEngine(canvas, systemId, opts = {}) {
   const MAXDR = 2048, tlF = new Float32Array(MAXDR * 8), tlBuf = buf(tlF.byteLength, U.STORAGE | U.COPY_DST); // per-draw city tile anchors
   const HMN = 128, hmF = new Float32Array(20), hmU = buf(80, U.UNIFORM | U.COPY_DST), hmTex = device.createTexture({ size: [HMN, HMN], format: 'depth32float', usage: T.RENDER_ATTACHMENT | T.COPY_SRC }), hmRd = buf(HMN * HMN * 4, U.MAP_READ | U.COPY_DST); // building height map
   const shF = new Float32Array(20), shBuf = buf(80, U.UNIFORM | U.COPY_DST), shTex = device.createTexture({ size: [2048, 2048], format: 'depth32float', usage: T.RENDER_ATTACHMENT | T.TEXTURE_BINDING }); // sun shadow map
+  const wxTex = device.createTexture({ size: [2048, 1024], format: 'rgba8unorm', usage: T.TEXTURE_BINDING | T.COPY_DST | T.RENDER_ATTACHMENT }), wx = { t: 0, busy: false, on: false, jd: 0, slot: -1, fade: 0, live: false, fail: 0, nf: 0 }; // live clouds (EUMETSAT)
+  function wxFetch(slot, live) { // global IR cloud map, 2048x1024 JPEG (~220 KB), every 3 h back to mid-2021
+    wx.busy = true; const t = live ? '' : '&time=' + new Date((slot - 2440587.5) * 864e5).toISOString().slice(0, 13) + ':00:00Z';
+    fetch('https://view.eumetsat.int/geoserver/wms?service=WMS&version=1.3.0&request=GetMap&layers=mumi:worldcloudmap_ir108&styles=&crs=EPSG:4326&bbox=-90,-180,90,180&width=2048&height=1024&format=image/jpeg' + t)
+      .then((r) => (r.ok && /image/.test(r.headers.get('content-type') || '') ? r.blob() : null)).then((bl) => (bl ? createImageBitmap(bl) : null)).then((bm) => {
+        if (!bm) { wx.fail = performance.now(); wx.nf++; return; } wx.nf = 0; device.queue.copyExternalImageToTexture({ source: bm }, { texture: wxTex }, [2048, 1024]);
+        if (!wx.on) wx.fade = 0; wx.on = true; wx.slot = live ? -2 : slot; wx.live = live; wx.jd = live ? Date.now() / 864e5 + 2440587.5 - 2.5 / 24 : slot;
+      }).catch(() => { wx.fail = performance.now(); wx.nf++; }).finally(() => { wx.busy = false; wx.t = performance.now(); });
+  }
+  function wxTick(ei, dt) { // fetch the map for the game's date when time runs slowly; when time races ahead, real clouds fade into simulated ones
+    const pn = performance.now(), jn = jdNow(), realNow = Date.now() / 864e5 + 2440587.5, live = jn > realNow - 4 / 24, slot = live ? -2 : Math.floor(jn * 8) / 8;
+    if (!wx.busy && Math.abs(TS) <= 60 / 86400 && jn > 2459369.25 && dist(ei) < 60 * sys.list[ei].R && pn - wx.t > 2500 && (!wx.fail || pn - wx.fail > (wx.nf < 4 ? 8000 : 3e5)) && (slot !== wx.slot || (live && pn - wx.t > 18e5))) wxFetch(live ? realNow : slot, live);
+    wx.fade = Math.min(1, wx.fade + dt / 1.5); return wx.on ? wx.fade * Math.min(1, Math.max(0, 1 - (Math.abs(jn - wx.jd) - 0.2) / 0.3)) : 0;
+  }
   const auTex = device.createTexture({ size: [360, 181], format: 'r8unorm', usage: T.TEXTURE_BINDING | T.COPY_DST }), aur = { t: 0, busy: false, on: false }; // live aurora (NOAA SWPC Ovation)
   function auroraFetch() { // ~150 KB gzipped; refreshed every 20 min while near Earth
     aur.busy = true; fetch('https://services.swpc.noaa.gov/json/ovation_aurora_latest.json').then((r) => (r.ok ? r.json() : null)).then((j) => {
@@ -1221,14 +1244,14 @@ async function createEngine(canvas, systemId, opts = {}) {
     { binding: 0, visibility: VFC, buffer: {} }, { binding: 1, visibility: VFC, buffer: { type: 'read-only-storage' } },
     { binding: 2, visibility: VF, buffer: { type: 'read-only-storage' } }, { binding: 3, visibility: VF, buffer: { type: 'read-only-storage' } },
     { binding: 4, visibility: VF, texture: {} }, { binding: 5, visibility: VFC, sampler: {} },
-    { binding: 6, visibility: VFC, buffer: { type: 'read-only-storage' } }, { binding: 7, visibility: VFC, texture: { viewDimension: '2d-array' } }, { binding: 8, visibility: VF, buffer: { type: 'read-only-storage' } }, { binding: 9, visibility: VF, buffer: {} }, { binding: 10, visibility: VF, buffer: {} }, { binding: 11, visibility: VF, texture: {} }] });
+    { binding: 6, visibility: VFC, buffer: { type: 'read-only-storage' } }, { binding: 7, visibility: VFC, texture: { viewDimension: '2d-array' } }, { binding: 8, visibility: VF, buffer: { type: 'read-only-storage' } }, { binding: 9, visibility: VF, buffer: {} }, { binding: 10, visibility: VF, buffer: {} }, { binding: 11, visibility: VF, texture: {} }, { binding: 12, visibility: VF, texture: {} }] });
   const bgl1 = device.createBindGroupLayout({ entries: [
     { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'unfilterable-float' } },
     { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'depth' } }] });
   const bg0 = device.createBindGroup({ layout: bgl0, entries: [
     { binding: 0, resource: { buffer: gBuf } }, { binding: 1, resource: { buffer: bBuf } }, { binding: 2, resource: { buffer: iBuf } },
     { binding: 3, resource: { buffer: hBuf } }, { binding: 4, resource: atlas.createView() }, { binding: 5, resource: device.createSampler({ magFilter: 'linear', minFilter: 'linear' }) },
-    { binding: 6, resource: { buffer: thBuf } }, { binding: 7, resource: tileTex.createView({ dimension: '2d-array' }) }, { binding: 8, resource: { buffer: tlBuf } }, { binding: 9, resource: { buffer: shBuf } }, { binding: 10, resource: { buffer: hmU } }, { binding: 11, resource: auTex.createView() }] });
+    { binding: 6, resource: { buffer: thBuf } }, { binding: 7, resource: tileTex.createView({ dimension: '2d-array' }) }, { binding: 8, resource: { buffer: tlBuf } }, { binding: 9, resource: { buffer: shBuf } }, { binding: 10, resource: { buffer: hmU } }, { binding: 11, resource: auTex.createView() }, { binding: 12, resource: wxTex.createView() }] });
   const bglS = device.createBindGroupLayout({ entries: [{ binding: 4, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'depth' } }, { binding: 5, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'comparison' } }] });
   const bglT = device.createBindGroupLayout({ entries: [{ binding: 6, visibility: GPUShaderStage.FRAGMENT, texture: {} }, { binding: 7, visibility: GPUShaderStage.FRAGMENT, sampler: {} }] }), phSmp = device.createSampler({ magFilter: 'linear', minFilter: 'linear', addressModeU: 'clamp-to-edge', addressModeV: 'clamp-to-edge' });
   const bgS = device.createBindGroup({ layout: bglS, entries: [{ binding: 4, resource: shTex.createView() }, { binding: 5, resource: device.createSampler({ compare: 'less', magFilter: 'linear', minFilter: 'linear' }) }] });
@@ -1302,7 +1325,7 @@ async function createEngine(canvas, systemId, opts = {}) {
   const rt = new Float64Array(3), up = new Float64Array(3), fw = new Float64Array(3), scr = new Float64Array(3);
   const order = new Int32Array(MAXB), odist = new Float64Array(MAXB), slotOf = new Int32Array(MAXB);
   const astr = new Float64Array(MAXI * 8);
-  let sys = null, nAst = 0, simT = 0, target = 1, tgtT = 9, cruise = false, cruiseV = 0, warpVis = 0, thirdPerson = false, showHelp = true, lastDist = 0, closing = 0;
+  let sys = null, wxW = 0, nAst = 0, simT = 0, target = 1, tgtT = 9, cruise = false, cruiseV = 0, warpVis = 0, thirdPerson = false, showHelp = true, lastDist = 0, closing = 0;
   let capReq = null, capBusy = false;
   // ---- tile streaming (only network use; procedural surface stays as fallback/offline) ----
   const TSRC = [(z, x, y) => `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2023_3857/default/g/${z}/${y}/${x}.jpg`, // Sentinel-2 cloudless (EOX), ~10 m/px
@@ -2208,6 +2231,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     }
     if (tilesSeen && altT < 3e6) { const mk = sys.list[prBody].def.surface.maps; ts(mk === 'mercury' ? 'Imagery: NASA/JHUAPL/CIW MESSENGER MDIS (Mercury Trek)' : mk === 'moon' ? 'Imagery: NASA/GSFC/ASU LRO WAC (Moon Trek)' : mk === 'mars' ? 'Imagery: NASA/USGS Viking MDIM 2.1 (Mars Trek)' : 'Sentinel-2 cloudless by EOX (Copernicus Sentinel data 2023) - Elevation: AWS Terrain Tiles');
       tout(L, T + PH + 8 * s, 10 * s, 0.7, 0.8, 0.9, 0.4, 0); }
+    if (wxW > 0.5 && sys.list[ship.ref].id === 'earth') { const d = new Date((wx.jd - 2440587.5) * 864e5); ts('Clouds: © EUMETSAT, ' + (wx.live ? 'latest satellite image (every 3 h)' : d.toISOString().slice(0, 10) + ' ' + d.toISOString().slice(11, 16) + ' UTC')); tout(L, T + PH + (tilesSeen && altT < 3e6 ? 22 : 8) * s, 10 * s, 0.7, 0.8, 0.9, 0.4, 0); }
   }
 
   // ---- landmark autopilot: cruise to the body if needed, then a guided descent to a viewpoint beside the place ----
@@ -2347,6 +2371,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     resize();
     if (bench.on) { if (bench.n < NSLOT) bench.cpu[bench.n] = rawDt * 1000; }
     simT += dt; tutTime(); skyTime(); updateOrbits(simT); tutPlace(); skyPlace();
+    { const ei = sys.idx.earth; wxW = ei !== undefined ? wxTick(ei, rawDt) : 0; }
     { const ei = sys.idx.earth; if (ei !== undefined && !aur.busy && (aur.t === 0 || performance.now() - aur.t > (aur.on ? 12e5 : 3e5)) && dist(ei) < 60 * sys.list[ei].R) auroraFetch(); }
     // reference frame (sphere of influence): deepest body whose SOI contains the ship
     const ro = ship.ref * 3; abs[0] = pos[ro] + ship.off[0]; abs[1] = pos[ro + 1] + ship.off[1]; abs[2] = pos[ro + 2] + ship.off[2];
@@ -2543,6 +2568,7 @@ async function createEngine(canvas, systemId, opts = {}) {
       bodyF[o] = x; bodyF[o + 1] = y; bodyF[o + 2] = z; bodyF[o + 3] = b.R; bodyF[o + 4] = d; bodyF[o + 5] = d - b.R; // altitude in f64 → exact ray-sphere
       bodyF[o + 6] = b.type === 'star' ? 1 : Math.min(2, Math.max(0.25, Math.pow(L.lightRef / Math.max(Math.hypot(pos[p], pos[p + 1], pos[p + 2]), 1e8), L.lightExp)));
       bodyF[o + 8] = bq[i * 4]; bodyF[o + 9] = bq[i * 4 + 1]; bodyF[o + 10] = bq[i * 4 + 2]; bodyF[o + 11] = bq[i * 4 + 3];
+      if (b.type !== 'star') { bodyF[o + 63] = (jdNow() - 2461000) % 1000; if (b.id === 'earth') bodyF[o + 61] = wxW; } // cloud clock (game days) + live weather weight
       let k = nb++; while (k > 0 && odist[k - 1] < d) { odist[k] = odist[k - 1]; order[k] = order[k - 1]; k--; } odist[k] = d; order[k] = sl;
     }
     // ---- SDF instances: stations, comet, ship, asteroid belt (far orbiting set + local procedural field) ----
@@ -2837,6 +2863,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     unlockMouse: () => { if (document.pointerLockElement === canvas) document.exitPointerLock(); },
     teleport: (id, distRadii = 3, az, el, pitch) => { const i = sys.idx[id]; if (i !== undefined) { target = i; placeNear(i, distRadii, az, el, pitch); cruise = false; } },
     debugView: (id, dx, dy, dz, lx, ly, lz) => { const i = sys.idx[id]; if (i === undefined) return; const R = sys.list[i].R; ship.ref = i; ship.off[0] = dx * R; ship.off[1] = dy * R; ship.off[2] = dz * R; ship.vel.fill(0); ship.w.fill(0); cruise = false; qlook(ship.q, 0, lx === undefined ? -dx : lx, ly === undefined ? -dy : ly, lz === undefined ? -dz : lz, 0, 1, 0); },
+    wxDbg: () => ({ wxW, ...wx }),
     view: () => { const i = ship.ref, b = sys.list[i], q = i * 4; tq[0] = -bq[q]; tq[1] = -bq[q + 1]; tq[2] = -bq[q + 2]; tq[3] = bq[q + 3]; // where the ship is: body, lat, lon (deg), height above the sphere (game m), heading, pitch (deg)
       const r = Math.hypot(ship.off[0], ship.off[1], ship.off[2]); qrot(t3, 0, tq, 0, ship.off[0] / r, ship.off[1] / r, ship.off[2] / r); const ux = t3[0], uy = t3[1], uz = t3[2], la = Math.asin(Math.max(-1, Math.min(1, uy))), lo = Math.atan2(-uz, ux);
       qrot(t3, 0, ship.q, 0, 0, 0, -1); qrot(t3, 0, tq, 0, t3[0], t3[1], t3[2]); const fx = t3[0], fy = t3[1], fz = t3[2], E2 = [-Math.sin(lo), 0, -Math.cos(lo)], N2 = [-Math.sin(la) * Math.cos(lo), Math.cos(la), Math.sin(la) * Math.sin(lo)];
