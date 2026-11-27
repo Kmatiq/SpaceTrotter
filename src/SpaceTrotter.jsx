@@ -1943,6 +1943,7 @@ async function createEngine(canvas, systemId, opts = {}) {
   };
   const onKey = (e, d) => { if (e.target && e.target.tagName === 'INPUT') return; if (d) audioInit(); keys[e.code] = d; if (e.code === 'Tab') e.preventDefault(); if (d && !e.repeat) act(e.code, e.shiftKey); };
   const kd = (e) => onKey(e, 1), ku = (e) => onKey(e, 0);
+  let lockT = -1; const plc = () => { lockT = document.pointerLockElement === canvas ? performance.now() : -1; }; document.addEventListener('pointerlockchange', plc);
   const mm = (e) => { if (document.pointerLockElement === canvas) { mdx += e.movementX; mdy += e.movementY; } };
   // ---- touch: floating thumbstick (left 40%), drag-to-look (right), HUD buttons. All state preallocated. ----
   const tc = { tid: -1, tx: 0, ty: 0, tt: 0, tm: 0, on: !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches), jid: -1, jox: 0, joy: 0, jx: 0, jy: 0, lid: -1, lx: 0, ly: 0 };
@@ -1953,6 +1954,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     if (mp.on) { e.preventDefault(); pc(e); mp.ptrs.set(e.pointerId, [scr[0], scr[1]]); mp.moved = 0; mp.t0 = performance.now(); if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
       if (mp.ptrs.size === 2) { const [a, b] = mp.ptrs.values(); mp.pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } return; }
     if (e.pointerType === 'mouse') { // click: select what's under the cursor (or under the crosshair while flying with a locked mouse)
+      if (document.pointerLockElement === canvas && e.button !== 0) { document.exitPointerLock(); return; } // right/middle click frees the mouse
       if (document.pointerLockElement === canvas) pick(W / 2, H / 2, 70 * hs); else if (canvas.requestPointerLock) canvas.requestPointerLock(); else { pc(e); pick(scr[0], scr[1], 40 * hs); } // the first click only captures the mouse
       return; }
     e.preventDefault(); tc.on = true; pc(e); const x = scr[0], y = scr[1], id = e.pointerId;
@@ -2269,14 +2271,15 @@ async function createEngine(canvas, systemId, opts = {}) {
       ts('CPU avg '); tn(r.cpuAvg, 2); ts('  p99 '); tn(r.cpuP99, 2); ts(' ms (interval)'); tout(X, Y, F * 0.9, 1, 0.9, 0.5, 1, 0); Y += LH;
     }
     let creditY = H - 12 * s;
+    if (lockT >= 0 && !tc.on) { const lt = (performance.now() - lockT) / 1000; if (lt < 9) { const hw = 71 * 0.3 * 14 * s + 14 * s, ha = Math.min(1, (9 - lt) / 2); seg(cx - hw, H * 0.5 + 90 * s, cx + hw, H * 0.5 + 90 * s, 0.01, 0.025, 0.05, 0.5 * ha, 30 * s); ts('Mouse captured for flying. ESC or RIGHT-CLICK frees it to use the buttons'); tout(cx, H * 0.5 + 90 * s, 14 * s, 0.85, 0.95, 1, 0.8 * Math.min(1, (9 - lt) / 2), 0.5); } } // the cursor is hidden while flying: say how to get it back
     if (tc.on) { // on-screen controls: translucent filled discs with outline rings
       const R = 64 * s, jx = tc.jid >= 0 ? tc.jox : 104 * s, jy = tc.jid >= 0 ? tc.joy : H - 112 * s;
       circ(jx, jy, R, 0, 0.02, 0.05, 0.1, tc.jid >= 0 ? 0.3 : 0.18); circ(jx, jy, R, 2.5 * s, 0.55, 0.85, 1, tc.jid >= 0 ? 0.7 : 0.35);
       circ(jx + tc.jx * R, jy + tc.jy * R, 30 * s, 0, 0.55, 0.85, 1, tc.jid >= 0 ? 0.5 : 0.25);
       if (showHelp && tc.jid < 0 && (tutLook < 1.5 || tutMove < 1.5)) { ts('MOVE'); tout(jx, jy - 9 * s, 16 * s, 0.85, 0.95, 1, 0.8, 0.5); ts('DRAG ANYWHERE ELSE TO LOOK'); tout(cx, H * 0.6, 14 * s, 0.75, 0.9, 1, 0.55, 0.5); }
     } else if (showHelp) {
-      const l1 = 'W/S thrust   A/D strafe   SPACE/X up/down   Q/E roll   MOUSE look (click)   SHIFT boost', l2 = 'CLICK or T target   TAB next   F supercruise   Y time speed   K pause   M sound   P photo   G stats   H help';
-      const fz = Math.min(17 * s, (W - 40 * s) / (l2.length * 0.6)), by = H - 30 * s - fz * 2.6, bw = (l2.length * 0.6 * fz) / 2 + 20 * s;
+      const l1 = 'W/S thrust   A/D strafe   SPACE/X up/down   Q/E roll   MOUSE look (click)   ESC free mouse   SHIFT boost', l2 = 'CLICK or T target   TAB next   F supercruise   Y time speed   K pause   M sound   P photo   G stats   H help';
+      const ll = Math.max(l1.length, l2.length), fz = Math.min(17 * s, (W - 40 * s) / (ll * 0.6)), by = H - 30 * s - fz * 2.6, bw = (ll * 0.6 * fz) / 2 + 20 * s;
       seg(cx - bw, by + fz * 1.15, cx + bw, by + fz * 1.15, 0.01, 0.025, 0.05, 0.4, fz * 3.2);
       ts(l1); tout(cx, by, fz, 0.8, 0.9, 1, 0.85, 0.5); ts(l2); tout(cx, by + fz * 1.45, fz, 0.8, 0.9, 1, 0.85, 0.5);
       creditY = H - 10 * s;
@@ -2932,7 +2935,7 @@ async function createEngine(canvas, systemId, opts = {}) {
       dead = true; cancelAnimationFrame(raf);
       window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); window.removeEventListener('mousemove', mm);
       canvas.removeEventListener('pointerdown', pd); canvas.removeEventListener('pointermove', pmv); canvas.removeEventListener('pointerup', pu); canvas.removeEventListener('pointercancel', pu); canvas.removeEventListener('contextmenu', noCtx); canvas.removeEventListener('wheel', whl);
-      if (document.pointerLockElement === canvas) document.exitPointerLock();
+      if (document.pointerLockElement === canvas) document.exitPointerLock(); document.removeEventListener('pointerlockchange', plc);
       if (au.ctx) au.ctx.close(); if (hcv) hcv.remove();
       device.destroy();
     },
