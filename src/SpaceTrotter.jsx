@@ -1007,6 +1007,7 @@ fn slab(ro:vec3f,rd:vec3f)->vec2f{let iv=1./rd;let a=(-1.-ro)*iv;let c=(1.-ro)*i
  if(be>0.){let ld=log2(dop);let sh=clamp(ld*.35,-1.,1.);// Doppler: blue ahead, red behind, brightness ~ D^1.5
   let tint=select(mix(vec3f(1.),vec3f(1.,.35,.12),-sh),mix(vec3f(1.),vec3f(.45,.6,1.4),sh),sh>0.);c*=tint*min(pow(dop,1.5),8.);}
  if(g.gx.w<.5){c+=gxAll(g.gx.xyz,GXM*rd,1.)*.05;}// other galaxies as faint smudges in the sky
+ c*=1.-.97*clamp(g.wC.w*g.wB.x,0.,1.);// under your own overcast the stars are gone
  return vec4f(c,1.);}
 // ================= POST: bloom-lite, sun glare, warp streaks, ACES =================
 fn vpos(p:vec2i)->vec3f{let d=textureLoad(dep,p,0);let r=ray(vec2f(p)+.5);return r*(g.fw.w/max(d,1e-30))/dot(r,g.fw.xyz);}// view-space position (camera at origin) from the reversed-Z depth
@@ -2186,7 +2187,7 @@ async function createEngine(canvas, systemId, opts = {}) {
   function conHud(s) { if (conMode === 2 || STARS[here].id !== 'sol' || gx.a > 0.02 || mp.a > 0.02 || wp.on) return; let al = 1;
     if (conMode === 0) { const eb = sys.idx.earth; if (inAtm < 0 || inAtm !== eb) return; const o = eb * 3, ux = cam[0] - pos[o], uy = cam[1] - pos[o + 1], uz = cam[2] - pos[o + 2], ul = Math.hypot(ux, uy, uz),
         sx = pos[0] - cam[0], sy = pos[1] - cam[1], sz = pos[2] - cam[2], sl = Math.hypot(sx, sy, sz), se = (ux * sx + uy * sy + uz * sz) / (ul * sl); // sine of the sun's altitude
-      al = Math.max(0, Math.min(1, (-se - 0.05) / 0.12)); if (al <= 0) return; }
+      al = Math.max(0, Math.min(1, (-se - 0.05) / 0.12)) * (1 - lw.k * lw.p[0]); if (al <= 0.02) return; } // and none under overcast
     let best = -1, bd = 0.14;
     for (let c = 0; c < CONSTELLATIONS.length; c++) { const C = CONSTELLATIONS[c];
       for (const ln of C.lines) for (let j = 1; j < ln.length; j++) { const a = ln[j - 1], b = ln[j]; cd0[0] = a[0]; cd0[1] = a[1]; cd0[2] = a[2]; cd1[0] = b[0]; cd1[1] = b[1]; cd1[2] = b[2];
@@ -2199,7 +2200,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     if (best >= 0 && al >= 0.99 && (conMode === 0 || inAtm >= 0)) passStamp('con', CONSTELLATIONS[best].id, CONSTELLATIONS[best].name);
     if (best >= 0 && !photo) { const C = CONSTELLATIONS[best]; if (project(C.lab[0] * 1e13, C.lab[1] * 1e13, C.lab[2] * 1e13)) { ts(C.fact); tout(scr[0], scr[1] + 18 * s, 13 * s, 0.85, 0.9, 1, 0.8 * al, 0.5); } } }
   function starHud(s, labels) { // catalogue stars as soft glows; named near the crosshair or when selected for warp
-    if (STARS[here].gal) return; let nl = 0;
+    if (STARS[here].gal || (inAtm >= 0 && lw.k * lw.p[0] > 0.5)) return; let nl = 0; // overcast: no stars
     if (inAtm >= 0) { const o = inAtm * 3, d = Math.hypot(cam[0] - pos[o], cam[1] - pos[o + 1], cam[2] - pos[o + 2]), c = Math.hypot(cam[0], cam[1], cam[2]) || 1; // daylit sky: no star glows
       if (((cam[0] - pos[o]) * -cam[0] + (cam[1] - pos[o + 1]) * -cam[1] + (cam[2] - pos[o + 2]) * -cam[2]) / (d * c) > -0.1) return; }
     for (let k = 0; k < STARS.length; k++) { if (k === here || STARS[k].gal) continue; const st = STARS[k], dl = starDir(k, sd3);
