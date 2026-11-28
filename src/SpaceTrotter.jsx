@@ -1538,7 +1538,7 @@ async function createEngine(canvas, systemId, opts = {}) {
   async function ionEndpoint() { const r = await fetch('https://api.cesium.com/v1/assets/96188/endpoint?access_token=' + ION_TOKEN); if (!r.ok) { ionLimit(osm, r.status); ionLimit(osm, r.status); ionLimit(osm, r.status); throw new Error('ion ' + r.status); } const j = await r.json(); osm.at = j.accessToken; osm.q = j.url.includes('?') ? j.url.slice(j.url.indexOf('?')) : ''; return j.url; }
   function ionLimit(S, st) { // the free Cesium ion plan has a monthly allowance: once it answers 402/403/429 a few times, stop asking (this session) and say so once
     if (st !== 402 && st !== 403 && st !== 429) return; if ((S.lim = (S.lim || 0) + 1) < 3 || S.down) return; S.down = true;
-    banner(S === g3d ? (osm.down ? '3D CITY DATA IS USED UP FOR THIS MONTH - TERRAIN ONLY' : 'PHOTOREALISTIC CITIES PAUSED (MONTHLY DATA LIMIT) - SIMPLE 3D BUILDINGS INSTEAD') : '3D BUILDING DATA IS USED UP FOR THIS MONTH - TERRAIN ONLY', true); }
+    banner(S === g3d && !osm.down ? 'PHOTOREALISTIC CITIES PAUSED (FREE MONTHLY DATA LIMIT) - SIMPLE 3D BUILDINGS INSTEAD' : '3D BUILDINGS PAUSED UNTIL NEXT MONTH (FREE DATA LIMIT) - SATELLITE VIEW', false); } // calm, not an alarm: everything else works
   const srcFetch = (S, url, again = true) => fetch(url, S.at ? { headers: { Authorization: 'Bearer ' + S.at } } : undefined).then((r) => { // ion asset tokens expire after about an hour: renew once
     if (r.status === 401 && S.at && again) return (S.renew || (S.renew = S.rootUrl().finally(() => { S.renew = null; }))).then(() => srcFetch(S, url, false)); if (!r.ok) { ionLimit(S, r.status); throw new Error(r.status); } return r; });
   const withQ = (u, q) => (q && !u.includes('?') ? u + q : u);
@@ -2212,6 +2212,8 @@ async function createEngine(canvas, systemId, opts = {}) {
       ts('YOU'); tout(x + 14 * s, y + 6 * s, 15 * s, 1, 0.76, 0.35, fa, 0);
     }
   }
+  const crS = [{ k: null, t: 0, h: 0 }, { k: null, t: 0, h: 0 }]; // data credits on the HUD: shown for a few seconds when a source first appears (or changes), then they fade; all of them stay under Data & credits
+  const crFade = (c, on, key, dt) => { if (!on) { if ((c.h += dt) > 120) c.k = null; return 0; } c.h = 0; if (key !== c.k) { c.k = key; c.t = 0; } c.t += dt; return 0.4 * Math.max(0, Math.min(1, (10 - c.t) / 2)); };
   function buildHud(dt, spd) {
     hn = 0; const ch = canvas.clientHeight || H, s = hs = (H / ch) * Math.max(0.85, Math.min(1.45, ch / 850)), cx = W / 2, cy = H / 2; // HUD scale from CSS size: readable on phones and 4K alike
     if (photo && !mp.on) { if (!wp.on && gx.a <= 0.5 && mp.a <= 0.02) { conHud(s); starHud(s, false); } boltHud(s); return; } // photo mode: only the real stars (part of the sky)
@@ -2333,9 +2335,10 @@ async function createEngine(canvas, systemId, opts = {}) {
       ts(l1); tout(cx, by, fz, 0.8, 0.9, 1, 0.85, 0.5); ts(l2); tout(cx, by + fz * 1.45, fz, 0.8, 0.9, 1, 0.85, 0.5);
       creditY = H - 10 * s;
     }
-    if (tilesSeen && altT < 3e6) { const mk = sys.list[prBody].def.surface.maps; ts(mk === 'mercury' ? 'Imagery: NASA/JHUAPL/CIW MESSENGER MDIS (Mercury Trek)' : mk === 'moon' ? 'Imagery: NASA/GSFC/ASU LRO WAC (Moon Trek)' : mk === 'mars' ? 'Imagery: NASA/USGS Viking MDIM 2.1 (Mars Trek)' : 'Sentinel-2 cloudless by EOX (Copernicus Sentinel data 2023) - Elevation: AWS Terrain Tiles');
-      tout(L, T + PH + 8 * s, 10 * s, 0.7, 0.8, 0.9, 0.4, 0); }
-    if (wxW > 0.5 && sys.list[ship.ref].id === 'earth') { const d = new Date((wx.jd - 2440587.5) * 864e5); ts('Clouds: © EUMETSAT, satellite image ' + (wx.live && !wx.exact ? 'latest (every 3 h)' : d.toISOString().slice(0, 10) + ' ' + d.toISOString().slice(11, 16) + ' UTC' + (wx.live ? ' (' + agoTxt(Date.now() - d.getTime()) + ')' : ''))); tout(L, T + PH + (tilesSeen && altT < 3e6 ? 22 : 8) * s, 10 * s, 0.7, 0.8, 0.9, 0.4, 0); }
+    const crI = tilesSeen && altT < 3e6, crW = wxW > 0.5 && sys.list[ship.ref].id === 'earth', aI = crFade(crS[0], crI, crI && sys.list[prBody].def.surface.maps, dt), aW = crFade(crS[1], crW, crW && wx.jd, dt);
+    if (crI && aI > 0) { const mk = sys.list[prBody].def.surface.maps; ts(mk === 'mercury' ? 'Imagery: NASA/JHUAPL/CIW MESSENGER MDIS (Mercury Trek)' : mk === 'moon' ? 'Imagery: NASA/GSFC/ASU LRO WAC (Moon Trek)' : mk === 'mars' ? 'Imagery: NASA/USGS Viking MDIM 2.1 (Mars Trek)' : 'Sentinel-2 cloudless by EOX (Copernicus Sentinel data 2023) - Elevation: AWS Terrain Tiles');
+      tout(L, T + PH + 8 * s, 10 * s, 0.7, 0.8, 0.9, aI, 0); }
+    if (crW && aW > 0) { const d = new Date((wx.jd - 2440587.5) * 864e5); ts('Clouds: © EUMETSAT, satellite image ' + (wx.live && !wx.exact ? 'latest (every 3 h)' : d.toISOString().slice(0, 10) + ' ' + d.toISOString().slice(11, 16) + ' UTC' + (wx.live ? ' (' + agoTxt(Date.now() - d.getTime()) + ')' : ''))); tout(L, T + PH + (crI && aI > 0 ? 22 : 8) * s, 10 * s, 0.7, 0.8, 0.9, aW, 0); }
   }
 
   // ---- landmark autopilot: cruise to the body if needed, then a guided descent to a viewpoint beside the place ----
@@ -2926,7 +2929,7 @@ async function createEngine(canvas, systemId, opts = {}) {
       return { ms: (jdNow() - 2440587.5) * 86400000, real: TS === TSR, rate: Math.round(TS * 86400), live: TS === TSR && Math.abs(jdNow() - Date.now() / 86400000 - 2440587.5) < 60 / 86400, lat, lon }; },
     setWhen: (ms) => { jd0 = ms / 86400000 + 2440587.5 - simT * TS; }, // a chosen moment; time keeps flowing at the chosen speed
     setRate: (r) => setRate(r), now: () => { setRate(1); jd0 = Date.now() / 86400000 + 2440587.5 - simT * TS; skyEnd(); evO = null; },
-    g3dToggle: () => { g3d.on = !g3d.on; try { localStorage.setItem('spacetrotter.g3d', g3d.on ? '1' : '0'); } catch (e) { /* private mode */ } }, shadowToggle: () => { shadowsOn = !shadowsOn; try { localStorage.setItem('spacetrotter.shadows', shadowsOn ? '1' : '0'); } catch (e) { /* private mode */ } }, get city() { return { on: city.on, root: !!city.root, tiles: city.nT, verts: city.nV, drawn: city.n, fly: city.fly, err: city.err }; }, get g3d() { return { on: g3d.on, root: !!g3d.root, tiles: g3d.nT, verts: g3d.nV, tex: g3d.texB, vis: g3d.vis, fly: g3d.fly, err: g3d.err, credit: g3d.credit }; }, get osm() { return { on: osm.on, root: !!osm.root, tiles: osm.nT, verts: osm.nV, vis: osm.vis, fly: osm.fly, err: osm.err, st: osm.st }; }, cityOn: (v) => { city.on = !!v; }, cityToggle: () => { city.on = !city.on; try { localStorage.setItem('spacetrotter.buildings', city.on ? '1' : '0'); } catch (e) { /* ignore */ } },
+    g3dToggle: () => { g3d.on = !g3d.on; try { localStorage.setItem('spacetrotter.g3d', g3d.on ? '1' : '0'); } catch (e) { /* private mode */ } }, shadowToggle: () => { shadowsOn = !shadowsOn; try { localStorage.setItem('spacetrotter.shadows', shadowsOn ? '1' : '0'); } catch (e) { /* private mode */ } }, get city() { return { on: city.on, root: !!city.root, tiles: city.nT, verts: city.nV, drawn: city.n, fly: city.fly, err: city.err }; }, get g3d() { return { on: g3d.on, root: !!g3d.root, tiles: g3d.nT, verts: g3d.nV, tex: g3d.texB, vis: g3d.vis, fly: g3d.fly, err: g3d.err, credit: g3d.credit }; }, get banner() { return bannerT > 0 ? bannerS : ''; }, get osm() { return { on: osm.on, root: !!osm.root, tiles: osm.nT, verts: osm.nV, vis: osm.vis, fly: osm.fly, err: osm.err, st: osm.st }; }, cityOn: (v) => { city.on = !!v; }, cityToggle: () => { city.on = !city.on; try { localStorage.setItem('spacetrotter.buildings', city.on ? '1' : '0'); } catch (e) { /* ignore */ } },
     get tileCache() { const o = {}; tmap.forEach((v, k) => { const kd = k >>> 30, z = (k >>> 26) & 15; o[kd + "/" + z] = (o[kd + "/" + z] || 0) + (v >= 0 ? 1 : 0); }); return o; }, // PNG data URL of the next frame
     setTarget: (id) => { if (sys.idx[id] !== undefined) setTgt(sys.idx[id]); },
     act: (code) => { audioInit(); act(code); }, hold: (code, on) => { audioInit(); keys[code] = on ? 1 : 0; },
