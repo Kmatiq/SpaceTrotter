@@ -12,14 +12,17 @@ where they are today, 900 real stars and other galaxies. No install, no account.
 <p align="center">
   <img src="docs/screenshots/paris_3d.jpg" width="49%" alt="Paris in photorealistic 3D at golden hour">
   <img src="docs/screenshots/nyc_3d.jpg" width="49%" alt="Manhattan in photorealistic 3D">
+  <img src="docs/screenshots/typhoon.jpg" width="49%" alt="Typhoon Champi near the Philippines on 20 October 2026, from real satellite clouds">
+  <img src="docs/screenshots/nyc_storm.jpg" width="49%" alt="A thunderstorm with a lightning strike over Manhattan">
   <img src="docs/screenshots/earth_orbit.jpg" width="49%" alt="Earth from orbit">
   <img src="docs/screenshots/eclipse.jpg" width="49%" alt="Total solar eclipse over Burgos, Spain, 12 August 2026">
   <img src="docs/screenshots/saturn.jpg" width="49%" alt="Saturn and its rings">
+  <img src="docs/screenshots/aurora.jpg" width="49%" alt="Live northern lights and constellations over Tromsø">
 </p>
 
 ## Tiny
 
-The whole game (engine, shaders, UI and data) is **one 538 KB JavaScript file, 202 KB gzipped**. There are no
+The whole game (engine, shaders, UI and data) is **one 544 KB JavaScript file, 204 KB gzipped**. There are no
 textures, models or libraries to download apart from React. Everything you see is either generated on the GPU
 (WebGPU) or streamed as open data while you fly.
 
@@ -35,6 +38,7 @@ textures, models or libraries to download apart from React. Everything you see i
 - Stand in Spain for the total solar eclipse of 12 August 2026 (and other eclipses) at the right minute.
 - See tonight's real northern and southern lights (live NOAA forecast).
 - See today's real clouds, hurricanes and thunderstorms (live satellite data, with lightning on the night side), or the weather on any date since 2021.
+- Spot this year's hurricanes and typhoons by name on the globe, following their real tracks (GDACS), and fly over them.
 - Make it rain, snow or storm where you are (or clear the sky), or see the real weather on the ground right now (Open-Meteo).
 - Fly up to the ISS, Tiangong and Hubble where they are right now (live orbits).
 - Warp to other stars and galaxies.
@@ -59,6 +63,7 @@ left, look on the right.
 | Planet positions | NASA/JPL approximate planetary positions (Standish) | public |
 | Big moons, axis tilts | [JPL satellite mean elements](https://ssd.jpl.nasa.gov/sats/elem/), IAU WGCCRE poles | public |
 | Clouds and storms (live, every 3 h, archive from 2021) | [EUMETSAT](https://view.eumetsat.int) geostationary-ring IR 10.8 µm cloud map (Meteosat, GOES, Himawari) | © EUMETSAT |
+| Tropical storm names and tracks | [GDACS](https://www.gdacs.org) (European Commission JRC and UN OCHA), tracks from JTWC and NOAA NHC | GDACS terms of use |
 | Local weather on the ground (live) | [Open-Meteo](https://open-meteo.com) | CC BY 4.0 |
 | Aurora forecast (live) | [NOAA SWPC OVATION](https://www.swpc.noaa.gov/products/aurora-30-minute-forecast) | public |
 | ISS, Tiangong, Hubble orbits (live) | [CelesTrak](https://celestrak.org) | free to use |
