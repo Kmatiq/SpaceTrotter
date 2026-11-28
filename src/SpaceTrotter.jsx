@@ -1271,6 +1271,37 @@ async function createEngine(canvas, systemId, opts = {}) {
     if (!wx.busy && Math.abs(TS) <= 60 / 86400 && jn > 2459369.25 && dist(ei) < 60 * sys.list[ei].R && pn - wx.t > 2500 && (!wx.fail || pn - wx.fail > (wx.nf < 4 ? 8000 : 3e5)) && (slot !== wx.slot || (live && pn - wx.t > 18e5))) wxFetch(live ? realNow : slot, live);
     wx.fade = Math.min(1, wx.fade + dt / 1.5); return wx.on ? wx.fade * Math.min(1, Math.max(0, 1 - (Math.abs(jn - wx.jd) - 0.2) / 0.3)) : 0;
   }
+  // ---- tropical cyclones: real names and tracks from GDACS (EC JRC / UN OCHA; tracks from JTWC/NHC), this year's storms; labels follow the 6-hourly track at the game time
+  const cyc = { ev: [], t: -1e9, busy: false, geo: new Map(), nGeo: 0, fail: 0, act: [] };
+  try { const c = JSON.parse(localStorage.getItem('spacetrotter.tc') || 'null'); if (c && Array.isArray(c.ev) && Date.now() - c.ms < 30 * 6e4) { cyc.ev = c.ev; cyc.t = performance.now() - (Date.now() - c.ms); } } catch (e) { /* none yet */ } // GDACS can take a while to answer: reuse a recent list
+  const tcJd = (iso) => Date.parse(iso + 'Z') / 864e5 + 2440587.5;
+  async function tcList() { cyc.busy = true; try { const r = await fetch('https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=TC'); if (!r.ok) throw new Error(r.status); const j = await r.json(); if (!Array.isArray(j.features)) throw new Error('no list');
+      cyc.ev = j.features.map((f) => { const p = f.properties; return { id: p.eventid + '_' + p.episodeid, url: p.url && p.url.geometry, name: String(p.eventname || '').replace(/-\d+$/, '').toLowerCase().replace(/(^|[\s-])\S/g, (c) => c.toUpperCase()), j0: tcJd(p.fromdate), j1: tcJd(p.todate), now: p.iscurrent === 'true' || p.iscurrent === true, y: +p.fromdate.slice(0, 4), m: +p.fromdate.slice(5, 7), ll: f.geometry && f.geometry.coordinates }; }).filter((e) => e.url && isFinite(e.j0));
+      cyc.fail = 0; cyc.t = performance.now(); try { localStorage.setItem('spacetrotter.tc', JSON.stringify({ ms: Date.now(), ev: cyc.ev })); } catch (er) { /* private mode */ } } catch (e) { cyc.fail++; cyc.t = performance.now() - 30 * 6e4 + Math.min(30 * 6e4, 2e4 * 2 ** cyc.fail); } finally { cyc.busy = false; } }
+  async function tcGeo(e) { const G = { pts: null }; cyc.geo.set(e.id, G); cyc.nGeo++; try { const r = await fetch(e.url); if (!r.ok) throw new Error(r.status); const j = await r.json(), pts = [], cat = [];
+      for (const f of j.features || []) { const c = f.properties.Class || '', lb = f.properties.polygonlabel || '';
+        let m = /^Point_Polygon_Point_(\d+)$/.exec(c); if (m) { const t = /(\d+)\/(\d+) (\d+):(\d+)/.exec(lb), ring = f.geometry.coordinates[0]; if (!t || !ring) continue; let sx = 0, sy = 0; const lo0 = ring[0][0]; for (const q of ring) { sx += q[0] - lo0 > 180 ? q[0] - 360 : lo0 - q[0] > 180 ? q[0] + 360 : q[0]; sy += q[1]; }
+          const mo = +t[2], yr = e.y + (mo < e.m ? 1 : 0); pts[+m[1]] = { j: Date.UTC(yr, mo - 1, +t[1], +t[3], +t[4]) / 864e5 + 2440587.5, lo: sx / ring.length, la: sy / ring.length }; continue; }
+        m = /^Line_Line_(\d+)$/.exec(c); if (m) cat[+m[1]] = lb; }
+      const P = pts.map((q, i) => q && { ...q, c: cat[i] || cat[i - 1] || 'TS' }).filter(Boolean).sort((a, b) => a.j - b.j); G.pts = P.length ? P : null; if (!G.pts) G.bad = true;
+    } catch (er) { G.bad = true; G.retry = performance.now() + 10 * 6e4; } finally { cyc.nGeo--; } }
+  function tcTick(ei) { if (ei === undefined || STARS[here].id !== 'sol') { cyc.act.length = 0; return; } const o = ei * 3, R = sys.list[ei].R; if (Math.hypot(cam[0] - pos[o], cam[1] - pos[o + 1], cam[2] - pos[o + 2]) > 60 * R) { cyc.act.length = 0; return; }
+    const now = performance.now(), live = Math.abs(jdNow() - Date.now() / 864e5 - 2440587.5) < 1; if (!cyc.busy && now - cyc.t > (live ? 30 : 360) * 6e4) tcList();
+    const J = jdNow(); cyc.act.length = 0;
+    for (const e of cyc.ev) { if (J < e.j0 - 0.3 || J > e.j1 + 0.6) continue; let G = cyc.geo.get(e.id); if ((!G || (G.bad && G.retry && now > G.retry)) && cyc.nGeo < 2) { tcGeo(e); G = cyc.geo.get(e.id); }
+      if (!G || !G.pts) continue; const P = G.pts; if (J < P[0].j - 0.3 || J > P[P.length - 1].j + 0.3) continue; let k = 0; while (k < P.length - 2 && P[k + 1].j < J) k++;
+      const a = P[k], b = P[Math.min(k + 1, P.length - 1)], f = b.j > a.j ? Math.max(0, Math.min(1, (J - a.j) / (b.j - a.j))) : 0; let dl = b.lo - a.lo; if (dl > 180) dl -= 360; if (dl < -180) dl += 360;
+      const la = a.la + (b.la - a.la) * f, lo = a.lo + dl * f, c = f < 0.5 ? a.c : b.c, lon = ((lo + 540) % 360) - 180;
+      const kind = c === 'HU' ? (la > 0 && (lon > 100 || lon < -160) ? 'Typhoon' : la > 0 && lon < -20 ? 'Hurricane' : 'Cyclone') : c === 'TS' ? 'Tropical storm' : c === 'TD' ? 'Tropical depression' : 'Storm';
+      cyc.act.push({ name: e.name, kind, la, lo: lon, hu: c === 'HU' }); } }
+  // tropical cyclone labels, seen from orbit: a swirl and the storm's name
+  function tcHud(s) { const ei = sys.idx.earth; if (ei === undefined || !cyc.act.length || mp.a > 0.5 || gx.a > 0.5) return; const b = sys.list[ei], o = ei * 3, cx = cam[0] - pos[o], cy = cam[1] - pos[o + 1], cz = cam[2] - pos[o + 2], d = Math.hypot(cx, cy, cz), al = (d - b.R) / b.R;
+    if (al < 0.01 || al > 25) return; const fa = Math.min(1, (al - 0.01) / 0.02) * Math.min(1, (25 - al) / 8), lh = 14 * s;
+    for (const T of cyc.act) { const la = T.la * D2R, lo = T.lo * D2R; qrot(t3, 0, bq, ei * 4, Math.cos(la) * Math.cos(lo), Math.sin(la), -Math.cos(la) * Math.sin(lo)); const hz = (cx * t3[0] + cy * t3[1] + cz * t3[2]) / b.R; if (hz < 1.002) continue;
+      const rr = b.R * 1.002; if (!project(t3[0] * rr - cx, t3[1] * rr - cy, t3[2] * rr - cz)) continue; const x = scr[0], y = scr[1]; if (x < 0 || y < 0 || x > W || y > H) continue;
+      const a = fa * Math.min(1, (hz - 1.002) * 40) * 0.95, cr = T.hu ? 1 : 1, cg = T.hu ? 0.55 : 0.8, cbb = T.hu ? 0.4 : 0.5, rot = performance.now() / 1000 * (T.la >= 0 ? 1.4 : -1.4); // spins counter-clockwise in the north
+      circ(x, y, 4 * s, 1.8 * s, cr, cg, cbb, a); for (let k = 0; k < 2; k++) { let px = x, py = y; for (let i = 1; i <= 8; i++) { const th = rot + k * Math.PI + (T.la >= 0 ? -1 : 1) * i * 0.32, r = (4 + i * 1.6) * s, qx = x + Math.cos(th) * r, qy = y + Math.sin(th) * r; if (i > 1) seg(px, py, qx, qy, cr, cg, cbb, a * (1 - i / 10), 1.8 * s); px = qx; py = qy; } }
+      ts((T.kind + ' ' + T.name).toUpperCase()); tout(x + 20 * s, y - 8 * s, lh, cr, cg, cbb, a, 0); } }
   // ---- local weather: the user's pick (clear/cloudy/rain/storm/snow) over one spot, or the real current weather there (Open-Meteo) ----
   const WXP = { clear: [0, 0, 0, 0], cloudy: [0.5, 0, 0, 0], rain: [1, 0.8, 0, 0], storm: [1, 1, 0, 1], snow: [1, 0, 0.85, 0] };
   const lw = { mode: 'real', dir: [0, 1, 0], on: 0, p: [0, 0, 0, 0], k: 0, up: [0, 1, 0], flash: 0, low: 0, bolt: null, next: 0, hold: -1, nf: 0, real: null, rt: 0, rbusy: false, rat: null, here: false };
@@ -2239,7 +2270,7 @@ async function createEngine(canvas, systemId, opts = {}) {
       circ(x, y, 4.5 * s, 1.6 * s, C, Cg, Cb, 0.7);
       ts(b.name); tout(x + 10 * s, y - 9 * s, 17 * s, C, Cg, Cb, 0.8, 0);
     }
-    if (sys.lm.length && !bench.on) lmHud(s);
+    if (sys.lm.length && !bench.on) lmHud(s); if (!bench.on) tcHud(s);
     if (!bench.on) { conHud(s); starHud(s); }
     // target bracket / off-screen arrow
     const to = target * 3, tbdy = sys.list[target], td = dist(target);
@@ -2478,7 +2509,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     resize();
     if (bench.on) { if (bench.n < NSLOT) bench.cpu[bench.n] = rawDt * 1000; }
     simT += dt; tutTime(); skyTime(); updateOrbits(simT); tutPlace(); skyPlace();
-    { const ei = sys.idx.earth; wxW = ei !== undefined ? wxTick(ei, rawDt) : 0; lwTick(Math.min(rawDt, 0.25)); }
+    { const ei = sys.idx.earth; wxW = ei !== undefined ? wxTick(ei, rawDt) : 0; lwTick(Math.min(rawDt, 0.25)); tcTick(ei); }
     { const ei = sys.idx.earth; if (ei !== undefined && !aur.busy && (aur.t === 0 || performance.now() - aur.t > (aur.on ? 12e5 : 3e5)) && dist(ei) < 60 * sys.list[ei].R) auroraFetch(); }
     // reference frame (sphere of influence): deepest body whose SOI contains the ship
     const ro = ship.ref * 3; abs[0] = pos[ro] + ship.off[0]; abs[1] = pos[ro + 1] + ship.off[1]; abs[2] = pos[ro + 2] + ship.off[2];
@@ -2974,7 +3005,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     debugView: (id, dx, dy, dz, lx, ly, lz) => { const i = sys.idx[id]; if (i === undefined) return; const R = sys.list[i].R; ship.ref = i; ship.off[0] = dx * R; ship.off[1] = dy * R; ship.off[2] = dz * R; ship.vel.fill(0); ship.w.fill(0); cruise = false; qlook(ship.q, 0, lx === undefined ? -dx : lx, ly === undefined ? -dy : ly, lz === undefined ? -dz : lz, 0, 1, 0); },
     wxDbg: () => ({ wxW, ...wx }),
     wxBoltTest: (hold) => { lw.next = 0.001; lw.hold = hold === undefined ? -1 : hold; }, // tests: strike now (and freeze the flash)
-    weather: () => ({ sat: wx.on && wxW > 0.3 ? { ms: (wx.jd - 2440587.5) * 864e5, live: wx.live, exact: wx.exact } : null, earth: !!shipEF(), mode: lw.mode, here: lw.here, k: lw.k, on: lw.on, alt: shipEF() && Math.round(shipEF().alt), real: lw.real ? lw.real.code : null, near: !!(shipEF() && shipEF().alt < 6e4) }),
+    weather: () => ({ sat: wx.on && wxW > 0.3 ? { ms: (wx.jd - 2440587.5) * 864e5, live: wx.live, exact: wx.exact } : null, earth: !!shipEF(), mode: lw.mode, here: lw.here, k: lw.k, on: lw.on, alt: shipEF() && Math.round(shipEF().alt), real: lw.real ? lw.real.code : null, near: !!(shipEF() && shipEF().alt < 6e4), storms: cyc.act.map((t) => ({ name: t.name, kind: t.kind, lat: t.la, lon: t.lo })) }),
     setWeather: (m, now) => { const se = shipEF(); if (m !== 'real' && se) { if (lw.on > 0.05 && !lw.here) lw.on = 0; lw.dir = se.v; } if (m === 'real') lw.real = lw.mode === 'real' ? lw.real : null; lw.mode = m; if (now && WXP[m]) { lw.on = 1; lw.p = WXP[m].slice(); } },
     view: () => { const i = ship.ref, b = sys.list[i], q = i * 4; tq[0] = -bq[q]; tq[1] = -bq[q + 1]; tq[2] = -bq[q + 2]; tq[3] = bq[q + 3]; // where the ship is: body, lat, lon (deg), height above the sphere (game m), heading, pitch (deg)
       const r = Math.hypot(ship.off[0], ship.off[1], ship.off[2]); qrot(t3, 0, tq, 0, ship.off[0] / r, ship.off[1] / r, ship.off[2] / r); const ux = t3[0], uy = t3[1], uz = t3[2], la = Math.asin(Math.max(-1, Math.min(1, uy))), lo = Math.atan2(-uz, ux);
@@ -3086,6 +3117,8 @@ function WxPanel({ eng, onClose, ui }) {
     <div style={{ padding: '0 14px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{btn('real', 'REAL', 'live data')}{btn('clear', 'CLEAR', 'no clouds')}{btn('cloudy', 'CLOUDY', 'broken cloud')}{btn('rain', 'RAIN', 'grey and wet')}{btn('storm', 'STORM', 'thunder, lightning')}{btn('snow', 'SNOW', 'falling snow')}</div>
       <div style={{ fontSize: 11, color: C.dim, lineHeight: 1.45 }}>{msg}</div>
+      {W.storms && W.storms.length > 0 && <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><div style={{ fontSize: 10, color: C.dim, letterSpacing: 2 }}>TROPICAL STORMS {T.live ? 'NOW' : 'AT THIS TIME'}</div>
+        {W.storms.map((t) => <div key={t.name} {...tp(() => { eng.flyTo('earth', t.lat, t.lon, 900000, -89, 0); onClose(); })} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 10px', border: '1px solid ' + C.line, borderRadius: 10, cursor: 'pointer', fontSize: 12 }}><span style={{ flex: 1, color: C.fg }}>{t.kind} {t.name}</span><span style={{ fontSize: 10, color: C.acc, letterSpacing: 1 }}>FLY OVER</span></div>)}</div>}
       <div style={{ fontSize: 10, color: C.dim, lineHeight: 1.4, opacity: 0.85 }}>{W.sat ? <>Clouds seen from space: EUMETSAT satellite image from <span style={{ color: C.fg }}>{W.sat.exact || !W.sat.live ? new Date(W.sat.ms).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : 'the last 3 hours'}</span>{W.sat.live && W.sat.exact ? ' (' + Math.round((Date.now() - W.sat.ms) / 6e4 / 6) / 10 + ' h ago)' : ''}. A new image comes every 3 hours.</> : 'Clouds seen from space are real satellite images (EUMETSAT, every 3 h; from mid-2021 when you pick a date).'}</div>
     </div></div>);
 }
@@ -3409,7 +3442,7 @@ const DATA = [ // shown under Menu > Data & credits
   ['Earth imagery', 'Sentinel-2 cloudless by EOX (Copernicus Sentinel data 2023)', 'CC BY-NC-SA 4.0'], ['Earth terrain', 'AWS Terrain Tiles (Mapzen Terrarium)', 'open data'],
   ['Night lights', 'NASA Black Marble (GIBS)', 'public'], ['Moon, Mars, Mercury', 'NASA Moon / Mars / Mercury Trek (LRO, Viking, MOLA, MESSENGER)', 'public'],
   ['Buildings worldwide', 'Cesium OSM Buildings via Cesium ion, © OpenStreetMap contributors', 'ODbL'], ['Photorealistic 3D cities', 'Google Photorealistic 3D Tiles via Cesium ion, © Google and data providers', 'Google terms'],
-  ['Helsinki 3D model and aerial photo', 'City of Helsinki', 'CC BY 4.0'], ['Clouds and storms (live)', '© EUMETSAT, geostationary-ring IR 10.8 µm image', 'EUMETSAT data policy'],
+  ['Helsinki 3D model and aerial photo', 'City of Helsinki', 'CC BY 4.0'], ['Clouds and storms (live)', '© EUMETSAT, geostationary-ring IR 10.8 µm image', 'EUMETSAT data policy'], ['Tropical storm names and tracks', 'GDACS (European Commission JRC and UN OCHA), tracks from JTWC and NOAA NHC', 'GDACS terms of use'],
   ['Weather on the ground (live)', 'Open-Meteo', 'CC BY 4.0'], ['Aurora (live)', 'NOAA SWPC OVATION', 'public'], ['ISS, Tiangong, Hubble (live)', 'CelesTrak', 'free to use'],
   ['Planets, moons, axis tilts', 'NASA/JPL (Standish; satellite mean elements), IAU WGCCRE', 'public'], ['Stars', 'HYG database v4.1', 'CC BY-SA'], ['Constellation lines', 'd3-celestial', 'BSD-3-Clause'],
 ];
