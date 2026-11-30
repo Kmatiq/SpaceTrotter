@@ -83,3 +83,7 @@ npm run build   # dist/ + dist/spacetrotter.html (single file)
 ```
 
 Almost everything lives in `src/SpaceTrotter.jsx`. URL flags: `?nog3d`, `?noosm`, `?nocity`, `?noshadow`.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). Streamed data keeps its own licence (see the table above).
