@@ -845,13 +845,15 @@ fn cityW(o:vec3f,hr:f32,bo:vec3f,i:u32)->vec3f{let A=TLB[i*2u];let C=TLB[i*2u+1u
 fn shad(w:vec3f)->f32{if(SHB.p.x<.5||g.wC.w*g.wB.x>.98){return 1.;}let c=SHB.m*vec4f(w,1.);let uv=c.xy*vec2f(.5,-.5)+.5;let e=max(abs(c.x),abs(c.y));if(e>=1.||c.z<=0.||c.z>=1.){return 1.;}
  let tx=1./2048.;var s=0.;for(var y=-1;y<=1;y++){for(var x=-1;x<=1;x++){s+=textureSampleCompareLevel(shT,shS,uv+vec2f(f32(x),f32(y))*tx,c.z-.0004);}}
  return mix(mix(s/9.,1.,smoothstep(.85,1.,e)),1.,g.wC.w*g.wB.x);}// overcast: no hard sun shadows
-struct PV{@builtin(position) p:vec4f,@location(0) uv:vec2f,@location(1) w:vec3f,@location(2) @interpolate(flat) sl:u32};
+struct PV{@builtin(position) p:vec4f,@location(0) uv:vec2f,@location(1) w:vec3f,@location(2) @interpolate(flat) sl:u32,@location(3) @interpolate(flat) fa:f32};
 fn photoW(o:vec3f,i:u32)->vec3f{let A=TLB[i*2u];let C=TLB[i*2u+1u];let b=BD[u32(C.w)].d;let R=b[0].w;let n=normalize(A.xyz+o);
  let hm=max(b[4].w+b[8].x*.3/max(b[8].y,1.),select(0.,select(.013,.017,b[12].w>2.5),b[12].w>1.5&&b[12].w<3.5));OCM=mix(5.,7.,g.fx.z);let h=terr(b,n,hm*.08).h*R;// our terrain doubles real relief: lift the mesh by the real ground height so its streets sit on our ground and buildings keep their height
  return C.xyz+qr(b[2],o+n*(max(h,0.)*.5));}// never below sea level: our sea floor must not pull shore buildings under our water
-@vertex fn vsP(@location(0) o:vec3f,@location(1) uv:vec2f,@builtin(instance_index) i:u32)->PV{let wp=photoW(o,i);return PV(g.vp*vec4f(wp,1.),uv,wp,u32(TLB[i*2u+1u].w));}
+@vertex fn vsP(@location(0) o:vec3f,@location(1) uv:vec2f,@builtin(instance_index) i:u32)->PV{let wp=photoW(o,i);return PV(g.vp*vec4f(wp,1.),uv,wp,u32(TLB[i*2u+1u].w),TLB[i*2u].w);}
 @vertex fn vsPH(@location(0) o:vec3f,@location(1) uv:vec2f,@builtin(instance_index) i:u32)->@builtin(position) vec4f{return HMB.m*vec4f(photoW(o,i),1.);}
-@fragment fn fsP(v:PV)->@location(0) vec4f{let b=BD[v.sl].d;let R=b[0].w;let al=textureSample(phT,phS,v.uv).rgb;let q=qc(b[2]);
+// fsP: from afar the warmer Google photo is toned toward our satellite ground so the hand-over does not flash yellow; up close it keeps its own colours
+@fragment fn fsP(v:PV)->@location(0) vec4f{if(v.fa<1.){let fp=vec2u(v.p.xy)&vec2u(3u);var bt=array<f32,16>(0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);if(bt[fp.y*4u+fp.x]/16.+.03>v.fa){discard;}}// fade in over the satellite ground (ordered dither: no blending needed)
+ let b=BD[v.sl].d;let R=b[0].w;var al=textureSample(phT,phS,v.uv).rgb;al*=mix(vec3f(1.),vec3f(.8,.9,1.14),smoothstep(300.,2000.,length(v.w)));let q=qc(b[2]);
  let up=normalize(qr(q,v.w-b[0].xyz));let L=normalize(qr(q,g.sun.xyz-b[0].xyz));let gdl=dot(up,L);let E=g.sc.rgb*b[1].z*2.;let day=smoothstep(-.12,.25,gdl);
  let skyC=normalize(b[12].xyz+vec3f(1e-4))*.75+vec3f(.25);// the photo already holds its light and shade: scale it by the sunlight that reaches it
  var col=al*E*(.95*smoothstep(-.04,.22,gdl)*sunT(b,up,L)+.03*day+.002);
@@ -1695,7 +1697,7 @@ async function createEngine(canvas, systemId, opts = {}) {
         const g = geoOf(M[0] * lx + M[4] * ly + M[8] * lz + M[12], M[1] * lx + M[5] * ly + M[9] * lz + M[13], M[2] * lx + M[6] * ly + M[10] * lz + M[14]); if (i === 0 || (i & 63) === 0) gN = geoidN(g[0], g[1]); const rr = Rg + (g[2] - gN) * KS, cl = Math.cos(g[0]);
         G[i * 3] = cl * Math.cos(g[1]) * rr; G[i * 3 + 1] = Math.sin(g[0]) * rr; G[i * 3 + 2] = -cl * Math.sin(g[1]) * rr; ax += G[i * 3]; ay += G[i * 3 + 1]; az += G[i * 3 + 2]; cntA++; }
       gp.push(G); }
-    ax /= cntA; ay /= cntA; az /= cntA; const bmp = new Map(); for (const [k, pr] of imgs) bmp.set(k, await pr);
+    ax /= cntA; ay /= cntA; az /= cntA; const bmp = new Map(); let tw = 1; for (const [k, pr] of imgs) { const b = await pr; bmp.set(k, b); tw = Math.max(tw, b.width, b.height); }
     const parts = []; let w = 0, bytes = 0, texOf = new Map();
     prims.forEach((p, pi) => { const G = gp[pi], first = w; for (let k = 0; k < p.cnt; k++) { const i = p.ix ? p.ix[k] : k, o = w * 5; of[o] = G[i * 3] - ax; of[o + 1] = G[i * 3 + 1] - ay; of[o + 2] = G[i * 3 + 2] - az; of[o + 3] = p.UV[i * 2]; of[o + 4] = p.UV[i * 2 + 1]; w++; }
       let tex = texOf.get(p.src); if (!tex) { const b = bmp.get(p.src); tex = device.createTexture({ size: [b.width, b.height], format: 'rgba8unorm-srgb', usage: T.TEXTURE_BINDING | T.COPY_DST | T.RENDER_ATTACHMENT });
@@ -1703,10 +1705,11 @@ async function createEngine(canvas, systemId, opts = {}) {
       else parts.push({ first, count: p.cnt, tex: null, bg: parts.find((q) => q.tex === tex).bg }); });
     for (const b of bmp.values()) if (b.width) b.close();
     const gb = device.createBuffer({ size: out.byteLength, usage: U.VERTEX | U.COPY_DST }); device.queue.writeBuffer(gb, 0, out);
-    return { buf: gb, n: nv, A: [ax, ay, az], use: 0, rad: radOf(of, 5, nv), ph: true, parts: parts.filter((q) => q.count), bytes, cr: (J.asset && J.asset.copyright) || 'Google' };
+    const rad = radOf(of, 5, nv); return { buf: gb, n: nv, A: [ax, ay, az], use: 0, rad, mpp: 2 * rad / KS / tw, ph: true, parts: parts.filter((q) => q.count), bytes, cr: (J.asset && J.asset.copyright) || 'Google' };
   }
   function cityRegionDist(bv, la, lo, alt) { const cla = Math.min(bv[3], Math.max(bv[1], la)), clo = Math.min(bv[2], Math.max(bv[0], lo)), R = 6371008.8;
     const dz = alt > bv[5] ? alt - bv[5] : alt < bv[4] ? bv[4] - alt : 0; return Math.max(1, Math.hypot((la - cla) * R, (lo - clo) * R * Math.cos(la), dz)); }
+  let fdt = 1 / 60; // this frame's dt, for tile fades
   function srcFrame(S, eb, dc) { // traverse one source's tile tree for this frame: screen-space-error refinement, frustum cull, LRU; adds to the shared city.draws
     S.vis = false; if (!S.on || S.down || !city.on || eb === undefined || gx.a > 0.5 || mp.a > 0.5 || bench.on) return;
     const o = eb * 3, q = eb * 4, R0 = sys.list[eb].R, KS = R0 / 6371008.8; tq[0] = -bq[q]; tq[1] = -bq[q + 1]; tq[2] = -bq[q + 2]; tq[3] = bq[q + 3];
@@ -1729,14 +1732,18 @@ async function createEngine(canvas, systemId, opts = {}) {
     const ready = (n) => { if (n.tile) n.tile.use = S.use; if (n.kind === 2) { want(n, (S.photo ? 0 : 1e7) + dNow); return n.st >= 3; } if (n.kind === 1) { want(n, (S.photo ? 0 : 5e6) + dNow); return n.st === 4 || (n.st === 3 && all(n.kids)); } return all(n.kids); };
     const pre = (n, depth, lv) => { if (lv < 0 || depth > 40) return; const d = ndist(n); if (d > mD || !visible(n)) return; dNow = d; // look ahead below a tile still waiting for its children: deep tiles near the camera load in parallel, not level by level
       if (n.kind === 1) { if (n.st === 3) n.kids.forEach((k) => pre(k, depth + 1, lv)); else want(n, 2e6 + d); return; } if (n.kind === 2 && !n.st) want(n, 3e6 + d); if (n.kind !== 2 || n.st === 3) { if (n.kids.length && (n.kind !== 2 || (n.ge * sseK) / d > thr)) n.kids.forEach((k) => pre(k, depth + 1, lv - 1)); } };
-    const draw = (n) => { if (n.st === 3 && n.tile && city.n < MAXDR) { n.tile.use = S.use; city.draws[city.n++] = n.tile; } else want(n, dNow); };
-    const visit = (n, depth) => { if (depth > 40) return; const d = ndist(n); if (d > mD || !visible(n)) return; if (n.tile) n.tile.use = S.use;
-      dNow = d; if (n.kind === 1) { if (n.st === 3) n.kids.forEach((k) => visit(k, depth + 1)); else want(n, d); return; }
+    const draw = (n, anc) => { if (n.st === 3 && n.tile && city.n < MAXDR) { const t = n.tile; t.use = S.use;
+        if (S.photo) { if (t.mpp > 60 || (t.mpp > 6 && t.mpp * sseK / dNow > 2.5)) return; // blurrier on screen than the satellite ground under it (Sentinel-2, 10 m): keep the sharp ground until finer tiles arrive; far off, our hazy ground looks better than Google's coarse, haze-free tiles
+          if (t.df !== frame - 1) { if (anc || n.kids.some((k) => k.tile && k.tile.df >= frame - 1)) t.fa = 1; else if (t.df === undefined || frame - t.df > 90) t.fa = 0; } // replaces a finer or coarser tile: show at once; new over bare ground: fade in
+          t.fa = Math.min(1, (t.fa || 0) + fdt * 1.6); t.df = frame; }
+        city.draws[city.n++] = t; } else want(n, dNow); };
+    const visit = (n, depth, anc) => { if (depth > 40) return; const d = ndist(n); if (d > mD || !visible(n)) return; if (n.tile) n.tile.use = S.use; const an = anc || !!(n.tile && n.tile.df >= frame - 1);
+      dNow = d; if (n.kind === 1) { if (n.st === 3) n.kids.forEach((k) => visit(k, depth + 1, an)); else want(n, d); return; }
       const refine = n.kids.length > 0 && (n.kind !== 2 || (n.ge * sseK) / d > thr);
-      if (!refine) { if (n.kind === 2) draw(n); return; }
-      const rk = n.add || n.kind !== 2 || all(n.kids); if (n.kind === 2 && (n.add || !rk)) draw(n);
-      if (rk) n.kids.forEach((k) => visit(k, depth + 1)); else if (S.photo) n.kids.forEach((k) => pre(k, depth + 1, 6)); };
-    visit(S.root, 0); S.vis = city.n > n0;
+      if (!refine) { if (n.kind === 2) draw(n, anc); return; }
+      const rk = n.add || n.kind !== 2 || all(n.kids); if (n.kind === 2 && (n.add || !rk)) draw(n, anc);
+      if (rk) n.kids.forEach((k) => visit(k, depth + 1, an)); else if (S.photo) n.kids.forEach((k) => pre(k, depth + 1, 6)); };
+    visit(S.root, 0, false); S.vis = city.n > n0;
     if (S.photo && S.vis) { const cc = {}; for (let i = n0; i < city.n; i++) for (const s of (city.draws[i].cr || '').split(';')) { const k = s.trim(); if (k) cc[k] = (cc[k] || 0) + 1; } S.credit = Object.keys(cc).sort((a, b) => cc[b] - cc[a]).join('; '); } // the data credits of what is on screen
     { let dv = 0, db = 0; for (let i = n0; i < city.n; i++) { dv += city.draws[i].n; db += city.draws[i].bytes || 0; } const f = Math.max(dv / S.vmax, db / (tc.on ? 2e8 : 4e8)); S.k = f > 0.85 ? Math.min(6, (S.k || 1) * 1.04) : f < 0.6 ? Math.max(1, (S.k || 1) / 1.01) : S.k || 1; } // detail follows the vertex budget
     rq.sort((a, b) => a[0] - b[0]); for (let i = 0; i < rq.length && S.fly < (S.mf || 8); i++) { const n = rq[i][1]; if (n.st) continue; if (n.kind === 1) srcJson(S, n, n.url, n.T); else srcTile(S, n); }
@@ -1776,7 +1783,7 @@ async function createEngine(canvas, systemId, opts = {}) {
   }
   function drawsUpload(eb) { if (!city.n || eb === undefined) return; const o = eb * 3, q = eb * 4, KS = sys.list[eb].R / 6371008.8; // per-draw anchors (city tiles + landmarks), camera-relative in f64
     for (let i = 0; i < city.n; i++) { const t = city.draws[i], e = i * 8; qrot(t3, 0, bq, q, t.A[0], t.A[1], t.A[2]);
-      tlF[e] = t.A[0]; tlF[e + 1] = t.A[1]; tlF[e + 2] = t.A[2]; tlF[e + 3] = KS; tlF[e + 4] = pos[o] + t3[0] - cam[0]; tlF[e + 5] = pos[o + 1] + t3[1] - cam[1]; tlF[e + 6] = pos[o + 2] + t3[2] - cam[2]; tlF[e + 7] = slotOf[eb]; }
+      tlF[e] = t.A[0]; tlF[e + 1] = t.A[1]; tlF[e + 2] = t.A[2]; tlF[e + 3] = t.ph ? (t.fa ?? 1) : KS; tlF[e + 4] = pos[o] + t3[0] - cam[0]; tlF[e + 5] = pos[o + 1] + t3[1] - cam[1]; tlF[e + 6] = pos[o + 2] + t3[2] - cam[2]; tlF[e + 7] = slotOf[eb]; }
     device.queue.writeBuffer(tlBuf, 0, tlF, 0, city.n * 8); }
   // ---- famous landmarks in 3D: simple models built in code at real size (metres, x east / y north / z up), drawn through the city pipeline with their own colours
   function lmBuild(L) { const tris = [], Rg = sys.list[sys.idx.earth].R, KS = Rg / 6371008.8, RE = 6371008.8;
@@ -2499,7 +2506,7 @@ async function createEngine(canvas, systemId, opts = {}) {
   let last = 0, raf = 0, avgDt = 0.016, dead = false;
   function tick(now) {
     if (dead) return; if (!opts.offscreen) raf = requestAnimationFrame(tick);
-    const rawDt = last ? (now - last) / 1000 : 1 / 60; last = now; const dt = Math.min(rawDt, 0.1);
+    const rawDt = last ? (now - last) / 1000 : 1 / 60; last = now; const dt = Math.min(rawDt, 0.1); fdt = dt;
     avgDt += (rawDt - avgDt) * 0.05;
     if (!opts.offscreen && !opts.renderScale && !bench.on && rawDt < 0.5) { // adaptive resolution: hold ~45+ fps by scaling the render target
       fAvg += (rawDt - fAvg) * 0.08; dynT += rawDt;
@@ -2961,7 +2968,7 @@ async function createEngine(canvas, systemId, opts = {}) {
       return { ms: (jdNow() - 2440587.5) * 86400000, real: TS === TSR, rate: Math.round(TS * 86400), live: TS === TSR && Math.abs(jdNow() - Date.now() / 86400000 - 2440587.5) < 60 / 86400, lat, lon }; },
     setWhen: (ms) => { jd0 = ms / 86400000 + 2440587.5 - simT * TS; }, // a chosen moment; time keeps flowing at the chosen speed
     setRate: (r) => setRate(r), now: () => { setRate(1); jd0 = Date.now() / 86400000 + 2440587.5 - simT * TS; skyEnd(); evO = null; },
-    g3dToggle: () => { g3d.on = !g3d.on; try { localStorage.setItem('spacetrotter.g3d', g3d.on ? '1' : '0'); } catch (e) { /* private mode */ } }, shadowToggle: () => { shadowsOn = !shadowsOn; try { localStorage.setItem('spacetrotter.shadows', shadowsOn ? '1' : '0'); } catch (e) { /* private mode */ } }, get city() { return { on: city.on, root: !!city.root, tiles: city.nT, verts: city.nV, drawn: city.n, fly: city.fly, err: city.err }; }, get g3d() { return { on: g3d.on, root: !!g3d.root, tiles: g3d.nT, verts: g3d.nV, tex: g3d.texB, vis: g3d.vis, fly: g3d.fly, err: g3d.err, credit: g3d.credit }; }, get banner() { return bannerT > 0 ? bannerS : ''; }, get osm() { return { on: osm.on, root: !!osm.root, tiles: osm.nT, verts: osm.nV, vis: osm.vis, fly: osm.fly, err: osm.err, st: osm.st }; }, cityOn: (v) => { city.on = !!v; }, cityToggle: () => { city.on = !city.on; try { localStorage.setItem('spacetrotter.buildings', city.on ? '1' : '0'); } catch (e) { /* ignore */ } },
+    g3dToggle: () => { g3d.on = !g3d.on; try { localStorage.setItem('spacetrotter.g3d', g3d.on ? '1' : '0'); } catch (e) { /* private mode */ } }, shadowToggle: () => { shadowsOn = !shadowsOn; try { localStorage.setItem('spacetrotter.shadows', shadowsOn ? '1' : '0'); } catch (e) { /* private mode */ } }, get city() { return { on: city.on, root: !!city.root, tiles: city.nT, verts: city.nV, drawn: city.n, fly: city.fly, err: city.err }; }, get g3d() { return { on: g3d.on, root: !!g3d.root, tiles: g3d.nT, verts: g3d.nV, tex: g3d.texB, vis: g3d.vis, fly: g3d.fly, err: g3d.err, credit: g3d.credit, drawn: city.draws.slice(0, city.n).filter((d) => d.ph).map((d) => [+d.mpp.toFixed(2), +(d.fa ?? 1).toFixed(2)]) }; }, get banner() { return bannerT > 0 ? bannerS : ''; }, get osm() { return { on: osm.on, root: !!osm.root, tiles: osm.nT, verts: osm.nV, vis: osm.vis, fly: osm.fly, err: osm.err, st: osm.st }; }, cityOn: (v) => { city.on = !!v; }, cityToggle: () => { city.on = !city.on; try { localStorage.setItem('spacetrotter.buildings', city.on ? '1' : '0'); } catch (e) { /* ignore */ } },
     get tileCache() { const o = {}; tmap.forEach((v, k) => { const kd = k >>> 30, z = (k >>> 26) & 15; o[kd + "/" + z] = (o[kd + "/" + z] || 0) + (v >= 0 ? 1 : 0); }); return o; }, // PNG data URL of the next frame
     setTarget: (id) => { if (sys.idx[id] !== undefined) setTgt(sys.idx[id]); },
     act: (code) => { audioInit(); act(code); }, hold: (code, on) => { audioInit(); keys[code] = on ? 1 : 0; },
