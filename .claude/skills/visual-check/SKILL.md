@@ -21,7 +21,7 @@ Allow about 45 seconds per scene, so run it in the background and keep working. 
 | `quick.json` | 3 scenes: does it start, do Earth, the Moon and Jupiter look right |
 | `space.json` | planets, moons and the Milky Way from space |
 | `ground.json` | low flight and ground on Earth, the Moon and Mars |
-| `ui.json` | the menus on desktop, phone and Fold |
+| `ui.json` | the main screen on desktop, phone and Galaxy Z Fold 8 Ultra (open, front screen, front screen held sideways) |
 
 Options: `--only alps,io` picks scenes by name, `--size 640x360` is faster, `--query "&nog3d"` adds switches to the address, `--url` points to another server. Leave `--jobs` at 1 on a cloud machine: drawing without a graphics card already uses every processor core, and two browsers at once got stuck in tests.
 
@@ -36,10 +36,32 @@ Judge like a stranger would: what looks fake first? Write down what you see, not
 ## Is it heavier than before?
 
 ```bash
-node .claude/skills/visual-check/scripts/cost.cjs .claude/skills/visual-check/scenes/quick.json <address of the old build> <address of the new build>
+node .claude/skills/visual-check/scripts/work.cjs .claude/skills/visual-check/scenes/quick.json <address of the old build> <address of the new build>
 ```
 
-It draws the same scenes in both and prints the time per frame and the ratio. Only the ratio means something here. Space scenes are cheap and low flight over mountains is the worst case, so always include one of those. Add `--phone 1` to measure what a touch screen draws, which is less. Above about x1.3, look for savings before showing it to players with phones.
+It counts what every pixel needs: noise calls, reads from pictures and tables, and sums. Then it prints the ratio between the versions, once per pixel and once per block of 8 x 8 pixels, because a graphics card waits for the slowest pixel in a block. Always include a low flight over mountains, that is the worst case. Add `--phone 1` for what a touch screen draws. Above about x1.3, look for savings before showing it to players with phones.
+
+Do not use a stopwatch on a machine without a graphics card. Such a machine also calculates the code behind an `if` that is false (measured: 22 ms, and 2 ms without that code). A real card skips it. One version looked twice as slow here and needed only half the work.
+
+The real speed needs a real device: in the game's menu, "Run benchmark" flies a fixed route for one minute and shows "GPU avg" in milliseconds. Ask the user for that number from both versions.
+
+## Menus and controls
+
+The game must work on a phone, a Fold and a PC, so check all of them after every change to a panel, a button or the flying.
+
+```bash
+node .claude/skills/visual-check/scripts/menus.cjs <address> out/menus --screens cover,open,coverside,phone,pc
+node .claude/skills/visual-check/scripts/fly.cjs <address> --screens pc,cover
+node .claude/skills/visual-check/scripts/tutorial.cjs <address> out/tutorial cover,open,coverside,pc
+```
+
+`menus.cjs` opens every panel like a player, takes a picture of each (2 to 5 minutes per screen) and lists what lies outside the screen, what is too small for a finger and what is too small to read. It cannot see ugly line breaks or a panel that hides something important, so look at the pictures too. `--only menu,map` runs a few panels.
+
+`fly.cjs` flies with keys, mouse and fingers and checks what players notice first: the ship stops when you let go or leave the game, the same mouse way always turns the view equally far, a resting thumb does nothing, Back closes panels, landing works, and a cruise arrives even when the planet you stand on is in the way. It takes about 3 minutes per screen and says `ok` or `WRONG` for each rule. Run it alone, because a busy machine gives few frames per second and then the numbers mean little.
+
+`tutorial.cjs` plays the whole first-run tutorial and does what each step asks. It tells when a step never ends, when its text covers the thing it talks about, and when a button cannot be reached. Every new player sees the tutorial first, so run it after changes to panels, buttons or controls.
+
+All three draw nothing while they work, that is why they are quick. They say nothing about real speed or how it feels in the hand: ask the user to try that.
 
 ## Would Firefox take it?
 
@@ -61,9 +83,9 @@ Firefox reads shaders with its own program, which refuses some things that Chrom
 - `sun: {"elev": 10, "side": "am"}` turns the clock until the Sun stands 10 degrees up in the morning (or `pm`). Low Sun shows shapes best on the Moon and Mars.
 - `weather`: `clear`, `cloudy`, `rain`, `snow`, `storm`. `js`: any extra line to run in the page.
 - `day: 1` turns the clock until the space station is over the day side; then `"tele": ["iss", 3.4, 0.7, 0.35]` looks at it.
-- `ui`: `true`, `"phone"` or `"fold"` keeps the menus in the picture.
+- `ui`: `true`, `"phone"`, `"fold"` (inner screen of a folding phone) or `"cover"` (its narrow front screen, 344 wide) keeps the menus in the picture. After any change to buttons or on-screen text, look at all of them: the front screen breaks first.
 - The script loads all maps with drawing switched off, which is fast, and then draws only the last `minF` frames (3). `quiet` (seconds without downloads) and `max` (longest wait in seconds, 60) decide when loading is over. If ground looks blurry, raise `max` first.
-- Keep dates in the list explicit. A scene without a date keeps the date of the scene before it, which once gave a picture of the Moon at midnight.
+- Give each scene its own date when light, clouds or the turn of a planet matter. Without one it uses 20 June 2026, 12:00 UTC. For before and after pictures use the same list for both versions: Saturn from two lists once showed two different seasons.
 
 ## Things that will fool you
 

@@ -29,7 +29,7 @@ Good: "You are looking at a volcano as wide as Poland. Its slope is so gentle th
 - Some numbers change: how many moons, how many exoplanets, which missions are active. Look these up again each time and write them so that they age well ("more than 270 moons").
 - Landing sites and craters: check the position on the map picture, not only in a table, because the game puts the player exactly there (`visual-check` can take the picture).
 - Say in the commit message where each new fact comes from.
-- **Never copy a number from the height meter.** Height, speed and target distance on screen are in game metres: beside the space station the meter says 80 km, in reality it is about 420. Near any world the real value is 5.31 times larger. The info cards are right.
+- **Numbers on screen are real, the model is not.** Height, speed and distance are shown in true kilometres (`realTo`, `realK`, `fmtD`, `fmtV`), while the worlds in the code are 5.3 times smaller and stand much closer together. Never copy a game metre from the code or from `view().alt` into a text. Mountains are drawn 2 times too high on Earth, 1.5 times on the Moon and Mars; the credits box says so.
 
 ## Formats (all in `src/SpaceTrotter.jsx`)
 

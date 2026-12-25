@@ -22,7 +22,7 @@ The Sun is at the origin of the maths, but all positions sent to the graphics ca
 
 ## Traps
 
-- **1:5 world.** Game metres are a fifth of real metres on Earth. Heights in the shaders are in planet radii: one real metre = `1.57e-7` in truth, but mountains are drawn with `3.1e-7` per metre, twice as tall, because flat-looking mountains disappoint.
+- **1:5 world.** Game metres are a fifth of real metres on Earth. The numbers a player sees are turned back into real ones by `realTo` and `realK`, so never print a game metre. Heights in the shaders are in planet radii: one real metre = `1.57e-7` in truth, but mountains are drawn with `3.1e-7` per metre, twice as tall, because flat-looking mountains disappoint.
 - **`//` inside the one-line shader text** swallows the rest of that line. Put comments only at the end of a line.
 - **Shader mistakes do not stop the program.** The picture just stays black. The message is only in the browser console.
 - **`const` before use.** `createEngine` is one long function. A setting that reads something declared further down crashes the whole game at start ("Cannot access … before initialization").
@@ -30,6 +30,9 @@ The Sun is at the origin of the maths, but all positions sent to the graphics ca
 - **Sharp near, simple far.** Pass the size of one pixel on the ground (`fp`) to every pattern and stop adding detail finer than that. Otherwise the picture crawls and flickers when you fly.
 - **Repeating grain** (a crosshatch on the sea or on Venus) comes from starting every ray at a jittered place with too few steps. Use less jitter from far away or more steps, not blur.
 - **Dirty ridges.** Dashes in the sky above far mountains are rays that skimmed along a ridge until their steps ran out: let the last steps grow. A thin dark line along a ridge is the slope just behind it, which faces away from the eye: bend that normal back towards the viewer.
+- **Rings of different brightness on a planet seen from far away.** The search for the ground may stop a fraction of a pixel above it. From far away that is higher than Mars' dust layer, so some rings lose their haze. Work out the haze and the sunlight down to the exact ground, but keep the point for shading and shadows just above it: a point a hair below lies in its own shadow, and slopes get black dots.
+- **A pale, washed-out Mars.** Dust is not air: it throws light forward. With the Sun behind you it hardly veils the ground, so do not give it the scattering of air when the camera is in space.
+- **A thin straight line across the ground that never moves** is the edge between two height tiles. Every tile is read and smoothed on its own, and a filter that repeats the edge pixel ends too high or too low on a slope: on Mars that made false cliffs of up to 2.9 km. Let the slope go on past the edge instead (mirror through the edge pixel), when you smooth and when you read the outer half pixel.
 
 ## Numbers from nature
 
@@ -51,7 +54,8 @@ When a picture looks wrong, read a few pixels as numbers and compare them with a
 
 The game must stay smooth on a phone. The heavy part is work per pixel: `fsB` fills the whole screen when you fly low.
 
-- Measure before and after with `cost.cjs` from the `visual-check` skill. It compares two versions on the same machine. More than about 1.3 times the old cost needs a good reason, or a switch that only turns it on for strong machines (`g.fx.z` is 1 for high quality and 0 for low).
+- Count before and after with `work.cjs` from the `visual-check` skill. A stopwatch on a machine without a graphics card gives wrong answers. More than about 1.3 times the old cost needs a good reason, or a switch that only turns it on for strong machines (`g.fx.z` is 1 for high quality and 0 for low).
+- **First remove work that nobody sees.** When a real picture replaces a drawn pattern, the drawing is often still calculated and then covered. Found here: 23 layers of noise per pixel for a painted Milky Way under NASA's star map, city lights in full daylight, drawn clouds under the cloud photo, drawn land under the satellite photo. An `if` around each of them gives the same picture for less.
 - Costs a lot: every extra step along the ground ray or the air ray, a map lookup per step, `atan2`/`tan`/`log` per step, several layers of noise.
 - Costs almost nothing: a ready-made picture (one lookup replaces hundreds of noise calculations), sums done once per frame in JavaScript, anything per corner point instead of per pixel.
 - The game lowers its resolution by itself when it gets slow, so "slow" shows up as "blurry" on weak machines.

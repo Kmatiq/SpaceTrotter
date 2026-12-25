@@ -5,7 +5,7 @@
 Fly your own ship from orbit down to street level: real satellite imagery and terrain, real 3D cities, planets
 where they are today, 900 real stars and other galaxies. No install, no account. It runs on phones too.
 
-**▶ Play: https://kmatiq.github.io/SpaceTrotter/** · [Download as one file](https://kmatiq.github.io/SpaceTrotter/spacetrotter.html) (564 KB, double-click to play)
+**▶ Play: https://kmatiq.github.io/SpaceTrotter/** · [Download as one file](https://kmatiq.github.io/SpaceTrotter/spacetrotter.html) (576 KB, double-click to play)
 
 <p align="center"><img src="docs/media/manhattan_dive.gif" width="49%" alt="Diving from space down to Manhattan as a thunderstorm rolls in"> <img src="docs/media/paris_orbit.gif" width="49%" alt="Flying around the Eiffel Tower in photorealistic 3D at golden hour"></p>
 
@@ -22,7 +22,7 @@ where they are today, 900 real stars and other galaxies. No install, no account.
 
 ## Tiny
 
-The whole game (engine, shaders, UI and data) is **one 572 KB JavaScript file, 214 KB gzipped**. Everything you see is
+The whole game (engine, shaders, UI and data) is **one 584 KB JavaScript file, 220 KB gzipped**. Everything you see is
 either generated on the GPU (WebGPU) or streamed as open data while you fly. Only two things are stored with the game:
 a star map of the Milky Way (1.7 MB, 0.4 MB on phones) and NASA's space station model (3.3 MB, loaded when you get near).
 
@@ -46,7 +46,8 @@ a star map of the Milky Way (1.7 MB, 0.4 MB on phones) and NASA's space station 
 
 **Controls:** WASD + mouse (`F` supercruise, `/` find, `N` map, `Y` time speed, `K` pause time, `P` photo, `H` help). The clock
 (top left) runs in real time; tap it to speed time up or pick any date. On phones: a stick on the
-left, look on the right.
+left, look on the right, and slide the thumb on BOOST, UP or DOWN to steer at the same time. The menu has look speed and
+flipped up/down.
 
 ## Data sources
 

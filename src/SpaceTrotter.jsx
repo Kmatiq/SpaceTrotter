@@ -24,7 +24,7 @@ registerStarSystem({
     { id: 'earth', name: 'Earth', fact: 'The only known world with life - and with you.', type: 'planet', radius: 1, orbit: { au: 1, period: 1500, phase: 0.4 }, spin: { period: 600, tilt: 23.4 },
       surface: { c: [[0.07, 0.15, 0.04], [0.33, 0.26, 0.15], [0.004, 0.025, 0.08], [0.85, 0.88, 0.93], 0], ocean: 0.03, scale: 1.7, height: 0.006, mix: 0.35, caps: 0.86, lights: 1, specular: 1, seed: 7, maps: 'earth' },
       atmosphere: { height: 0.025, rayleigh: [0.046, 0.108, 0.265], mie: 0.025, g: 0.8, clouds: 0.38, cloudHeight: 0.0035, cloudSpeed: 0.02 } },
-    { id: 'luna', name: 'Luna', fact: 'Always shows the same face to Earth.', type: 'moon', parent: 'earth', radius: 0.273, orbit: { pr: 14, period: 400, inc: 5, phase: 2 }, spin: { period: 400, tilt: 1.5 },
+    { id: 'luna', name: 'Moon', fact: 'Always shows the same face to Earth.', type: 'moon', parent: 'earth', radius: 0.273, orbit: { pr: 14, period: 400, inc: 5, phase: 2 }, spin: { period: 400, tilt: 1.5 },
       surface: { c: [[0.44, 0.43, 0.42], [0.17, 0.17, 0.18], 0, 0, 0], scale: 1.6, height: 0.003, craters: 0.55, craterScale: 8, mix: 1.8, seed: 11, maps: 'moon' } },
     { id: 'iss', name: 'ISS', fact: 'The International Space Station: 109 m wide, 400 km up, crewed since 2000.', type: 'station', parent: 'earth', size: 55, norad: 25544, model: 0 },
     { id: 'tiangong', name: 'Tiangong', fact: "China's space station, crewed since 2021.", type: 'station', parent: 'earth', size: 30, norad: 48274, model: 1 },
@@ -507,7 +507,7 @@ export const LANDMARKS3D = [
 ];
 /* ============================== WGSL (single module, all entry points) ============================== */
 const WGSL = /*wgsl*/`
-struct G{vp:mat4x4f,rt:vec4f,up:vec4f,fw:vec4f,res:vec4f,sun:vec4f,sc:vec4f,mi:vec4f,ss:vec4f,wp:vec4f,fx:vec4f,wv:vec4f,gx:vec4f,hA:vec4f,hE:vec4f,hN:vec4f,hU:vec4f,hT:vec4f,oA:vec4f,oB:vec4f,wA:vec4f,wB:vec4f,wC:vec4f,wD:vec4f,px:vec4f,vd:vec4f};// px: how loaded the real sky / Jupiter / cloud photo are; vd: camera forward etc. wA..wD: local weather (centre dir Earth-fixed, weight | cover,rain,snow,storm | up at camera, camera strength | flash)// oA/oB: eclipse casters (Earth, Moon) cam-rel + radius
+struct G{vp:mat4x4f,rt:vec4f,up:vec4f,fw:vec4f,res:vec4f,sun:vec4f,sc:vec4f,mi:vec4f,ss:vec4f,wp:vec4f,fx:vec4f,wv:vec4f,gx:vec4f,hA:vec4f,hE:vec4f,hN:vec4f,hU:vec4f,hT:vec4f,oA:vec4f,oB:vec4f,wA:vec4f,wB:vec4f,wC:vec4f,wD:vec4f,px:vec4f,vd:vec4f,nb:vec4f};// px: how loaded the real sky / Jupiter / cloud photo are; vd: camera forward etc. wA..wD: local weather (centre dir Earth-fixed, weight | cover,rain,snow,storm | up at camera, camera strength | flash)// oA/oB: eclipse casters (Earth, Moon) cam-rel + radius
 struct Body{d:array<vec4f,16>};
 struct Inst{a:vec4f,q:vec4f,b:vec4f};
 struct Hud{a:vec4f,c:vec4f,b:vec4f};
@@ -611,19 +611,18 @@ struct TR{h:f32,n:vec3f,f:f32,c:f32,m:f32};
  return VB(g.vp*vec4f(b[0].xyz+cube(v)*h,1.),i);}
 // ---- streamed real maps (Earth: Sentinel-2 cloudless + Terrarium elevation, Moon: LRO WAC); procedural fallback ----
 fn tfind(k:u32)->i32{var h=(k*2654435761u)>>20u;for(var i=0;i<16;i++){let e=TH[h&4095u];if(e.x==k){return i32(e.y);}if(e.x==0xffffffffu){return -1;}h+=1u;}return -1;}
-fn tuv(n:vec3f,eq:bool)->vec2f{let lo=atan2(-n.z,n.x);let la=asin(clamp(n.y,-1.,1.));
- if(eq){return vec2f((lo+PI)/PI,(PI*.5-la)/PI);}let m=clamp(la,-1.4844,1.4844);return vec2f((lo+PI)/(2.*PI),(1.-log(tan(m)+1./cos(m))/PI)*.5);}
+fn tuv(n:vec3f,eq:bool)->vec2f{let lo=atan2(-n.z,n.x);
+ if(eq){return vec2f((lo+PI)/PI,(PI*.5-asin(clamp(n.y,-1.,1.)))/PI);}let s=clamp(n.y,-.99627,.99627);return vec2f((lo+PI)/(2.*PI),.5-log((1.+s)/(1.-s))/(4.*PI));}
 fn tsel(kind:u32,uv:vec2f,zd:f32,zm:i32,eq:bool,yo:u32)->vec4f{var z=min(i32(max(zd,0.)),zm);
  loop{if(z<0){break;}let s=f32(1u<<u32(z));let t=uv*s;let w=select(s,s*2.,eq);
   let ix=u32(clamp(floor(t.x),0.,w-1.));let iy=u32(clamp(floor(t.y),0.,s-1.));
   let L=tfind((kind<<30u)|(u32(z)<<26u)|((iy+yo)<<13u)|ix);if(L>=0){return vec4f(f32(L),(t-floor(t))*256.,f32(z));}z-=1;}
  return vec4f(-1.);}
 fn dec(c:vec4f)->f32{return c.r*65280.+c.g*255.+c.b*.99609375-32768.;}// Terrarium RGB -> metres
-var<private> eT:vec4f=vec4f(-1.);var<private> eZ:i32=-1;// the last height tile used: corner x, y, tiles across, layer; and its zoom
-fn elev(n:vec3f,fp:f32)->vec2f{let zd=log2(6.2832/(256.*fp));let z=min(i32(max(zd,0.)),12);let uv=tuv(n,false);var r=vec4f(-1.);
- if(z==eZ){let t=uv*eT.z-eT.xy;if(all(t>=vec2f(0.))&&all(t<vec2f(1.))){r=vec4f(eT.w,t*256.,f32(z));}}
- if(r.x<0.){r=tsel(1u,uv,zd,12,false,0u);if(r.x<0.){return vec2f(0.);}if(i32(r.w)==z){let s=f32(1u<<u32(z));eT=vec4f(floor(uv*s),s,r.x);eZ=z;}}
- let L=i32(r.x);let q=r.yz-.5;let i=vec2i(floor(q));let f=q-floor(q);let c0=clamp(i,vec2i(0),vec2i(255));let c1=clamp(i+1,vec2i(0),vec2i(255));
+var<private> eT:vec3f=vec3f(-1.);var<private> eZ:i32=-1;var<private> eF:vec4f=vec4f(0.);// the last height tile: corner x, y wanted and the layer found for it; its zoom; and corner x, y, tiles across of the found one
+fn elev(n:vec3f,fp:f32)->vec2f{let zd=log2(6.2832/(256.*fp));let z=min(i32(max(zd,0.)),12);let uv=tuv(n,false);let k=floor(uv*f32(1u<<u32(z)));
+ if(z!=eZ||any(k!=eT.xy)){let r=tsel(1u,uv,zd,12,false,0u);let sf=f32(1u<<u32(max(r.w,0.)));eT=vec3f(k,r.x);eZ=z;eF=vec4f(floor(uv*sf),sf,0.);}
+ if(eT.z<0.){return vec2f(0.);}let L=i32(eT.z);let q=(uv*eF.z-eF.xy)*256.-.5;let c0=clamp(vec2i(floor(q)),vec2i(0),vec2i(254));let c1=c0+1;let f=q-vec2f(c0);
  let a=dec(textureLoad(TA,c0,L,0));let bb=dec(textureLoad(TA,vec2i(c1.x,c0.y),L,0));let c=dec(textureLoad(TA,vec2i(c0.x,c1.y),L,0));let d=dec(textureLoad(TA,c1,L,0));
  return vec2f(mix(mix(a,bb,f.x),mix(c,d,f.x),f.y),1.);}
 // Helsinki photo texel at zoom 18 (origin-relative), computed from the offset to the camera's ground point: exact in f32 even at 0.3 m/px
@@ -655,11 +654,11 @@ fn albedo(mm:f32,n:vec3f,fp:f32,pr:vec3f)->vec4f{let eq=mm>1.5;
 // colour-shaded altimetry (LOLA / MOLA): hue runs blue (low) -> cyan -> green -> yellow -> red / white (high); hillshading only changes brightness
 fn d16(c:vec4f)->f32{return (c.r*65280.+c.g*255.)/65535.;}// relief tiles: height pre-decoded on the CPU
 fn relief(n:vec3f,fp:f32,ms:bool)->vec2f{let r=tsel(select(2u,3u,ms),tuv(n,true),log2(3.1416/(256.*fp)),5,true,4096u);if(r.x<0.){return vec2f(0.);}
- let L=i32(r.x);let q=r.yz-.5;let i=vec2i(floor(q));let f=q-floor(q);let c0=clamp(i,vec2i(0),vec2i(255));let c1=clamp(i+1,vec2i(0),vec2i(255));
+ let L=i32(r.x);let q=r.yz-.5;let c0=clamp(vec2i(floor(q)),vec2i(0),vec2i(254));let c1=c0+1;let f=q-vec2f(c0);
  let a=d16(textureLoad(TA,c0,L,0));let bb=d16(textureLoad(TA,vec2i(c1.x,c0.y),L,0));let c=d16(textureLoad(TA,vec2i(c0.x,c1.y),L,0));let d=d16(textureLoad(TA,c1,L,0));
  return vec2f(mix(mix(a,bb,f.x),mix(c,d,f.x),f.y),1.);}
 fn terrMap(b:array<vec4f,16>,n:vec3f,fp:f32)->TR{
- let s=b[5].w*90.;let dt=fbm(n*s+vec3f(b[8].w),max(lod(fp,s)-1.,0.),.5);let da=b[4].w*.04;
+ let s=b[5].w*90.;let da=b[4].w*.04;var dt=vec4f(0.);if(b[12].w>1.5){dt=fbm(n*s+vec3f(b[8].w),max(lod(fp,s)-1.,0.),.5);}
  if(b[12].w>3.5){if(tsel(2u,tuv(n,true),0.,0,true,u32(2048.5+256.*(b[12].w-4.))).x<0.){return TR(0.,vec3f(0.),0.,0.,0.);}return TR(dt.x*da*.4,dt.yzw*s*da*.4,.5,0.,1.);}// Mercury: MESSENGER photo (shading is in the photo), fine procedural grain only
  if(b[12].w>1.5){let ms=b[12].w>2.5;if(tsel(select(2u,3u,ms),tuv(n,true),0.,0,true,0u).x<0.){return TR(0.,vec3f(0.),0.,0.,0.);}
   let e=relief(n,fp,ms);if(e.y<.5){return TR(dt.x*da,dt.yzw*s*da,1.,0.,1.);}// Moon / Mars: photo + real altimetry relief (+ fine procedural detail)
@@ -681,7 +680,11 @@ fn terr(b:array<vec4f,16>,n:vec3f,fp:f32)->TR{
  if(b[8].x>0.){let cs=b[8].y;let c=crats(n*cs+sd*1.3,clamp(log2(.5/(fp*cs))/1.26,0.,5.));h+=b[8].x*c.x/cs;gr+=b[8].x*c.yzw;cr=c.x;}
  return TR(h,gr,f.x,cr,0.);}
 // ground height only, for marching rays and for the feet of buildings (no slopes, no grain: about a third of the cost of terr)
-fn hgt(b:array<vec4f,16>,n:vec3f,fp:f32)->f32{if(abs(b[12].w-1.)<.1){let e=elev(n,fp);if(e.y>.5){return max(e.x,0.)*3.1e-7;}}return terr(b,n,fp).h;}
+var<private> bK:i32=-1;// is the base photo of this world there? (asked once per pixel)
+fn hgt(b:array<vec4f,16>,n:vec3f,fp:f32)->f32{if(abs(b[12].w-1.)<.1){let e=elev(n,fp);if(e.y>.5){return max(e.x,0.)*3.1e-7;}}
+ if(b[12].w>1.5&&b[12].w<3.5){let ms=b[12].w>2.5;if(bK<0){bK=select(0,1,tsel(select(2u,3u,ms),tuv(n,true),0.,0,true,0u).x>=0.);}if(bK>0){let e=relief(n,fp,ms);if(e.y>.5){let s=b[5].w*90.;
+  return (select(-9100.,-8200.,ms)+e.x*select(19800.,29400.,ms))*select(8.6e-7,4.4e-7,ms)+fbm(n*s+vec3f(b[8].w),max(lod(fp,s)-1.,0.),.5).x*b[4].w*.04;}}}
+ return terr(b,n,fp).h;}
 // long shadows of mountains and crater rims when the Sun is low
 fn tshad(b:array<vec4f,16>,p:vec3f,L:vec3f,fp:f32,hm:f32)->f32{var t=max(fp*5.,2e-5);var s=1.;OCM=3.;for(var i=0;i<16;i++){let q=p+L*t;let r=length(q);if(r>1.+hm){break;}let h=r-1.-hgt(b,q/r,max(fp*2.,t*.03));s=min(s,h/(t*.022));if(s<-1.){break;}t+=max(h*.6,t*.22);}OCM=16.;return smoothstep(-1.,1.,s);}
 fn wxS(n:vec3f)->vec3f{// live IR: (brightness, data weight, clear-sky brightness nearby)
@@ -690,7 +693,8 @@ fn wxS(n:vec3f)->vec3f{// live IR: (brightness, data weight, clear-sky brightnes
 fn lwk(b:array<vec4f,16>,n:vec3f)->f32{if(g.wA.w<=0.||abs(b[12].w-1.)>.1){return 0.;}return smoothstep(.987,.995,dot(n,g.wA.xyz))*g.wA.w;}// the weather you picked, over one region (an overcast deck reaches the horizon)
 fn vph(n:vec3f,l:f32)->vec2f{return textureSampleLevel(vcT,smr,vec2f(atan2(-n.z,n.x)/6.2832+.5,.5-asin(clamp(n.y,-1.,1.))/3.14159),l).rg;}
 fn storm(b:array<vec4f,16>,n:vec3f)->f32{var s=0.;if(b[15].y>0.){let w=wxS(n);s=smoothstep(.65,.78,w.x)*w.y*b[15].y*smoothstep(.8,.7,abs(n.y));}return mix(s,g.wB.w,lwk(b,n));}// deep convection: the coldest, highest cloud tops
-fn cloud(b:array<vec4f,16>,n:vec3f,fp:f32)->f32{
+fn cloud(b:array<vec4f,16>,n:vec3f,fp:f32)->f32{let k0=lwk(b,n);if(k0>=1.&&g.wB.x<=0.){return 0.;}// a sky you have cleared
+ if(k0<=0.&&fp>.0022&&g.px.z>=1.&&abs(b[12].w-1.)<.1){let s=vph(n,clamp(log2(fp*651.9)-.4,0.,7.));if(s.y>.999){return s.x;}}// far away the photo alone is enough
  let td=b[15].w;let p=ry(n,td*.05);let w=fbm(p*3.+vec3f(td*.11,0.,td*.07),4.,.5);// clouds drift and change with game time (days), not wall time
  let f=fbm(p*7.+w.yzw*.04+vec3f(w.x*.6)+vec3f(0.,td*.23,0.),min(lod(fp,7.),mix(8.,11.,g.fx.z)),.56).x;let th=.3-b[11].w*.55;
  let a=smoothstep(th,th+.35,f)*smoothstep(th-.15,th+.6,f);var r=a;
@@ -725,11 +729,11 @@ fn sunT(b:array<vec4f,16>,p:vec3f,L:vec3f)->vec3f{
 struct AT{c:vec3f,t:vec3f};
 fn atmo(b:array<vec4f,16>,ro:vec3f,rd:vec3f,t0:f32,t1:f32,L:vec3f,dt:f32,E:vec3f)->AT{
  let H=b[11].x;let hr=H*.18;let hm=H*.07;let bR=b[12].xyz/hr;let bM=b[11].y/hm;
- let N=i32(mix(7.,12.,g.fx.z));let ds=(t1-t0)/f32(N);var od=vec2f(0.);var oz=0.;var sR=vec3f(0.);var sM=vec3f(0.);var sS=vec3f(0.);let bO=ozB(b);
+ let N=i32(max(mix(7.,12.,g.fx.z)*clamp(.4+.6*(t1-t0)/H,.4,1.),4.)+.5);let ds=(t1-t0)/f32(N);var od=vec2f(0.);var oz=0.;var sR=vec3f(0.);var sM=vec3f(0.);var sS=vec3f(0.);let bO=ozB(b);
  let ins=t0<1e-6;for(var i=0;i<N;i++){let x=(f32(i)+dt)/f32(N);let p=ro+rd*(t0+(t1-t0)*select(x,x*x,ins));let w=ds*select(1.,2.*x,ins);let r=length(p);let h=max(r-1.,0.);let d=exp(-h/vec2f(hr,hm))*w;let z=ozo(h,H)*w*.5;od+=d*.5;oz+=z;
   let l=odL(p,L,1.+H,hr,hm);let Tv=exp(-(bR*od.x+bM*1.1*od.y+bO*oz));let T=Tv*exp(-(bR*l.x+bM*1.1*l.y+bO*l.z))*l.w;od+=d*.5;oz+=z;sR+=T*d.x;sM+=T*d.y;sS+=Tv*(bR*d.x+bM*d.y)*msL(b,dot(p,L)/r);}
- let mu=dot(rd,L);let gg=b[11].z;let pR=.0597*(1.+mu*mu);let pM=.0796*(1.-gg*gg)/pow(1.+gg*gg-2.*gg*mu,1.5);
- return AT((sR*bR*pR+sM*bM*pM+sS)*E*3.5,exp(-(bR*od.x+bM*1.1*od.y+bO*oz)));}
+ let mu=dot(rd,L);let gg=b[11].z;let du=select(0.,smoothstep(H*.2,H,length(ro)-1.),abs(b[12].w-3.)<.5);let pR=mix(.0597*(1.+mu*mu),.0597/pow(1.25-mu,1.5),du);let pM=.0796*(1.-gg*gg)/pow(1.+gg*gg-2.*gg*mu,1.5);
+ return AT((sR*bR*pR+sM*bM*pM+sS*(1.-.5*du))*E*3.5,exp(-(bR*od.x+bM*1.1*od.y+bO*oz)));}
 fn jet(la:f32)->f32{let a=abs(la);return exp(-la*la*60.)+.5*cos((a-.41)*26.)*smoothstep(.15,.3,a)*smoothstep(1.25,.8,a);}// Jupiter's winds: fast eastward at the equator, then alternating jets
 fn gasMap(n:vec3f,fp:f32)->vec3f{let la=asin(clamp(n.y,-1.,1.));let lo=atan2(-n.z,n.x);let T=g.mi.x*.04;let f0=fract(T);let f1=fract(T+.5);let w=abs(1.-2.*f0);let v=jet(la)*.012;
  let k=smoothstep(.004,.0006,fp);var wp=vec2f(0.);var gr=0.;if(k>0.){let q=fbm(n*vec3f(38.,120.,38.)+vec3f(g.mi.x*.01,0.,0.),clamp(log2(.5/(fp*120.))+1.,1.,8.),.55);wp=vec2f(q.y,q.w)*.00002*k;gr=q.x*k;}// closer than the photo's own pixels: fine cloud detail
@@ -794,7 +798,7 @@ fn aur(ro:vec3f,rd:vec3f,tmax:f32,L:vec3f,dt:f32)->vec3f{
  if(1./(dn*pa)<1.2){let px=bm/(dn*pa);let k=exp(-px*px*2.);if(k<.01){discard;}
   let al=mix(b[3].xyz,b[4].xyz,.4)*E*(.35+.65*max(dot(L,normalize(ro)),0.));let cv=clamp(1.6/(dn*pa),.15,1.)*k;
   return FO(vec4f(al*cv,cv),zdep(b[1].x,rdw));}
- var tS=-1.;var cov=1.;let c0=an*(dn+1.);let ds=bb*bb-c0;
+ var tS=-1.;var gE=0.;var cov=1.;let c0=an*(dn+1.);let ds=bb*bb-c0;
  if(ds>=0.&&bb<0.){tS=c0/(-bb+sqrt(ds));}
  cov=clamp(.5-(bm-1.)/fpc,0.,1.);if(tS<0.&&cov>0.){tS=tc;}
  // terrain heightfield raymarch (real silhouettes close-up)
@@ -803,7 +807,7 @@ fn aur(ro:vec3f,rd:vec3f,tmax:f32,L:vec3f,dt:f32)->vec3f{
   if(d2>0.){let sq=sqrt(d2);let te=select(ct/(-bb+sq),0.,ct<0.);let tx=-bb+sq;
    if(tx>0.&&hm/(max(te,1e-7)*pa)>.6){var t=te;var hit=true;let fm=max(te*pa,hm*.02);
     OCM=mix(5.,7.,g.fx.z);var cv=false;var dl=1.;let mapd=b[12].w>.5&&b[12].w<3.5;let lo=select(fm*4.,select(4e-5,9e-6,b[12].w<1.5),mapd);var tp=te;let ns=select(56,96,g.fx.z>.5);for(var i=0;i<ns;i++){let p=ro+rd*t;let r=length(p);let fg=select(lo,clamp(t*pa*1.5,lo,fm*4.),mapd);let d=r-1.-hgt(b,p/r,fg);dl=d;
-      if(d<t*pa*.35){cv=true;if(d<0.&&mapd){var a0=tp;var a1=t;for(var j=0;j<6;j++){let m=(a0+a1)*.5;let q=ro+rd*m;let s=length(q);if(s-1.-hgt(b,q/s,fg)<0.){a1=m;}else{a0=m;}}t=a1;}break;}// went under a ridge: halve back to its surface
+      if(d<t*pa*.35){cv=true;if(d<0.&&mapd){var a0=tp;var a1=t;for(var j=0;j<6;j++){let m=(a0+a1)*.5;let q=ro+rd*m;let s=length(q);if(s-1.-hgt(b,q/s,fg)<0.){a1=m;}else{a0=m;}}t=a0;gE=a1-a0;}else if(d>0.){gE=min(d/max(-dot(rd,p)/r,.2),t*pa);}break;}// went under a ridge: halve back to just above its surface (a point below would lie in its own shadow); gE = the last bit to the exact ground, for the air
       tp=t;let fi=f32(i)/f32(ns);t+=max(d*mix(.55,.95,fi),t*pa*(.5+4.*fi+250.*pow(max(fi-.6,0.),2.)));if(t>tx){hit=false;break;}}
     if(hit&&!cv&&dl>t*pa*3.&&bm>1.){hit=false;}// ran out of steps still clear of the ground: that is sky skimming the horizon, not ground (no false band above the horizon)
     tS=select(-1.,t,hit);if(hit){cov=1.;}OCM=16.;}}}
@@ -812,8 +816,8 @@ fn aur(ro:vec3f,rd:vec3f,tmax:f32,L:vec3f,dt:f32)->vec3f{
  if(tS>0.){let p=ro+rd*tS;let n=normalize(p);var N=n;var col:vec3f;var spec=0.;var em=vec3f(0.);var rough=.3;
   if(gas){col=gasCol(b,n,fpS);}else{
    var T=terr(b,n,fpS);let mm=b[12].w;if(mm>1.5&&mm<2.5&&fpS<4e-5){let cs=1.16e4;let c=crats(n*cs,clamp(log2(.5/(fpS*cs))/1.26,0.,5.));T.n+=c.yzw*.34*smoothstep(4e-5,1e-5,fpS);}N=normalize(n-(T.n-dot(T.n,n)*n));
-   let m=fbm(n*b[5].w*1.1+vec3f(5.1),5.,.5).x;let ol=select(b[3].w,0.,T.m>.5&&mm<1.5);let hr=T.h/max(b[4].w,1e-6);
-   var wat=ol>-5.&&T.f<ol;var A=vec4f(0.);if(mm>.5){A=albedo(mm,n,fpS,g.hA.xyz+rd*tS);}
+   let ol=select(b[3].w,0.,T.m>.5&&mm<1.5);let hr=T.h/max(b[4].w,1e-6);
+   var wat=ol>-5.&&T.f<ol;var A=vec4f(0.);if(mm>.5){A=albedo(mm,n,fpS,g.hA.xyz+rd*tS);}var m=0.;if(A.w<.5){m=fbm(n*b[5].w*1.1+vec3f(5.1),5.,.5).x;}let nite=dot(n,L)<.08;
    if(A.w>.5){if(T.m<.5){wat=A.b>A.r*1.2&&A.b>A.g*.85&&dot(A.rgb,vec3f(.3,.6,.1))<.07;N=n;}else if(mm<1.5){let land=A.g>A.b*1.2||A.r>A.b*1.15;let lake=A.b>A.g*.9&&A.b>A.r*1.15&&dot(A.rgb,vec3f(.3,.6,.1))<.03&&dot(T.n,T.n)<5e-2;wat=T.f<-.012||(T.f<=.0005&&!land)||lake;}let gs=b[5].w*3000.;let go=clamp(lod(fpS,gs),0.,7.);col=select(mix(vec3f(dot(A.rgb,vec3f(.3,.55,.15))),A.rgb,mix(1.12,.72,smoothstep(2e-5,8e-4,fpS)))*mix(.85,.8,smoothstep(2e-5,8e-4,fpS)),A.rgb*select(select(vec3f(2.5),mix(vec3f(.86,1.,.73),vec3f(1.04,.94,.6),smoothstep(5e-5,8e-4,fpS)),mm>2.5),vec3f(1.1),mm>4.5),mm>1.5)*(1.+.45*fbm(n*gs,go,.55).x*min(go*.5,1.)*select(1.,.1,A.w>1.9));// ground grain where the photo runs out of pixels
    if(wat&&mm<1.5){spec=b[14].w;}else{wat=false;}
    if(mm<1.5&&!wat){col*=mix(vec3f(1.),vec3f(.92,1.04,.9),smoothstep(5e-5,6e-4,fpS));}
@@ -827,12 +831,12 @@ fn aur(ro:vec3f,rd:vec3f,tmax:f32,L:vec3f,dt:f32)->vec3f{
    let aa=b[7].w;
    if(aa>0.&&A.w<.5){let r1=1.-abs(vn(n*b[5].w*5.+vec3f(3.3)).x);let r2=1.-abs(vn(n*b[5].w*17.+vec3f(1.1)).x);col=mix(col,b[7].xyz,clamp(aa*(pow(r1,40.)+.6*pow(r2,70.)+.25*smoothstep(.3,.7,m)),0.,1.));}
    if(aa<0.&&A.w<.5){let f=fbm(n*b[5].w*3.+vec3f(9.),5.,.55).x;col=mix(col,b[7].xyz,smoothstep(.18,.38,f)*min(-aa,1.));em+=vec3f(1.,.32,.05)*smoothstep(.46,.56,f)*3.*-aa;}
-   if(b[10].w>0.&&!wat&&mm>.5&&mm<1.5){let nl=nlight(n,fpS);if(nl>=0.){let nt=smoothstep(.08,-.18,dot(n,L));let zd=log2(6.2832/(256.*fpS));let k=smoothstep(7.5,11.,zd);let lu=dot(A.rgb,vec3f(.3,.55,.15));let sat=max(A.r,max(A.g,A.b))-min(A.r,min(A.g,A.b));let urb=smoothstep(.03,.12,lu)*smoothstep(.1,.03,sat);let LS=select(2.4e5,1.2e6,zd>15.);let pc=n*LS;let ci=floor(pc);let fr=pc-ci;let hh=hu(vec3i(ci));let lp=vec3f(f32(hh&255u),f32((hh>>8u)&255u),f32((hh>>16u)&255u))*(1./255.);let px=fpS*LS;let pt=smoothstep(.2+px*.5,0.,length(fr-lp))*step(.5,f32(hh>>24u)*(1./255.));let sp=mix(pt*2.5,.15,smoothstep(.25,.9,px));em+=vec3f(1.,.66,.33)*pow(nl,1.3)*mix(1.,(.05+2.6*urb)*(.06+1.5*sp),k*select(0.,1.,A.w>.5))*b[10].w*.17*mix(2.5,1.,smoothstep(4.,8.,zd))*nt;}}
-   if(b[10].w>0.&&!wat&&!(mm>.5&&mm<1.5&&nlight(n,fpS)>=0.)){let ci=fbm(n*70.,6.,.6).x;em+=vec3f(1.,.62,.28)*smoothstep(.3,.6,ci)*smoothstep(-.05,.3,select(m,.3,A.w>.5))*b[10].w*.06*smoothstep(.08,-.18,dot(n,L))*select(smoothstep(.03,.1,T.f-ol),1.,A.w>.5);}}
-  var sT=sunT(b,p,L)*ecl(b[0].xyz+qr(b[2],p*R));if(SHB.p.x>.5&&v.id==u32(SHB.p.w)){sT*=shad(b[0].xyz+qr(b[2],p*R+n*SHB.p.y*1.5));}
+   if(nite&&b[10].w>0.&&!wat&&mm>.5&&mm<1.5){let nl=nlight(n,fpS);if(nl>=0.){let nt=smoothstep(.08,-.18,dot(n,L));let zd=log2(6.2832/(256.*fpS));let k=smoothstep(7.5,11.,zd);let lu=dot(A.rgb,vec3f(.3,.55,.15));let sat=max(A.r,max(A.g,A.b))-min(A.r,min(A.g,A.b));let urb=smoothstep(.03,.12,lu)*smoothstep(.1,.03,sat);let LS=select(2.4e5,1.2e6,zd>15.);let pc=n*LS;let ci=floor(pc);let fr=pc-ci;let hh=hu(vec3i(ci));let lp=vec3f(f32(hh&255u),f32((hh>>8u)&255u),f32((hh>>16u)&255u))*(1./255.);let px=fpS*LS;let pt=smoothstep(.2+px*.5,0.,length(fr-lp))*step(.5,f32(hh>>24u)*(1./255.));let sp=mix(pt*2.5,.15,smoothstep(.25,.9,px));em+=vec3f(1.,.66,.33)*pow(nl,1.3)*mix(1.,(.05+2.6*urb)*(.06+1.5*sp),k*select(0.,1.,A.w>.5))*b[10].w*.17*mix(2.5,1.,smoothstep(4.,8.,zd))*nt;}}
+   if(nite&&b[10].w>0.&&!wat&&!(mm>.5&&mm<1.5&&nlight(n,fpS)>=0.)){let ci=fbm(n*70.,6.,.6).x;em+=vec3f(1.,.62,.28)*smoothstep(.3,.6,ci)*smoothstep(-.05,.3,select(m,.3,A.w>.5))*b[10].w*.06*smoothstep(.08,-.18,dot(n,L))*select(smoothstep(.03,.1,T.f-ol),1.,A.w>.5);}}
+  var sT=sunT(b,p+rd*gE,L)*ecl(b[0].xyz+qr(b[2],p*R));if(SHB.p.x>.5&&v.id==u32(SHB.p.w)){sT*=shad(b[0].xyz+qr(b[2],p*R+n*SHB.p.y*1.5));}
   if(g.fx.z>.5&&b[12].w>.5&&b[12].w<3.5&&fpS<4e-4&&!gas&&hm>0.){let se=dot(n,L);if(se>-.02&&se<.6){sT*=mix(tshad(b,p,L,fpS,select(hm,.0029,b[12].w<1.5)),1.,smoothstep(.45,.6,se)*.8+.2*smoothstep(2e-4,4e-4,fpS));}}
   if(ringOn&&abs(L.y)>1e-4){let tr=-p.y/L.y;if(tr>0.){let rq=p+L*tr;sT*=1.-ringD(b,length(rq.xz),.01)*b[13].z*.9;}}
-  if(b[11].w>0.){let ch=b[15].z;sT*=1.-.7*cloud(b,normalize(p+L*(ch/max(dot(n,L),.15))),.01);}
+  if(b[11].w>0.&&dot(n,L)>-.12){let ch=b[15].z;sT*=1.-.7*cloud(b,normalize(p+L*(ch/max(dot(n,L),.15))),.01);}
   let nv0=dot(N,V);if(hm>0.&&spec<=0.&&nv0<.08){N=normalize(N+V*(.08-nv0));}
   let ndl=dot(N,L);let gdl=dot(n,L);
   let day=smoothstep(-.12,.25,gdl);let thin=dot(b[12].xyz,vec3f(1.))<1e-4;// airless: Moon, Mercury...
@@ -865,10 +869,10 @@ fn aur(ro:vec3f,rd:vec3f,tmax:f32,L:vec3f,dt:f32)->vec3f{
     let rc=b[14].xyz*(.92+.16*vn(vec3f(x*37.,.5,.5)).x);rC=vec4f(rc*E*il*sh*(.8+.5*pow(max(dot(rd,L),0.),6.))*d,d);}}}
  // ---- atmosphere + composition ----
  let H=b[11].x;var tA=vec2f(1e30,-1e30);if(H>0.){tA=isph(ro,rd,1.+H);}
- let atm=tA.y>0.&&tA.x<tA.y;let t0=max(tA.x,0.);let t1=select(tA.y,min(tA.y,tS),tS>0.);
+ let atm=tA.y>0.&&tA.x<tA.y;let t0=max(tA.x,0.);let t1=select(tA.y,min(tA.y,tS+gE),tS>0.);
  if(rC.a>0.&&atm&&tR>(t0+t1)*.5){acc=rC+(1.-rC.a)*acc;rC=vec4f(0.);tD=min(tD,tR);}
  if(atm&&t1>t0){let A0=atmo(b,ro,rd,t0,t1,L,dt,E);let A=AT(A0.c*ecl(b[0].xyz+qr(b[2],(ro+rd*(t0+t1)*.5)*R)),A0.t);let veil=clamp(dot(A.c,vec3f(.3,.5,.2))*22.,0.,1.);acc=vec4f(A.c+A.t*acc.rgb,1.-(1.-acc.a)*dot(A.t,vec3f(.3333))*(1.-veil));if(t0>1e-6){tD=min(tD,t0);}}// daylit sky drowns out the stars; inside the air the depth stays at the ground, so buildings in front are not hidden
- if(b[10].w>0.){acc=vec4f(acc.rgb+aur(ro,rd,select(1e9,tS,tS>0.),L,dt)*AUK,acc.a);}
+ if(b[10].w>0.&&!(an<.0157&&dot(normalize(ro),L)>.2)){acc=vec4f(acc.rgb+aur(ro,rd,select(1e9,tS,tS>0.),L,dt)*AUK,acc.a);}
  if(rC.a>0.){acc=rC+(1.-rC.a)*acc;tD=min(tD,tR);}
  if(acc.a<.002&&max(acc.r,max(acc.g,acc.b))<.0004){discard;}
  let push=select(0.,SHB.p.z,v.id==u32(SHB.p.w)&&tS>0.&&tD>=tS);return FO(acc,select(zdep(max(tD,1e-9)*R,rdw),1e-9,push>.5));}// far away our ground gives way to the sky: Google's city fades into the horizon haze, the Moon is not cut// with the photorealistic city on, our ground is the backdrop: behind everything, seen only where Google has nothing
@@ -1038,13 +1042,14 @@ struct MV{@builtin(position) p:vec4f,@location(0) uv:vec2f,@location(1) n:vec3f,
 @vertex fn vsF(@builtin(vertex_index) v:u32)->@builtin(position) vec4f{return vsq(v);}
 @fragment fn fsSky(@builtin(position) f:vec4f)->@location(0) vec4f{
  var rd=ray(f.xy);var dop=1.;let be=g.wv.x;
+ if(g.nb.w>0.){let nb=dot(rd,g.nb.xyz);if(nb>0.&&dot(g.nb.xyz,g.nb.xyz)-nb*nb<g.nb.w*g.nb.w){return vec4f(0.,0.,0.,1.);}}// the ground of the world you are at covers this pixel: no stars to work out
  if(be>0.){let cp=dot(rd,g.fw.xyz);let cs=(cp-be)/(1.-be*cp);let pp=rd-g.fw.xyz*cp;let pl=length(pp);// relativistic aberration: the sky crowds forward
   if(pl>1e-5){rd=g.fw.xyz*cs+pp/pl*sqrt(max(1.-cs*cs,0.));}dop=1./(inverseSqrt(1.-be*be)*(1.-be*cp));}
  let gn=GNP;let gl=dot(rd,gn);let gc=GCD;// Milky Way band along the real galactic plane
- let band=exp(-gl*gl*30.);let core=pow(max(dot(rd,gc),0.),6.);
- let ns=fbm(rd*3.,7.,.55);let du=fbm(rd*7.+vec3f(2.),6.,.55).x;
- var c=(vec3f(.42,.45,.6)*band*(.6+ns.x*.8)+vec3f(.9,.7,.45)*core*band*1.5)*.012*(1.-smoothstep(-.05,.25,du)*band*.85);
- c+=vec3f(.5,.15,.25)*smoothstep(.15,.6,fbm(rd*2.2+vec3f(7.),5.,.5).x)*.0025+vec3f(.1,.25,.5)*smoothstep(.2,.6,fbm(rd*1.7+vec3f(3.),5.,.5).x)*.002;
+ let band=exp(-gl*gl*30.);var c=vec3f(0.);
+ if(g.px.x<1.){let core=pow(max(dot(rd,gc),0.),6.);let ns=fbm(rd*3.,7.,.55);let du=fbm(rd*7.+vec3f(2.),6.,.55).x;
+ c=(vec3f(.42,.45,.6)*band*(.6+ns.x*.8)+vec3f(.9,.7,.45)*core*band*1.5)*.012*(1.-smoothstep(-.05,.25,du)*band*.85);
+ c+=vec3f(.5,.15,.25)*smoothstep(.15,.6,fbm(rd*2.2+vec3f(7.),5.,.5).x)*.0025+vec3f(.1,.25,.5)*smoothstep(.2,.6,fbm(rd*1.7+vec3f(3.),5.,.5).x)*.002;}
  if(g.px.x>0.){let e=vec3f(rd.x,-rd.y*.39779-rd.z*.91748,rd.y*.91748-rd.z*.39779);// game (ecliptic) -> equatorial
    let t=pow(textureSampleLevel(mwT,smr,vec2f(.5-atan2(e.y,e.x)/6.2832,.5-asin(clamp(e.z,-1.,1.))/3.14159),log2(max(g.mi.w*651.9,1.))).rgb,vec3f(2.2));c=mix(c,max(t-vec3f(.006),vec3f(0.))*.085,g.px.x);}
   let a=abs(rd);var mi=2u;var uv=rd.xy/a.z;
@@ -1277,9 +1282,9 @@ async function createEngine(canvas, systemId, opts = {}) {
   const U = GPUBufferUsage, T = GPUTextureUsage, VF = GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT;
 
   // ---- preallocated CPU mirrors + GPU buffers ----
-  const gF = new Float32Array(116), bodyF = new Float32Array(MAXB * BSTR), instF = new Float32Array(MAXI * ISTR), hudF = new Float32Array(MAXH * HSTR);
+  const gF = new Float32Array(120), bodyF = new Float32Array(MAXB * BSTR), instF = new Float32Array(MAXI * ISTR), hudF = new Float32Array(MAXH * HSTR);
   const buf = (size, usage) => device.createBuffer({ size, usage });
-  const gBuf = buf(464, U.UNIFORM | U.COPY_DST), bBuf = buf(bodyF.byteLength, U.STORAGE | U.COPY_DST);
+  const gBuf = buf(480, U.UNIFORM | U.COPY_DST), bBuf = buf(bodyF.byteLength, U.STORAGE | U.COPY_DST);
   const iBuf = buf(instF.byteLength, U.STORAGE | U.COPY_DST), hBuf = buf(hudF.byteLength, U.STORAGE | U.COPY_DST);
 
   // ---- glyph atlas (procedural: system monospace font rasterised once) ----
@@ -1539,13 +1544,15 @@ async function createEngine(canvas, systemId, opts = {}) {
   const bgP = device.createBindGroup({ layout: bglP, entries: [{ binding: 0, resource: { buffer: probeBuf } }] });
 
   // ---- render targets (recreated only on resize) ----
-  let W = 0, H = 0, hdrT, depT, bg1, outT = null, dyn = 1, dynT = 0, dynDrop = 99, fAvg = 1 / 60;
+  let W = 0, H = 0, hdrT, depT, bg1, outT = null, dyn = 0, dynT = 0, dynDrop = 99, fAvg = 1 / 60; const PHONE = Math.max(1, Math.min(1.5, (window.devicePixelRatio || 1) * 0.6));
+  const arrivals = () => { if (!sys) return; const k = 1 / Math.sin(0.425 * Math.min(65 * D2R, 2 * Math.atan((Math.tan(32.5 * D2R) * W) / H))); // distance in radii
+    for (const b of sys.list) if (b.sphere) b.arrive = Math.max(b.type === 'star' ? 2.6 : 0, k, b.box > 1.2 ? b.box * 1.6 * Math.max(1, k / 2.6) : 0) * b.R; }; // rings and wide air need more room
   const resize = () => {
-    const dpr = opts.renderScale || (tc.on ? 1 : Math.min(window.devicePixelRatio || 1, 2)) * dyn; // phones: 1 canvas px per CSS px; dyn = adaptive resolution
+    if (!dyn) dyn = tc.on ? 1 / PHONE : 1; const dpr = opts.renderScale || (tc.on ? PHONE : Math.min(window.devicePixelRatio || 1, 2)) * dyn; // dyn = adaptive resolution
     const w = Math.max(1, Math.round(canvas.clientWidth * dpr)), h = Math.max(1, Math.round(canvas.clientHeight * dpr));
     if (hcv) { const k = Math.min(window.devicePixelRatio || 1, 3), hw = Math.max(1, Math.round(canvas.clientWidth * k)), hh = Math.max(1, Math.round(canvas.clientHeight * k)); if (hcv.width !== hw || hcv.height !== hh) { hcv.width = hw; hcv.height = hh; } }
     if (w === W && h === H) return;
-    W = canvas.width = w; H = canvas.height = h;
+    W = canvas.width = w; H = canvas.height = h; arrivals();
     if (hdrT) { hdrT.destroy(); depT.destroy(); outT && outT.destroy(); }
     if (opts.offscreen) outT = device.createTexture({ size: [W, H], format: fmt, usage: T.RENDER_ATTACHMENT | T.COPY_SRC }); // headless test path
     hdrT = device.createTexture({ size: [W, H], format: HDR, usage: T.RENDER_ATTACHMENT | T.TEXTURE_BINDING });
@@ -1619,9 +1626,10 @@ async function createEngine(canvas, systemId, opts = {}) {
         if (x > 0 && rh[i - 1] >= 0) { s += rh[i - 1]; n++; } if (x < 255 && rh[i + 1] >= 0) { s += rh[i + 1]; n++; } if (y > 0 && rh[i - 256] >= 0) { s += rh[i - 256]; n++; } if (y < 255 && rh[i + 256] >= 0) { s += rh[i + 256]; n++; }
         if (n) rtmp[i] = s / n; else left++; } rh.set(rtmp); if (!left) break; }
     for (let i = 0; i < 65536; i++) if (rh[i] < 0) rh[i] = 0.5;
+    const at = (a, o, s, k) => k < 0 ? 2 * a[o] - a[o - k * s] : k > 255 ? 2 * a[o + 255 * s] - a[o + (510 - k) * s] : a[o + k * s]; // past the edge the slope goes on, or neighbouring tiles would end at different heights (a false cliff)
     for (let it = 0; it < 2; it++) { // separable box blur, radius 3: removes 8x8 JPEG blocking and hue jitter
-      for (let y = 0; y < 256; y++) { let a = 0; for (let x = -3; x <= 3; x++) a += rh[y * 256 + Math.min(255, Math.max(0, x))]; for (let x = 0; x < 256; x++) { rtmp[y * 256 + x] = a / 7; a += rh[y * 256 + Math.min(255, x + 4)] - rh[y * 256 + Math.max(0, x - 3)]; } }
-      for (let x = 0; x < 256; x++) { let a = 0; for (let y = -3; y <= 3; y++) a += rtmp[Math.min(255, Math.max(0, y)) * 256 + x]; for (let y = 0; y < 256; y++) { rh[y * 256 + x] = a / 7; a += rtmp[Math.min(255, y + 4) * 256 + x] - rtmp[Math.max(0, y - 3) * 256 + x]; } } }
+      for (let y = 0; y < 256; y++) { const o = y * 256; let a = 0; for (let x = -3; x <= 3; x++) a += at(rh, o, 1, x); for (let x = 0; x < 256; x++) { rtmp[o + x] = a / 7; a += at(rh, o, 1, x + 4) - at(rh, o, 1, x - 3); } }
+      for (let x = 0; x < 256; x++) { let a = 0; for (let y = -3; y <= 3; y++) a += at(rtmp, x, 256, y); for (let y = 0; y < 256; y++) { rh[y * 256 + x] = a / 7; a += at(rtmp, x, 256, y + 4) - at(rtmp, x, 256, y - 3); } } }
     for (let i = 0; i < 65536; i++) { const v = Math.round(Math.min(1, Math.max(0, rh[i])) * 65535); rbuf[i * 4] = v >> 8; rbuf[i * 4 + 1] = v & 255; rbuf[i * 4 + 2] = 0; rbuf[i * 4 + 3] = 255; }
     device.queue.writeTexture({ texture: tileTex, origin: [0, 0, sl] }, rbuf, { bytesPerRow: 1024, rowsPerImage: 256 }, [256, 256, 1]);
   }
@@ -1962,6 +1970,7 @@ async function createEngine(canvas, systemId, opts = {}) {
   // ---- surface flight: GPU height probe + co-rotating frame ----
   let prBody = -1, prH = 0, prValid = false, prBusy = false, prSent = -1, rqRef = -1, landed = false, altT = Infinity;
   // ---- surface transition: eye clearance, atmospheric-entry heat, banners, touchdown ----
+  let rTgt = -1, rLast = 0, rClose = 0; // real distance to the target and how fast it shrinks
   let photo = false, bRamp = 0, clr = 25, heat = 0, thump = 0, eflash = 0, inAtm = -1, lowB = -1, bannerS = '', bannerT = 0, bannerHot = false, hs = 1, showStats = false;
   const banner = (txt, hot) => { bannerS = txt; bannerT = 3.2; bannerHot = hot; };
   const rq = new Float64Array(4), tpr = new Float64Array(3), tv = new Float64Array(3); let tpRef = -1, tpTgt = -1; // target velocity in the ship's reference frame
@@ -2026,12 +2035,12 @@ async function createEngine(canvas, systemId, opts = {}) {
     if (wf > 0) { au.wg.gain.setTargetAtTime(wf * 0.26, t, 0.2); au.wf.frequency.setTargetAtTime(500 + wf * 1500 + Math.sin(t * 3) * 200, t, 0.2); } // tunnel roar au.so.frequency.setTargetAtTime(160 + chg * 1100 + w * 300, t, 0.1);
   }
   function dropCruise(v) { if (ap.pend) { if (sys.lm[ap.k].bi === target && dist(target) < sys.list[target].arrive * 1.25) apStart(); else ap.pend = false; } cruise = false; flash = 0.6; for (let j = 0; j < 3; j++) ship.vel[j] = fw[j] * v; swoosh(false); }
-  let tutLook = 0, tutMove = 0, mdx = 0, mdy = 0, fov = 65 * D2R, exposure = 1.0, frame = 0, nOpaque = 0, nTail = 0;
+  let tutLook = 0, tutMove = 0, mdx = 0, mdy = 0, lkx = 0, lky = 0, fov = 65 * D2R, exposure = 1.0, frame = 0, nOpaque = 0, nTail = 0;
   const keys = Object.create(null);
 
   function switchStarSystem(id) {
     const def = STAR_SYSTEMS[id]; if (!def) { console.warn('Unknown star system', id); return false; }
-    sys = compileSystem(def); bodyF.fill(0);
+    sys = compileSystem(def); if (W) arrivals(); bodyF.fill(0);
     let slot = 0;
     for (let i = 0; i < sys.n; i++) { const b = sys.list[i]; slotOf[i] = b.sphere ? slot : -1; if (b.sphere) packStatic(bodyF, slot++, b, sys); }
     sys.nSph = slot;
@@ -2145,10 +2154,10 @@ async function createEngine(canvas, systemId, opts = {}) {
     switch (code) {
       case 'Tab': setTgt((target + (back ? sys.n - 1 : 1)) % sys.n); break;
       case 'TabBack': setTgt((target + sys.n - 1) % sys.n); break;
-      case 'Full': if (document.fullscreenElement) document.exitFullscreen(); else { const el = canvas.parentElement || canvas; if (el.requestFullscreen) el.requestFullscreen().catch(() => {}); } break; // wrapper, so the UI overlay stays visible
+      case 'Full': if (document.fullscreenElement) document.exitFullscreen(); else { const el = canvas.parentElement || canvas; if (el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); } break; // wrapper, so the UI overlay stays visible
       case 'KeyF':
         if (cruise) dropCruise(Math.min(cruiseV, 5000)); else if (charge >= 0) { charge = -1; blip(500, 120, 0.3, 'sine', 0.07); }
-        else if (dist(target) > sys.list[target].arrive * 1.2 && !bench.on) { charge = 1.2; cruiseV = 0; } else blip(330, 260, 0.15, 'sine', 0.06); // too close: denied beep
+        else if (dist(target) > sys.list[target].arrive * 1.2 && !bench.on) { charge = 1.2; cruiseV = 0; } else { blip(330, 260, 0.15, 'sine', 0.06); banner('YOU ARE HERE: PICK ANOTHER WORLD (T)', false); } // too close: say why
         break;
       case 'KeyM': au.on = !au.on; if (au.m) au.m.gain.setTargetAtTime(au.on ? 0.5 : 0, au.ctx.currentTime, 0.05); break;
       case 'KeyB': bench.on ? stopBench(false) : startBench(); break;
@@ -2163,12 +2172,20 @@ async function createEngine(canvas, systemId, opts = {}) {
       case 'BracketLeft': exposure /= 1.15; break; case 'BracketRight': exposure *= 1.15; break;
     }
   };
-  const onKey = (e, d) => { if (e.target && e.target.tagName === 'INPUT') return; if (d) audioInit(); keys[e.code] = d; if (e.code === 'Tab') e.preventDefault(); if (d && !e.repeat) act(e.code, e.shiftKey); };
+  const onKey = (e, d) => { if (!d) { keys[e.code] = 0; return; } if ((e.target && e.target.tagName === 'INPUT') || e.ctrlKey || e.metaKey || e.altKey) return; audioInit(); keys[e.code] = 1; if (e.code === 'Tab') e.preventDefault(); if (!e.repeat) act(e.code, e.shiftKey); };
+  const letGo = () => { for (const k in keys) keys[k] = 0; tc.jid = tc.lid = tc.tid = -1; tc.jx = tc.jy = 0; mp.ptrs.clear(); mdx = mdy = 0; };
+  const vis = () => { if (document.hidden) { letGo(); if (au.ctx) au.ctx.suspend(); } else if (au.ctx) au.ctx.resume(); last = 0; }; // another app or tab: no flying on, no humming on
   const kd = (e) => onKey(e, 1), ku = (e) => onKey(e, 0);
   let lockT = -1; const plc = () => { lockT = document.pointerLockElement === canvas ? performance.now() : -1; }; document.addEventListener('pointerlockchange', plc);
-  const mm = (e) => { if (document.pointerLockElement === canvas) { mdx += e.movementX; mdy += e.movementY; } };
+  const mine = { look: 1, flip: false }; try { const m = JSON.parse(localStorage.getItem('spacetrotter.controls') || '{}'); if ([0.6, 1, 1.6].includes(m.look)) mine.look = m.look; mine.flip = !!m.flip; } catch (e) { /* first visit */ }
+  const mm = (e) => { if (document.pointerLockElement === canvas) { mdx += e.movementX * mine.look; mdy += e.movementY * (mine.flip ? -mine.look : mine.look); } };
   // ---- touch: floating thumbstick (left 40%), drag-to-look (right), HUD buttons. All state preallocated. ----
-  const tc = { tid: -1, tx: 0, ty: 0, tt: 0, tm: 0, on: !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches), jid: -1, jox: 0, joy: 0, jx: 0, jy: 0, lid: -1, lx: 0, ly: 0 };
+  const tc = { tid: -1, tx: 0, ty: 0, tt: 0, tm: 0, on: !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches), jid: -1, jox: 0, joy: 0, jx: 0, jy: 0, kx: 0, ky: 0, lid: -1, lx: 0, ly: 0, lt: 0, lv: 0 };
+  const stick = (x, y) => { const R = 64 * hs; let dx = (x - tc.jox) / R, dy = (y - tc.joy) / R; const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; if (l > 1.15) { tc.jox = x - dx * 1.15 * R; tc.joy = y - dy * 1.15 * R; } }
+    const f = (v) => { const a = Math.abs(v); return a < 0.14 ? 0 : Math.sign(v) * Math.pow(Math.min(1, (a - 0.14) / 0.8), 1.4); }; tc.kx = dx; tc.ky = dy; tc.jx = f(dx); tc.jy = f(dy); };
+  const lookBy = (dx, dy, t) => { // finger way in canvas pixels: the same feel on every screen shape; slow = exact (the view turns twice as far as the finger), a fast swipe turns further
+    const v = Math.hypot(dx, dy) * ((canvas.clientWidth || W) / W) / Math.max(4, t - tc.lt); tc.lt = t; tc.lv += (v - tc.lv) * 0.35; const px = 2 * Math.tan(fov / 2) / H, k = Math.min(px * (2 + 2.6 * smooth(0.15, 1, tc.lv)), (0.0075 * (canvas.clientWidth || W)) / W) * mine.look / 0.0022;
+    mdx += dx * k; mdy += dy * (mine.flip ? -k : k); };
   const pc = (e) => { scr[0] = (e.offsetX * W) / (canvas.clientWidth || 1); scr[1] = (e.offsetY * H) / (canvas.clientHeight || 1); };
   const pd = (e) => {
     canvas.focus(); audioInit();
@@ -2181,8 +2198,8 @@ async function createEngine(canvas, systemId, opts = {}) {
       return; }
     e.preventDefault(); tc.on = true; pc(e); const x = scr[0], y = scr[1], id = e.pointerId;
     if (canvas.setPointerCapture) canvas.setPointerCapture(id); tc.tid = id; tc.tx = x; tc.ty = y; tc.tt = performance.now(); tc.tm = 0;
-    if (x < W * 0.4 && tc.jid < 0) { tc.jid = id; tc.jox = x; tc.joy = y; tc.jx = tc.jy = 0; }
-    else if (tc.lid < 0) { tc.lid = id; tc.lx = x; tc.ly = y; }
+    if (x < W * 0.4 && tc.jid < 0) { tc.jid = id; tc.jox = x; tc.joy = y; tc.jx = tc.jy = tc.kx = tc.ky = 0; }
+    else if (tc.lid < 0) { tc.lid = id; tc.lx = x; tc.ly = y; tc.lt = e.timeStamp; tc.lv = 0; }
   };
   const pmv = (e) => {
     if (gx.on) { const o = mp.ptrs.get(e.pointerId); if (!o) return; pc(e); const x = scr[0], y = scr[1];
@@ -2191,10 +2208,10 @@ async function createEngine(canvas, systemId, opts = {}) {
     if (mp.on) { const o = mp.ptrs.get(e.pointerId); if (!o) return; pc(e); const x = scr[0], y = scr[1];
       if (mp.ptrs.size === 1) { mp.yaw -= ((x - o[0]) * 0.006) / hs; mp.pitch += ((y - o[1]) * 0.006) / hs; mp.moved += Math.abs(x - o[0]) + Math.abs(y - o[1]); o[0] = x; o[1] = y; }
       else { o[0] = x; o[1] = y; const [a, b] = mp.ptrs.values(), d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (mp.pinch > 0 && d > 0) mp.zoom *= mp.pinch / d; mp.pinch = d; mp.moved += 99; } return; }
-    if (e.pointerType === 'mouse') return; pc(e); const id = e.pointerId, R = 64 * hs;
+    if (e.pointerType === 'mouse') return; pc(e); const id = e.pointerId;
     if (id === tc.tid) tc.tm = Math.max(tc.tm, Math.abs(scr[0] - tc.tx) + Math.abs(scr[1] - tc.ty));
-    if (id === tc.jid) { tc.jx = Math.max(-1, Math.min(1, (scr[0] - tc.jox) / R)); tc.jy = Math.max(-1, Math.min(1, (scr[1] - tc.joy) / R)); }
-    else if (id === tc.lid) { const k = 3.2 / W / 0.0022; mdx += (scr[0] - tc.lx) * k; mdy += (scr[1] - tc.ly) * k; tc.lx = scr[0]; tc.ly = scr[1]; }
+    if (id === tc.jid) stick(scr[0], scr[1]);
+    else if (id === tc.lid) { lookBy(scr[0] - tc.lx, scr[1] - tc.ly, e.timeStamp); tc.lx = scr[0]; tc.ly = scr[1]; }
   };
   const pu = (e) => {
     const id = e.pointerId; if (id === tc.jid) { tc.jid = -1; tc.jx = tc.jy = 0; } if (id === tc.lid) tc.lid = -1;
@@ -2203,10 +2220,21 @@ async function createEngine(canvas, systemId, opts = {}) {
     if (id === tc.tid) { tc.tid = -1; if (tc.tm < 14 * hs && performance.now() - tc.tt < 320) pick(tc.tx, tc.ty, 46 * hs); } // short tap = select target
   };
   const noCtx = (e) => e.preventDefault(), whl = (e) => { if (gx.on) { e.preventDefault(); gx.dist = Math.max(60, Math.min(9e6, gx.dist * Math.exp(e.deltaY * 0.0015))); return; } if (mp.on) { e.preventDefault(); mp.zoom *= Math.exp(e.deltaY * 0.0015); } };
-  window.addEventListener('keydown', kd); window.addEventListener('keyup', ku); window.addEventListener('mousemove', mm);
+  window.addEventListener('keydown', kd); window.addEventListener('keyup', ku); window.addEventListener('mousemove', mm); window.addEventListener('blur', letGo); document.addEventListener('visibilitychange', vis);
   canvas.addEventListener('pointerdown', pd); canvas.addEventListener('pointermove', pmv); canvas.addEventListener('pointerup', pu); canvas.addEventListener('pointercancel', pu); canvas.addEventListener('contextmenu', noCtx); canvas.addEventListener('wheel', whl, { passive: false });
 
   const dist = (i) => { const o = i * 3; return Math.hypot(pos[o] - abs[0], pos[o + 1] - abs[1], pos[o + 2] - abs[2]); };
+  const KR = 6371008.8 / 1.2e6, AXES = { luna: 3.844e8, io: 4.218e8, europa: 6.711e8, ganymede: 1.0704e9, titan: 1.2219e9, triton: 3.548e8 }; // real metres per game metre at a world; real distances of the moons from their planets (m)
+  const unAU = (x, y, z) => { const S = sys.def.scale, r = Math.hypot(x, y, z) || 1, k = (Math.pow(r / S.au, 1 / S.auExp) * 1.495978707e11) / r; return [x * k, y * k, z * k]; }; // game place -> real place around the star (undoes the squeeze)
+  function realTo(i, d = dist(i)) { // real metres from the ship to the surface of world i: exact near a world, the moons' and planets' real distances further out, smooth in between
+    const b = sys.list[i], S = b.type === 'station' || b.type === 'comet'; let p = i; while (sys.list[p].parent > 0) p = sys.list[p].parent; const P = sys.list[p];
+    if (!P.kn) { const M = sys.def.id === 'sol' ? sys.list.filter((m) => m.parent === p && AXES[m.id]).sort((u, v) => u.a - v.a) : [], k0 = Math.min(4 * P.R, M.length ? 0.62 * M[0].a : 1e99); P.kn = [[Math.log(k0), Math.log(k0 * KR)], ...M.map((m) => [Math.log(m.a), Math.log(AXES[m.id])])]; }
+    const K = P.kn, n = K.length - 1, l = Math.log(Math.max(d, 1)); let r;
+    if (l <= K[0][0]) r = l + Math.log(S ? 1 + (KR - 1) * smooth(5.5, 10.5, l) : KR); // spacecraft are built full size: true metres beside them
+    else if (l <= K[n][0]) { let k = 1; while (l > K[k][0]) k++; const a = K[k - 1], c = K[k]; r = a[1] + ((c[1] - a[1]) * (l - a[0])) / (c[0] - a[0]); }
+    else { const o = i * 3, A = unAU(abs[0], abs[1], abs[2]), B = unAU(pos[o], pos[o + 1], pos[o + 2]), w = smooth(0, 1.6, l - K[n][0]); r = (l - K[n][0] + K[n][1]) * (1 - w) + Math.log(Math.hypot(A[0] - B[0], A[1] - B[1], A[2] - B[2]) + 1) * w; }
+    return Math.max(0, Math.exp(r) - b.R * (S ? 1 : KR)); }
+  const realK = () => { const i = prValid && altT < 0.5 * sys.list[prBody].R ? prBody : ship.ref, d = dist(i), b = sys.list[i], S = b.type === 'station'; if (S && d < 3e4) return 1 + (KR - 1) * smooth(5.5, 10.5, Math.log(d + 1)); return d < 2 * b.R ? KR : (realTo(i, d) + b.R * KR) / d; }; // how many real metres one game metre stands for, here
 
   // ---- benchmark: 60s scripted tour (Earth → Sun → Saturn rings → Moon) ----
   const BSEG = [ // body, start s, r0,r1 (radii), az0,az1, el0,el1
@@ -2257,7 +2285,8 @@ async function createEngine(canvas, systemId, opts = {}) {
     for (let a = st, b = tl - 1; a < b; a++, b--) { const t = tb[a]; tb[a] = tb[b]; tb[b] = t; }
     if (dec > 0) { tb[tl++] = 46; st = tl; for (let k = 0; k < dec; k++) { tb[tl++] = 48 + (fv % 10); fv = Math.floor(fv / 10); } for (let a = st, b = tl - 1; a < b; a++, b--) { const t = tb[a]; tb[a] = tb[b]; tb[b] = t; } }
   };
-  const tdist = (m) => { const a = Math.abs(m); if (a < 1e4) { tn(m, 0); ts(' m'); } else if (a < 1e7) { tn(m / 1e3, 1); ts(' km'); } else if (a < 1e10) { tn(m / 1e6, 1); ts(' Mm'); } else { tn(m / 1e9, 2); ts(' Gm'); } };
+  const tspd = (v) => ts(fmtV(v));
+  const tdist = (m) => ts(fmtD(m));
   const tout = (x, y, sz, r, g, b, a, align) => {
     const adv = sz * 0.6; x -= align * tl * adv;
     for (let i = 0; i < tl; i++) { const c = tb[i]; if (c !== 32 && hn < MAXH) { const o = hn++ * HSTR; hudF[o] = x + i * adv; hudF[o + 1] = y; hudF[o + 2] = sz; hudF[o + 4] = r; hudF[o + 5] = g; hudF[o + 6] = b; hudF[o + 7] = a; hudF[o + 8] = c; } }
@@ -2271,6 +2300,10 @@ async function createEngine(canvas, systemId, opts = {}) {
       if (tca < 0) continue; const d2 = cx * cx + cy * cy + cz * cz - tca * tca; if (d2 < R * R && tca - Math.sqrt(R * R - d2) < pl) return true; } return false; };
   const hidden = (i) => { const o = i * 3; return sys.list[i].off || occluded(pos[o] - cam[0], pos[o + 1] - cam[1], pos[o + 2] - cam[2], i); };
   const lab = (t, x, y) => { ts(t); tout(x, y + 3 * hs, 15 * hs, 0.5, 0.72, 0.9, 0.85, 0); }; // dim panel label
+  const strip = (x, y, a) => { // small print on a dark strip, in two lines where the screen is too narrow; returns how many lines
+    const n = tl, fit = Math.floor((W - 2 * x) / (6 * hs)); let cut = n; if (n > fit) { cut = fit; while (cut > 20 && tb[cut] !== 32) cut--; }
+    const rest = Array.from(tb.subarray(cut < n ? cut + 1 : n, n)), line = (yy) => { seg(x - 3 * hs, yy + 5.5 * hs, x + (tl * 6 + 3) * hs, yy + 5.5 * hs, 0.01, 0.025, 0.05, 0.5 * a, 15 * hs); tout(x, yy, 10 * hs, 0.85, 0.92, 1, a, 0); };
+    tl = cut; line(y); if (!rest.length) return 1; for (const c of rest) tb[tl++] = c; line(y + 15 * hs); return 2; };
   const tanY = () => Math.tan(fov / 2);
   const project = (x, y, z) => { // camera-relative f64 point -> screen px in scr[], returns false if behind
     const vz = x * fw[0] + y * fw[1] + z * fw[2]; if (vz < 1e-3) return false;
@@ -2317,14 +2350,15 @@ async function createEngine(canvas, systemId, opts = {}) {
       const m = sys.lm[k], b = sys.list[m.bi], o = m.bi * 3, cx = cam[0] - pos[o], cy = cam[1] - pos[o + 1], cz = cam[2] - pos[o + 2], d = Math.hypot(cx, cy, cz), al = (d - b.R) / b.R;
       const mx = LMAX[m.kind][m.rank], mn = LMIN[m.kind] || 0; if (al > mx || al < mn * 0.7) continue;
       qrot(t3, 0, bq, m.bi * 4, m.dir[0], m.dir[1], m.dir[2]); const hz = (cx * t3[0] + cy * t3[1] + cz * t3[2]) / b.R; if (hz < 1.0002) continue; // behind the horizon
-      const rr = b.R * (1 + m.elev * 3.1e-7 + 1e-4); if (!project(t3[0] * rr - cx, t3[1] * rr - cy, t3[2] * rr - cz)) continue;
-      const x = scr[0], y = scr[1]; if (x < 0 || y < 0 || x > W || y > H) continue;
-      const a = Math.min(1, (mx - al) / (mx * 0.25)) * (mn ? smooth(mn * 0.7, mn, al) : 1) * (ap.on && ap.k === k ? 1 : 0.9), wl = m.name.length * lh * 0.6; let hit = false;
-      for (let j = 0; j < nl && !hit; j++) hit = Math.abs(lbx[j * 3] + lbx[j * 3 + 2] / 2 - x - wl / 2 - 9 * s) < (lbx[j * 3 + 2] + wl) / 2 + 6 * s && Math.abs(lbx[j * 3 + 1] - y) < lh * 1.2;
-      if (hit || nl >= 64) continue; lbx[nl * 3] = x + 9 * s; lbx[nl * 3 + 1] = y; lbx[nl * 3 + 2] = wl; nl++;
-      const w = m.kind === 's' || m.kind === 'o', cr = m.kind === 'm' ? 1 : w ? 0.6 : m.kind === 'l' ? 0.6 : 1, cg = m.kind === 'm' ? 0.75 : w ? 0.85 : 1, cb = m.kind === 'm' ? 0.45 : w ? 1 : m.kind === 'l' ? 0.7 : 1, tgt = ap.k === k && (ap.on || ap.pend);
+      const r0 = b.R * (1 + m.elev * 3.1e-7), rr = r0 + Math.min(b.R * 1e-4, Math.hypot(t3[0] * r0 - cx, t3[1] * r0 - cy, t3[2] * r0 - cz) * 0.012); if (!project(t3[0] * rr - cx, t3[1] * rr - cy, t3[2] * rr - cz)) continue;
+      const x = scr[0], y = scr[1]; if (x < 0 || y < (tc.on ? (canvas.clientWidth < 560 ? 136 : 88) * s : 0) || x > W || y > H) continue;
+      const a = Math.min(1, (mx - al) / (mx * 0.25)) * (mn ? smooth(mn * 0.7, mn, al) : 1) * (ap.on && ap.k === k ? 1 : 0.9), wl = m.name.length * lh * 0.6, w = m.kind === 's' || m.kind === 'o', tx = w ? Math.max(6 * s, Math.min(W - wl - 6 * s, x - wl / 2)) : x + 9 * s + wl > W - 4 * s ? x - 9 * s - wl : x + 9 * s; let hit = false;
+      if (tc.on) { const c = H / (canvas.clientHeight || H), e = (H - y) / c; if (e < 246 && (tx < 196 * c || tx + wl > W - (e < 90 ? 172 : 92) * c)) continue; }
+      for (let j = 0; j < nl && !hit; j++) hit = Math.abs(lbx[j * 3] + lbx[j * 3 + 2] / 2 - tx - wl / 2) < (lbx[j * 3 + 2] + wl) / 2 + 6 * s && Math.abs(lbx[j * 3 + 1] - y) < lh * 1.2;
+      if (hit || nl >= 64) continue; lbx[nl * 3] = tx; lbx[nl * 3 + 1] = y; lbx[nl * 3 + 2] = wl; nl++;
+      const cr = m.kind === 'm' ? 1 : w ? 0.6 : m.kind === 'l' ? 0.6 : 1, cg = m.kind === 'm' ? 0.75 : w ? 0.85 : 1, cb = m.kind === 'm' ? 0.45 : w ? 1 : m.kind === 'l' ? 0.7 : 1, tgt = ap.k === k && (ap.on || ap.pend);
       if (!w) circ(x, y, (tgt ? 6 : 3.5) * s, 1.6 * s, cr, cg, cb, a); if (tgt) circ(x, y, 12 * s, 2 * s, 1, 0.8, 0.3, a);
-      ts(m.name); tout(w ? x - wl / 2 : x + 9 * s, y - 8 * s, lh, cr, cg, cb, a, 0);
+      ts(m.name); tout(tx, y - 8 * s, lh, cr, cg, cb, a, 0);
     }
   }
   const sd3 = new Float64Array(3);
@@ -2424,18 +2458,18 @@ async function createEngine(canvas, systemId, opts = {}) {
     if (!bench.on) { conHud(s); starHud(s); }
     // target bracket / off-screen arrow
     const to = target * 3, tbdy = sys.list[target], td = dist(target);
-    closing += ((lastDist - td) / Math.max(dt, 1e-4) - closing) * Math.min(1, dt * 4); lastDist = td;
+    const rNow = realTo(target); if (rTgt !== target) { rTgt = target; rLast = rNow; rClose = 0; } closing += ((lastDist - td) / Math.max(dt, 1e-4) - closing) * Math.min(1, dt * 4); lastDist = td; rClose += ((rLast - rNow) / Math.max(dt, 1e-4) - rClose) * Math.min(1, dt * 4); rLast = rNow;
     const tx = pos[to] - cam[0], ty = pos[to + 1] - cam[1], tz = pos[to + 2] - cam[2];
     const vis = project(tx, ty, tz) && scr[0] > 0 && scr[1] > 0 && scr[0] < W && scr[1] < H;
     if (vis && !(prValid && prBody === target)) {
       const e = smooth(0, 0.35, tgtT), x = scr[0], y = scr[1], r = Math.max(24 * s, (tbdy.R * (tbdy.sphere ? 1.05 : 2)) / scr[2] / tanY() * H * 0.5) * (1 + 2.5 * (1 - e)), l = Math.min(r * 0.4, 30 * s);
       if (tgtT < 1.6) { const a = 1 - smooth(0.8, 1.6, tgtT); seg(cx, cy, x, y, 0.5, 1, 0.8, 0.5 * a, 1.5 * s); circ(x, y, r * 1.15, 2 * s, 0.5, 1, 0.8, 0.6 * a * e); } // lock-on: brackets snap in, link line from the crosshair
-      for (let k = 0; k < 4; k++) { const sx = k & 1 ? 1 : -1, sy = k & 2 ? 1 : -1; seg(x + sx * r, y + sy * r, x + sx * (r - l), y + sy * r, 0.5, 1, 0.8, 0.95, 2.2 * s); seg(x + sx * r, y + sy * r, x + sx * r, y + sy * (r - l), 0.5, 1, 0.8, 0.95, 2.2 * s); }
-      const lx = Math.min(x + r + 10 * s, W - 260 * s), ly = Math.max(y - r, 70 * s);
-      if (tgtT < 2) { ts('TARGET LOCKED'); tout(lx, ly - 22 * s, 14 * s, 0.5, 1, 0.8, 1 - smooth(1.2, 2, tgtT), 0); }
+      if (!tc.on || r <= W * 0.42) for (let k = 0; k < 4; k++) { const sx = k & 1 ? 1 : -1, sy = k & 2 ? 1 : -1; seg(x + sx * r, y + sy * r, x + sx * (r - l), y + sy * r, 0.5, 1, 0.8, 0.95, 2.2 * s); seg(x + sx * r, y + sy * r, x + sx * r, y + sy * (r - l), 0.5, 1, 0.8, 0.95, 2.2 * s); }
+      const slim = canvas.clientWidth < 560, lx = Math.min(x + r + 10 * s, W - 260 * s), ly = Math.max(y - r, (slim ? 215 : 100) * s);
+      if ((slim || tc.on) && r > W * 0.42) { /* no second label */ } else { if (tgtT < 2) { ts('TARGET LOCKED'); tout(lx, ly - 22 * s, 14 * s, 0.5, 1, 0.8, 1 - smooth(1.2, 2, tgtT), 0); }
       ts(tbdy.name); tout(lx, ly, 22 * s, 0.65, 1, 0.85, 1, 0);
-      tdist(td - tbdy.R); ts('   '); tdist(closing); ts('/s'); tout(lx, ly + 27 * s, 17 * s, 0.65, 1, 0.85, 0.85, 0);
-      if (!disc[target]) { ts('UNCHARTED - fly close to log'); tout(lx, ly + 50 * s, 16 * s, 1, 0.72, 0.3, 0.9, 0); }
+      tdist(rNow); ts('   '); tspd(Math.abs(rClose) < 1 ? 0 : rClose); tout(lx, ly + 27 * s, 17 * s, 0.65, 1, 0.85, 0.85, 0);
+      if (!disc[target]) { ts('NOT VISITED YET: fly close to stamp it'); tout(lx, ly + 50 * s, 16 * s, 1, 0.72, 0.3, 0.9, 0); } }
     } else if (!vis && !(prValid && prBody === target)) {
       let ax = tx * rt[0] + ty * rt[1] + tz * rt[2], ay = -(tx * up[0] + ty * up[1] + tz * up[2]); const l = Math.hypot(ax, ay) || 1; ax /= l; ay /= l;
       const R = Math.min(W, H) * 0.4, x = cx + ax * R, y = cy + ay * R, k = 18 * s;
@@ -2482,12 +2516,12 @@ async function createEngine(canvas, systemId, opts = {}) {
     const ride = anc !== ship.ref && !cruise; let rows = 1 + (ride ? 1 : 0) + (md ? 1 : 0) + (al ? 1 : 0) + (al && !landed ? 1 : 0) + (cruise || bench.on ? 1 : 0) + (showStats ? (hasTS ? 3 : 2) : 0) + (bench.res ? 3.5 : 0);
     const PW = (bench.res ? 560 : tc.on ? 230 : 300) * s, PH = 18 * s * z + rows * LH + 6 * s * z; seg(L, T + PH / 2, L + PW, T + PH / 2, 0.01, 0.025, 0.05, 0.32, PH); seg(L, T, L, T + PH, 0.45, 0.85, 1, 0.7, 2 * s);
     let Y = T + 12 * s * z; const X = L + 14 * s;
-    lab('SPEED', X, Y); tdist(spd); ts('/s'); tout(VX, Y - 3 * s * z, 22 * s * z, 0.85, 0.95, 1, 1, 0); Y += LH + 4 * s * z;
+    lab('SPEED', X, Y); tspd(cruise ? Math.max(rClose, 0) : spd * realK()); tout(VX, Y - 3 * s * z, 22 * s * z, 0.85, 0.95, 1, 1, 0); Y += LH + 4 * s * z;
     if (md) { lab('MODE', X, Y); ts(bench.on ? 'BENCHMARK' : cruise ? 'SUPERCRUISE' : 'CHARGING'); tout(VX, Y, F, 1, 0.8, 0.3, 1, 0); Y += LH; }
     if (cruise) { lab('ETA', X, Y); tn(Math.log(Math.max(td - tbdy.arrive, 1) / tbdy.arrive + 1) / 1.4 + 0.5, 1); ts(' s'); tout(VX, Y, F, 1, 0.8, 0.3, 1, 0); Y += LH; }
-    if (al) { lab('ALTITUDE', X, Y); if (landed) ts('LANDED'); else tdist(Math.max(0, altT - clr)); tout(VX, Y, F, 0.55, 1, 0.65, 1, 0); Y += LH; }
+    if (al) { lab('ALTITUDE', X, Y); if (landed) ts('LANDED'); else tdist(Math.max(0, altT - clr) * KR); tout(VX, Y, F, 0.55, 1, 0.65, 1, 0); Y += LH; }
     if (al && !landed) { const o = prBody * 3, d = Math.hypot(cam[0] - pos[o], cam[1] - pos[o + 1], cam[2] - pos[o + 2]), vr = (ship.vel[0] * (cam[0] - pos[o]) + ship.vel[1] * (cam[1] - pos[o + 1]) + ship.vel[2] * (cam[2] - pos[o + 2])) / d, dn = vr < -150 && altT < 3000;
-      lab('CLIMB', X, Y); if (vr > 0) ts('+'); tdist(vr); ts('/s'); tout(VX, Y, F, dn ? 1 : 0.55, dn ? 0.45 : 1, dn ? 0.35 : 0.65, 1, 0); Y += LH; }
+      lab('CLIMB', X, Y); if (vr > 0) ts('+'); { const v = vr * KR, a = Math.abs(v); ts(a < 995 ? Math.round(v) + ' m/s' : (v / 1e3).toFixed(1) + ' km/s'); } tout(VX, Y, F, dn ? 1 : 0.55, dn ? 0.45 : 1, dn ? 0.35 : 0.65, 1, 0); Y += LH; }
     if (ride) { lab('RIDING', X, Y); ts(sys.list[ship.ref].name); tout(VX, Y, F, 0.6, 0.85, 1, 1, 0); Y += LH; }
     if (bench.on) { lab('BENCH', X, Y); tn(60 - bench.t, 1); ts(' s left'); tout(VX, Y, F, 1, 0.8, 0.3, 1, 0); Y += LH; }
     if (showStats) {
@@ -2507,8 +2541,8 @@ async function createEngine(canvas, systemId, opts = {}) {
     if (tc.on) { // on-screen controls: translucent filled discs with outline rings
       const R = 64 * s, jx = tc.jid >= 0 ? tc.jox : 104 * s, jy = tc.jid >= 0 ? tc.joy : H - 112 * s;
       circ(jx, jy, R, 0, 0.02, 0.05, 0.1, tc.jid >= 0 ? 0.3 : 0.18); circ(jx, jy, R, 2.5 * s, 0.55, 0.85, 1, tc.jid >= 0 ? 0.7 : 0.35);
-      circ(jx + tc.jx * R, jy + tc.jy * R, 30 * s, 0, 0.55, 0.85, 1, tc.jid >= 0 ? 0.5 : 0.25);
-      if (showHelp && tc.jid < 0 && (tutLook < 1.5 || tutMove < 1.5)) { ts('MOVE'); tout(jx, jy - 9 * s, 16 * s, 0.85, 0.95, 1, 0.8, 0.5); ts('DRAG ANYWHERE ELSE TO LOOK'); tout(cx, H * 0.6, 14 * s, 0.75, 0.9, 1, 0.55, 0.5); }
+      circ(jx + (tc.jid >= 0 ? tc.kx * R : 0), jy + (tc.jid >= 0 ? tc.ky * R : 0), 30 * s, 0, 0.55, 0.85, 1, tc.jid >= 0 ? 0.5 : 0.25);
+      if (showHelp && tc.jid < 0 && (tutLook < 1.5 || tutMove < 1.5)) { ts('MOVE'); tout(jx, jy - 9 * s, 16 * s, 0.85, 0.95, 1, 0.8, 0.5); seg(cx - 118 * s, H * 0.6 + 7 * s, cx + 118 * s, H * 0.6 + 7 * s, 0.01, 0.025, 0.05, 0.5, 24 * s); ts('DRAG ANYWHERE ELSE TO LOOK'); tout(cx, H * 0.6, 14 * s, 0.85, 0.95, 1, 0.95, 0.5); }
     } else if (showHelp) {
       const l1 = 'W/S thrust   A/D strafe   SPACE/X up/down   Q/E roll   MOUSE look (click)   ESC free mouse   SHIFT boost', l2 = 'CLICK or T target   TAB next   F supercruise   Y time speed   K pause   M sound   P photo   G stats   H help';
       const ll = Math.max(l1.length, l2.length), fz = Math.min(17 * s, (W - 40 * s) / (ll * 0.6)), by = H - 30 * s - fz * 2.6, bw = (ll * 0.6 * fz) / 2 + 20 * s;
@@ -2516,10 +2550,10 @@ async function createEngine(canvas, systemId, opts = {}) {
       ts(l1); tout(cx, by, fz, 0.8, 0.9, 1, 0.85, 0.5); ts(l2); tout(cx, by + fz * 1.45, fz, 0.8, 0.9, 1, 0.85, 0.5);
       creditY = H - 10 * s;
     }
-    const crI = tilesSeen && altT < 3e6, crW = wxW > 0.5 && sys.list[ship.ref].id === 'earth', aI = crFade(crS[0], crI, crI && sys.list[prBody].def.surface.maps, dt), aW = crFade(crS[1], crW, crW && wx.jd, dt);
-    if (crI && aI > 0) { const mk = sys.list[prBody].def.surface.maps; ts(mk === 'mercury' ? 'Imagery: NASA/JHUAPL/CIW MESSENGER MDIS (Mercury Trek)' : mk === 'moon' ? 'Imagery: NASA/GSFC/ASU LRO WAC (Moon Trek)' : mk === 'mars' ? 'Imagery: NASA/USGS Viking MDIM 2.1 (Mars Trek)' : 'Sentinel-2 cloudless by EOX (Copernicus Sentinel data 2023) - Elevation: AWS Terrain Tiles');
-      tout(L, T + PH + 8 * s, 10 * s, 0.7, 0.8, 0.9, aI, 0); }
-    if (crW && aW > 0) { const d = new Date((wx.jd - 2440587.5) * 864e5); ts('Clouds: © EUMETSAT, satellite image ' + (wx.live && !wx.exact ? 'latest (every 3 h)' : d.toISOString().slice(0, 10) + ' ' + d.toISOString().slice(11, 16) + ' UTC' + (wx.live ? ' (' + agoTxt(Date.now() - d.getTime()) + ')' : ''))); tout(L, T + PH + (crI && aI > 0 ? 22 : 8) * s, 10 * s, 0.7, 0.8, 0.9, aW, 0); }
+    let yc = T + PH + 8 * s; const crI = tilesSeen && altT < 3e6, crW = wxW > 0.5 && sys.list[ship.ref].id === 'earth', aI = crFade(crS[0], crI, crI && sys.list[prBody].def.surface.maps, dt), aW = crFade(crS[1], crW, crW && wx.jd, dt);
+    if (crI && aI > 0) { const mk = sys.list[prBody].def.surface.maps; ts(mk === 'mercury' ? 'Imagery: NASA/JHUAPL/CIW MESSENGER MDIS (Mercury Trek)' : mk === 'moon' ? 'Imagery: NASA/GSFC/ASU LRO WAC, JAXA/SELENE Kaguya (Moon Trek)' : mk === 'mars' ? 'Imagery: NASA/USGS Viking MDIM 2.1, NASA/JPL/MSSS/The Murray Lab CTX (Mars Trek)' : mk !== 'earth' ? 'Imagery: NASA/JPL/USGS Galileo and Voyager (NASA Trek)' : 'Sentinel-2 cloudless by EOX (Copernicus Sentinel data 2023) - Elevation: AWS Terrain Tiles');
+      yc += strip(L, yc, aI) * 15 * s; }
+    if (crW && aW > 0) { const d = new Date((wx.jd - 2440587.5) * 864e5); ts('Clouds: (c) EUMETSAT, satellite image ' + (wx.live && !wx.exact ? 'latest (every 3 h)' : d.toISOString().slice(0, 10) + ' ' + d.toISOString().slice(11, 16) + ' UTC' + (wx.live ? ' (' + agoTxt(Date.now() - d.getTime()) + ')' : ''))); strip(L, yc, aW); }
   }
 
   // ---- landmark autopilot: cruise to the body if needed, then a guided descent to a viewpoint beside the place ----
@@ -2611,7 +2645,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     const fa = smooth(0.4, 1, gx.a), D = Math.hypot(gx.cam[0] - gx.tg[0], gx.cam[1] - gx.tg[1], gx.cam[2] - gx.tg[2]); let nl = 0;
     const put = (x, y, wl) => { for (let j = 0; j < nl; j++) if (Math.abs(lbx[j * 3] + lbx[j * 3 + 2] / 2 - x - wl / 2) < (lbx[j * 3 + 2] + wl) / 2 + 6 * s && Math.abs(lbx[j * 3 + 1] - y) < 26 * s) return false; if (nl < 64) { lbx[nl * 3] = x; lbx[nl * 3 + 1] = y; lbx[nl * 3 + 2] = wl; nl++; } return true; };
     gxObs(); if (gxProj(gx.obs)) { const x = scr[0], y = scr[1]; circ(x, y, 4 * s, 0, 1, 0.8, 0.35, fa); circ(x, y, 9 * s, 2 * s, 1, 0.8, 0.35, fa * 0.8); put(x + 14 * s, y, 13 * 15 * s * 0.6);
-      ts('YOU ARE HERE'); tout(x + 14 * s, y - 8 * s, 15 * s, 1, 0.8, 0.35, fa, 0); ts(STARS[here].sn || STARS[here].name); tout(x + 14 * s, y + 10 * s, 13 * s, 1, 0.85, 0.6, fa * 0.8, 0); }
+      ts('YOU ARE HERE'); tout(x + 14 * s, y - 8 * s, 15 * s, 1, 0.8, 0.35, fa, 0); ts(here === 0 ? 'the Sun' : STARS[here].sn || STARS[here].name); tout(x + 14 * s, y + 10 * s, 13 * s, 1, 0.85, 0.6, fa * 0.8, 0); }
     for (const i of [0, 3, 4, 1, 2]) { const G = GALAXIES[i]; if (!gxProj(G.p)) continue; const x = scr[0], y = scr[1], pr = (G.R / scr[2]) / tanY() * H * 0.5;
       if (i === 0 && gx.focus === 0 && D < 600000) continue; if (i === gx.sel) circ(x, y, Math.max(pr * 0.35, 14 * s), 2.5 * s, 1, 0.8, 0.3, fa);
       const lx = x + Math.max(pr * 0.25, 10 * s); if (i !== gx.sel && !put(lx, y, G.name.length * 17 * s * 0.6)) continue;
@@ -2652,8 +2686,8 @@ async function createEngine(canvas, systemId, opts = {}) {
     avgDt += (rawDt - avgDt) * 0.05;
     if (!opts.offscreen && !opts.renderScale && !bench.on && rawDt < 0.5) { // adaptive resolution: hold ~45+ fps by scaling the render target
       fAvg += (rawDt - fAvg) * 0.08; dynT += rawDt;
-      if (dynT > 1 && fAvg > 1 / 40 && dyn > 0.5) { dyn = Math.max(0.5, dyn * 0.85); dynT = 0; dynDrop = 0; }
-      else if (dynT > 6 && dynDrop > 15 && fAvg < 1 / 57 && dyn < 1) { dyn = Math.min(1, dyn * 1.08); dynT = 0; } // up again only after a long calm spell: each change re-creates the frame buffers (a hitch), so no see-sawing
+      const lo = tc.on ? 0.5 / PHONE : 0.5; if (dynT > 1 && fAvg > 1 / 40 && dyn > lo) { dyn = Math.max(lo, dyn * 0.85); dynT = 0; dynDrop = 0; }
+      else if (dynT > 6 && dynDrop > 15 && fAvg < 1 / 57 && dyn < 1) { dyn = Math.min(1, dyn * (tc.on && dynDrop > 90 ? 1.23 : 1.08)); dynT = 0; } // up again only after a long calm spell: each change re-creates the frame buffers (a hitch), so no see-sawing
       dynDrop += rawDt;
     }
     resize();
@@ -2692,18 +2726,18 @@ async function createEngine(canvas, systemId, opts = {}) {
     if (ap.on && (keys.KeyW || keys.KeyS || keys.KeyA || keys.KeyD || keys.Space || keys.KeyX || tc.jid >= 0)) { ap.on = false; rqRef = -1; banner('AUTOPILOT OFF', false); } // any thrust input takes over
     const lock = mp.on || ap.on || wp.on || gx.on; if (lock) mdx = mdy = 0; const K = lock ? NK : keys, jm = lock ? 0 : 1, inX = (K.KeyD ? 1 : 0) - (K.KeyA ? 1 : 0) + tc.jx * jm, inY = (K.Space ? 1 : 0) - (K.KeyX ? 1 : 0), inZ = (K.KeyS ? 1 : 0) - (K.KeyW ? 1 : 0) + tc.jy * jm;
     // rotation: quaternion integration of local angular velocity (no Euler angles anywhere)
-    const sens = 0.0022 / Math.max(dt, 1e-3);
-    const wx = -mdy * sens + ((K.ArrowUp ? 1 : 0) - (K.ArrowDown ? 1 : 0)) * 1.2, wy = -mdx * sens + ((K.ArrowLeft ? 1 : 0) - (K.ArrowRight ? 1 : 0)) * 1.2, wz = ((K.KeyQ ? 1 : 0) - (K.KeyE ? 1 : 0)) * 1.6;
+    lkx -= mdy * 0.0022; lky -= mdx * 0.0022; if (lock || cruise || charge >= 0) lkx = lky = 0; const kl = 1 - Math.exp(-dt * 16), lx = (lkx * kl) / Math.max(dt, 1e-4), ly = (lky * kl) / Math.max(dt, 1e-4); lkx -= lkx * kl; lky -= lky * kl; // angle still to turn, and this frame's share of it as a speed
+    const wx = ((K.ArrowUp ? 1 : 0) - (K.ArrowDown ? 1 : 0)) * 1.2, wy = ((K.ArrowLeft ? 1 : 0) - (K.ArrowRight ? 1 : 0)) * 1.2, wz = ((K.KeyQ ? 1 : 0) - (K.KeyE ? 1 : 0)) * 1.6;
     mdx = mdy = 0; const kw = 1 - Math.exp(-dt * 8); // rotational inertia
     ship.w[0] += (wx - ship.w[0]) * kw; ship.w[1] += (wy - ship.w[1]) * kw; ship.w[2] += (wz - ship.w[2]) * kw;
-    const wl = Math.hypot(ship.w[0], ship.w[1], ship.w[2]); if (!cruise && !ap.on && !wp.on) { tutLook += Math.min(wl, 3) * dt; if (inZ < -0.2) tutMove += dt; }
+    const rx = ship.w[0] + lx, ry = ship.w[1] + ly, rz = ship.w[2], wl = Math.hypot(rx, ry, rz); if (!cruise && !ap.on && !wp.on) { tutLook += Math.min(wl, 3) * dt; if (inZ < -0.2) tutMove += dt; }
     let sm = 0, nx = 0, ny = 1, nz = 0; // surface-flight blend (0 = free 6DoF in space, 1 = plane-like near the ground) and local vertical
     if (prValid && !cruise && !bench.on && !ap.on) { const o = prBody * 3, d = dist(prBody); nx = (abs[0] - pos[o]) / d; ny = (abs[1] - pos[o + 1]) / d; nz = (abs[2] - pos[o + 2]) / d; sm = smooth(0.045, 0.02, altT / sys.list[prBody].R); }
     if (!cruise && !bench.on) {
       // free 6DoF everywhere; near the ground (sm -> 1) left/right turns about the local vertical so the horizon stays level, and roll eases back to level when you don't roll
-      let ax = ship.w[0], ay = ship.w[1], az = ship.w[2];
+      let ax = rx, ay = ry, az = rz;
       if (sm > 0) { tq[0] = -ship.q[0]; tq[1] = -ship.q[1]; tq[2] = -ship.q[2]; tq[3] = ship.q[3]; qrot(t3, 0, tq, 0, nx, ny, nz); const ux = t3[0], uy = t3[1], uz = t3[2]; // local vertical in the ship's frame
-        const yx = ux * sm, yy = 1 - sm + uy * sm, yz = uz * sm, yn = Math.hypot(yx, yy, yz) || 1; ax = ship.w[0] + ship.w[1] * yx / yn; ay = ship.w[1] * yy / yn; az = ship.w[2] + ship.w[1] * yz / yn;
+        const yx = ux * sm, yy = 1 - sm + uy * sm, yz = uz * sm, yn = Math.hypot(yx, yy, yz) || 1; ax = rx + ry * yx / yn; ay = ry * yy / yn; az = rz + ry * yz / yn;
         if (!K.KeyQ && !K.KeyE) { const lv = Math.hypot(ux, uy); az += -Math.atan2(ux, uy) * 1.4 * sm * Math.min(1, lv * 2.5); } } // roll error = sideways tilt of the vertical
       const l2 = Math.hypot(ax, ay, az);
       if (l2 > 1e-9) { qaxis(dq, 0, ax / l2, ay / l2, az / l2, l2 * dt); qmul(sq, 0, ship.q, 0, dq, 0); ship.q.set(sq); }
@@ -2716,13 +2750,14 @@ async function createEngine(canvas, systemId, opts = {}) {
     }
     if (cruise && !bench.on) { // supercruise with auto-alignment + exponential auto-deceleration
       const tbd = sys.list[target], to = target * 3, dx = pos[to] - abs[0], dy = pos[to + 1] - abs[1], dz = pos[to + 2] - abs[2], d = Math.hypot(dx, dy, dz);
-      let wx = dx, wy = dy, wz = dz, ob = -1, oba = d; // aim: the target, or a waypoint around the nearest body blocking the straight line
-      for (let i = 0; i < sys.n; i++) { const b = sys.list[i]; if (i === target || !b.sphere) continue;
-        const o = i * 3, cx = pos[o] - abs[0], cy = pos[o + 1] - abs[1], cz = pos[o + 2] - abs[2], along = (cx * dx + cy * dy + cz * dz) / d; if (along <= 0 || along >= oba) continue;
-        const rr = Math.min(b.R * Math.max(b.box, 1.05) * 1.2, Math.hypot(pos[to] - pos[o], pos[to + 1] - pos[o + 1], pos[to + 2] - pos[o + 2]) * 0.9); // rings/atmosphere included; never past a target orbiting it
-        const px = cx - (dx / d) * along, py = cy - (dy / d) * along, pz = cz - (dz / d) * along, pd = Math.hypot(px, py, pz); if (pd >= rr) continue;
-        let nx = -px, ny = -py, nz = -pz, nl = pd; if (nl < rr * 0.01) { nx = dz; ny = 0; nz = -dx; nl = Math.hypot(nx, nz) || 1; } // dead centre: go round sideways
-        ob = i; oba = along; wx = cx + (nx / nl) * rr * 1.45; wy = cy + (ny / nl) * rr * 1.45; wz = cz + (nz / nl) * rr * 1.45; }
+      let wx = dx, wy = dy, wz = dz, wl = d, ob = -1; // aim: the target, or just past the edge of what stands in the way. Far bodies first, so the nearest one has the last word
+      for (const i of sys.list.map((b, j) => j).filter((j) => j !== target && sys.list[j].sphere).sort((a, b) => dist(b) - dist(a))) { const b = sys.list[i], o = i * 3, D = dist(i), rr = b.R * Math.max(b.box, 1.05) * 1.2; // rings and air included
+        const cx = (pos[o] - abs[0]) / D, cy = (pos[o + 1] - abs[1]) / D, cz = (pos[o + 2] - abs[2]) / D, vx = wx / wl, vy = wy / wl, vz = wz / wl, c = cx * vx + cy * vy + cz * vz; if (c * D >= wl) continue; // it is behind the target
+        const be = D > rr ? Math.asin(rr / D) : (Math.PI / 2) * (1 + 0.6 * Math.min(1, (rr - D) / (rr - b.R))), cb = Math.cos(be), sb = Math.sin(be); if (c <= cb) continue; // angle to keep from its middle; below the safe edge: climb
+        let nx = vx - cx * c, ny = vy - cy * c, nz = vz - cz * c, nl = Math.hypot(nx, ny, nz); // which way round: the shorter one
+        if (nl < 1e-3) { const f = fw[0] * cx + fw[1] * cy + fw[2] * cz; nx = fw[0] - cx * f; ny = fw[1] - cy * f; nz = fw[2] - cz * f; nl = Math.hypot(nx, ny, nz); } // dead centre: where the nose points
+        if (nl < 1e-3) { nx = cz; ny = 0; nz = -cx; nl = Math.hypot(nx, nz) || 1; }
+        ob = i; wl = Math.max(D * cb, rr * 0.5); wx = (cx * cb + (nx / nl) * sb) * wl; wy = (cy * cb + (ny / nl) * sb) * wl; wz = (cz * cb + (nz / nl) * sb) * wl; }
       const wd = Math.hypot(wx, wy, wz);
       qrot(up, 0, ship.q, 0, 0, 1, 0); qlook(dq, 0, wx, wy, wz, up[0], up[1], up[2]); qslerp(ship.q, 0, dq, 0, 1 - Math.exp(-dt * 2.5));
       qrot(fw, 0, ship.q, 0, 0, 0, -1); const al = (fw[0] * wx + fw[1] * wy + fw[2] * wz) / wd, surf = Math.max(d - tbd.arrive, 0);
@@ -2735,7 +2770,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     } else { // flight-assisted 6DoF Newtonian thrust; speed cap scales with altitude
       warpVis += (0 - warpVis) * Math.min(1, dt * 3); cruiseV = 0;
       const bon = K.ShiftLeft || K.ShiftRight; bRamp = bon ? Math.min(1, bRamp + dt / 3) : Math.max(0, bRamp - dt * 2); // afterburner builds up while held
-      const vb = Math.min(Math.max(30, alt * (0.12 + 0.23 * smooth(3e4, 3e5, alt))), 3e7), vmax = bon ? Math.max(vb * 6, 12000 * bRamp * bRamp) : vb, acc = Math.max(vmax * (1.2 + sm), 60) * dt; // 1 km up: 120 m/s; brakes never weaker than 60 m/s2
+      const vb = Math.min(Math.max(Math.min(30, 4 + alt * 0.26), alt * (0.12 + 0.23 * smooth(3e4, 3e5, alt))), 3e7), vmax = bon ? Math.max(vb * 6, 12000 * bRamp * bRamp) : vb, acc = Math.max(vmax * (1.2 + sm), 60) * dt; // 1 km up: 120 m/s; brakes never weaker than 60 m/s2
       qrot(t3, 0, ship.q, 0, inX, inY, inZ); const n = Math.max(1, Math.hypot(inX, inY, inZ)); // analog stick keeps partial throttle
       for (let j = 0; j < 3; j++) { const dv = (t3[j] / n) * vmax - ship.vel[j]; ship.vel[j] += Math.max(-acc, Math.min(acc, dv)); }
       { const sp = Math.hypot(ship.vel[0], ship.vel[1], ship.vel[2]); if (sp > vmax) { const k = Math.max(vmax / sp, Math.exp(-dt * 1.6)); ship.vel[0] *= k; ship.vel[1] *= k; ship.vel[2] *= k; } } // drag: arriving too fast for this altitude bleeds off within a second or two
@@ -2850,6 +2885,8 @@ async function createEngine(canvas, systemId, opts = {}) {
       gF[32] = bx + (wx2 / wl) * rl; gF[33] = by + (wy2 / wl) * rl; gF[34] = bz + (wz2 / wl) * rl; }
     gF[48] = warpVis; gF[49] = flash; gF[52] = heat; gF[53] = eflash; gF[54] = tc.on ? 0 : 1; gF[55] = (1 - 0.85 * mp.a) * (1 - wp.fold) * (1 - lw.k * lw.p[0]); gxObs(); if (gx.a > 0) { gF[60] = gx.cam[0]; gF[61] = gx.cam[1]; gF[62] = gx.cam[2]; } else { gF[60] = gx.obs[0]; gF[61] = gx.obs[1]; gF[62] = gx.obs[2]; } gF[63] = gx.a > 0.5 ? smooth(0.5, 1, gx.a) : 0; gF[56] = wp.beta; gF[57] = wp.on ? wp.streak : 0; gF[58] = wp.flash; gF[59] = wp.fold; // sun glare dimmed in map view; warp optics
 
+    { let bi = -1, bd = 1e30; gF[119] = 0; if (gx.a <= 0 && mp.a <= 0 && !wp.on) for (let i = 1; i < sys.n; i++) { if (slotOf[i] < 0 || sys.list[i].type === 'star') continue; const h = Math.hypot(pos[i * 3] - cam[0], pos[i * 3 + 1] - cam[1], pos[i * 3 + 2] - cam[2]) - sys.list[i].R; if (h < bd) { bd = h; bi = i; } }
+      if (bi > 0 && bd < 3 * sys.list[bi].R) { const R = sys.list[bi].R; for (let j = 0; j < 3; j++) gF[116 + j] = pos[bi * 3 + j] - cam[j]; gF[119] = R * (1 - Math.max(0.01, 2 * (bd / R + 1) * gF[43])); } } // solid ball that hides the stars; a little smaller than the world, so its edge stays soft
     bigTick(dt);
     // ---- bodies: dynamic block (camera-relative centre computed in f64), sorted far → near ----
     let nb = 0; const L = sys.def.scale;
@@ -3118,20 +3155,22 @@ async function createEngine(canvas, systemId, opts = {}) {
     g3dToggle: () => { g3d.on = !g3d.on; try { localStorage.setItem('spacetrotter.g3d', g3d.on ? '1' : '0'); } catch (e) { /* private mode */ } }, shadowToggle: () => { shadowsOn = !shadowsOn; try { localStorage.setItem('spacetrotter.shadows', shadowsOn ? '1' : '0'); } catch (e) { /* private mode */ } }, get city() { return { on: city.on, root: !!city.root, tiles: city.nT, verts: city.nV, drawn: city.n, fly: city.fly, err: city.err }; }, get g3d() { return { on: g3d.on, root: !!g3d.root, tiles: g3d.nT, verts: g3d.nV, tex: g3d.texB, vis: g3d.vis, fly: g3d.fly, err: g3d.err, credit: g3d.credit, drawn: city.draws.slice(0, city.n).filter((d) => d.ph).map((d) => [+d.mpp.toFixed(2), +(d.fa ?? 1).toFixed(2)]) }; }, get banner() { return bannerT > 0 ? bannerS : ''; }, get osm() { return { on: osm.on, root: !!osm.root, tiles: osm.nT, verts: osm.nV, vis: osm.vis, fly: osm.fly, err: osm.err, st: osm.st }; }, cityOn: (v) => { city.on = !!v; }, cityToggle: () => { city.on = !city.on; try { localStorage.setItem('spacetrotter.buildings', city.on ? '1' : '0'); } catch (e) { /* ignore */ } },
     get tileCache() { const o = {}; tmap.forEach((v, k) => { const kd = k >>> 30, z = (k >>> 26) & 15; o[kd + "/" + z] = (o[kd + "/" + z] || 0) + (v >= 0 ? 1 : 0); }); return o; }, // PNG data URL of the next frame
     setTarget: (id) => { if (sys.idx[id] !== undefined) setTgt(sys.idx[id]); },
-    act: (code) => { audioInit(); act(code); }, hold: (code, on) => { audioInit(); keys[code] = on ? 1 : 0; },
-    get ui() { const t = sys.list[target]; return { target: t.id, name: t.name, type: t.type, dist: dist(target) - t.R, cruise, charging: charge >= 0, canCruise: dist(target) > t.arrive * 1.2 && !bench.on,
+    act: (code) => { audioInit(); act(code); }, hold: (code, on, t) => { audioInit(); keys[code] = on ? 1 : 0; tc.lt = t || 0; tc.lv = 0; }, slide: (dx, dy, t) => { const k = W / (canvas.clientWidth || W); lookBy(dx * k, dy * k, t); },
+    get mine() { return mine; }, setMine: (o) => { Object.assign(mine, o); try { localStorage.setItem('spacetrotter.controls', JSON.stringify(mine)); } catch (e) { /* private mode */ } },
+    realTo: (id) => realTo(sys.idx[id]), get realK() { return realK(); },
+    get ui() { const t = sys.list[target]; return { target: t.id, name: t.name, type: t.type, dist: realTo(target), cruise, charging: charge >= 0, canCruise: dist(target) > t.arrive * 1.2 && !bench.on,
       tut: { look: tutLook, move: tutMove },
       tour: tr.k >= 0 && sys.def.id === 'sol' ? { name: TOURS[tr.k].name, i: tr.i, n: TOURS[tr.k].stops.length, title: TOURS[tr.k].stops[tr.i].p || sys.list[sys.idx[TOURS[tr.k].stops[tr.i].b]].name, text: TOURS[tr.k].stops[tr.i].t, arrived: tourArrived() } : null, inSol: sys.def.id === 'sol',
       date: new Date((jdNow() - 2440587.5) * 86400000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC', narrow: canvas.clientWidth < 560, realTime: TS === TSR, rate: Math.round(TS * 86400), live: TS === TSR && Math.abs(jdNow() - Date.now() / 86400000 - 2440587.5) < 60 / 86400, clock: jdNow(), photo, con: conMode, buildings: city.on, shadows: shadowsOn, photo3d: g3d.on, ionDown: !!g3d.down, osm: osm.vis, g3d: g3d.vis ? g3d.credit || 'Google' : '', world3d: osm.on, sky: skyT.saved ? { name: CONSTELLATIONS[skyT.ci].name, site: skyT.site[0], when: skyT.when, phase: skyT.phase } : null, city: city.vis || (gF[67] > 0 && gF[43] > 0 && (dist(sys.idx.earth) - sys.list[sys.idx.earth].R) < sys.list[sys.idx.earth].R * 0.004), galaxy: gx.on ? { focus: gx.focus, sel: gx.sel < 0 ? null : { i: gx.sel, name: GALAXIES[gx.sel].name, fact: GALAXIES[gx.sel].fact, ly: GALAXIES[gx.sel].ly, R: GALAXIES[gx.sel].R, pitch: GALAXIES[gx.sel].pitch, home: gx.sel === 0 ? !STARS[here].gal : STARS[here].id === GALAXIES[gx.sel].id }, far: gx.dist > 600000 } : null, warp: wp.on, wsel: wsel < 0 ? null : { k: wsel, name: STARS[wsel].name, fact: STARS[wsel].fact, ly: starDir(wsel, sd3), known: !!STARS[wsel].planets, cls: STARS[wsel].cls, rad: STARS[wsel].rad, gal: !!STARS[wsel].gal }, auto: ap.on || ap.pend ? sys.lm[ap.k].name : null, third: thirdPerson, sound: au.on, touch: tc.on, help: showHelp, stats: showStats, bench: bench.on, system: sys.def.name, landed,
       map: { on: mp.on, a: mp.a, focus: sys.list[mp.focus].id, focusName: sys.list[mp.focus].name, sel: mp.sel < 0 ? null : (() => { const b = sys.list[mp.sel];
-        return { id: b.id, name: b.name, type: b.type, dist: dist(mp.sel) - b.R, fact: b.def && b.def.fact, found: !!disc[mp.sel], kids: sys.list.some((x) => x.parent === mp.sel) && mp.sel !== mp.focus }; })() } }; },
-    bodyInfo, bodies: () => sys.list.map((b, i) => b.off ? null : ({ id: b.id, name: b.name, type: b.type, parent: b.parent >= 0 ? sys.list[b.parent].id : null, dist: dist(i) - b.R, found: !!disc[i],
+        return { id: b.id, name: b.name, type: b.type, dist: realTo(mp.sel), fact: b.def && b.def.fact, found: !!disc[mp.sel], kids: sys.list.some((x) => x.parent === mp.sel) && mp.sel !== mp.focus }; })() } }; },
+    bodyInfo, bodies: () => sys.list.map((b, i) => b.off ? null : ({ id: b.id, name: b.name, type: b.type, parent: b.parent >= 0 ? sys.list[b.parent].id : null, dist: realTo(i), found: !!disc[i],
       color: b.type === 'star' ? b.star.color : (b.def.surface && b.def.surface.c && b.def.surface.c[0]) || null })).filter(Boolean),
     cruiseTo: (id) => { const i = sys.idx[id]; if (i === undefined || bench.on) return false; audioInit(); setTgt(i); // from the map: lock + charge (or retarget an active cruise)
       if (cruise || charge >= 0) return true; if (dist(i) > sys.list[i].arrive * 1.2) { charge = 1.2; cruiseV = 0; return true; } return false; },
-    mapOpen: () => { if (mp.on || bench.on) return; mp.on = true; mp.sel = -1; mp.focus = 0; mp.zoom = 0.6; mp.b = 1; mp.pitch = 1.05; mp.yaw = Math.atan2(-fw0[0], -fw0[2]); mp.ptrs.clear(); tc.jid = tc.lid = -1; tc.jx = tc.jy = 0; },
+    mapOpen: () => { if (mp.on || bench.on) return; mp.on = true; mp.sel = -1; mp.focus = 0; mp.zoom = Math.max(0.6, 0.72 * H / W); mp.b = 1; mp.pitch = 1.05; mp.yaw = Math.atan2(-fw0[0], -fw0[2]); mp.ptrs.clear(); tc.jid = tc.lid = -1; tc.jx = tc.jy = 0; },
     mapClose: () => { mp.on = false; mp.ptrs.clear(); },
-    mapFocus: (id) => { const i = sys.idx[id]; if (i === undefined || i === mp.focus) return; mpS.set(cam); mpSQ.set(camQ); mp.b = 0; mp.focus = i; mp.zoom = 1; mp.sel = -1; },
+    mapFocus: (id) => { const i = sys.idx[id]; if (i === undefined || i === mp.focus) return; mpS.set(cam); mpSQ.set(camQ); mp.b = 0; mp.focus = i; mp.zoom = Math.max(1, 0.72 * H / W); mp.sel = -1; },
     mapSelect: (id) => { mp.sel = id == null ? -1 : sys.idx[id]; },
     screenPos: (id) => { const i = sys.idx[id], o = i * 3; if (!project(pos[o] - cam[0], pos[o + 1] - cam[1], pos[o + 2] - cam[2])) return null; const k = canvas.clientWidth / W; return [scr[0] * k, scr[1] * k]; },
     get audioLevel() { if (!au.an) return -1; au.an.getFloatTimeDomainData(au.ab); let e = 0; for (let i = 0; i < 1024; i++) e += au.ab[i] * au.ab[i]; return Math.sqrt(e / 1024); },
@@ -3171,8 +3210,8 @@ async function createEngine(canvas, systemId, opts = {}) {
     tutHelsinki: (ph) => tutHel(ph),
     setTime: (t) => { simT = t; }, setDate: (iso) => { jd0 = Date.parse(iso) / 86400000 + 2440587.5 - simT * TS; }, setExposure: (e) => { exposure = e; }, toggleThirdPerson: () => {},
     destroy() {
-      dead = true; cancelAnimationFrame(raf);
-      window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); window.removeEventListener('mousemove', mm);
+      dead = true; if (cloudW) cloudW.terminate(); cancelAnimationFrame(raf);
+      window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); window.removeEventListener('mousemove', mm); window.removeEventListener('blur', letGo); document.removeEventListener('visibilitychange', vis);
       canvas.removeEventListener('pointerdown', pd); canvas.removeEventListener('pointermove', pmv); canvas.removeEventListener('pointerup', pu); canvas.removeEventListener('pointercancel', pu); canvas.removeEventListener('contextmenu', noCtx); canvas.removeEventListener('wheel', whl);
       if (document.pointerLockElement === canvas) document.exitPointerLock(); document.removeEventListener('pointerlockchange', plc);
       if (au.ctx) au.ctx.close(); if (hcv) hcv.remove();
@@ -3185,18 +3224,22 @@ async function createEngine(canvas, systemId, opts = {}) {
 
 /* ============================== REACT COMPONENT ============================== */
 /* ============================== UI OVERLAY (DOM: target chip + list, menu, touch action buttons) ============================== */
-const fmtD = (m) => { const a = Math.abs(m); return a < 1e4 ? Math.round(m) + ' m' : a < 1e7 ? (m / 1e3).toFixed(1) + ' km' : a < 1e10 ? (m / 1e6).toFixed(1) + ' Mm' : (m / 1e9).toFixed(2) + ' Gm'; };
+const sep = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const fmtD = (m) => { const a = Math.abs(m); return a < 9995 ? Math.round(m) + ' m' : a < 99950 ? (m / 1e3).toFixed(1) + ' km' : a < 9.995e8 ? sep(m / 1e3) + ' km' : a < 9.995e9 ? (m / 1e9).toFixed(1) + ' million km' : a < 9.995e11 ? Math.round(m / 1e9) + ' million km' : (m / 1e12).toFixed(2) + ' billion km'; };
+const fmtV = (v) => { const a = Math.abs(v), c = a / 299792458; return c >= 0.1 ? (c < 10 ? c.toFixed(1) : sep(c)) + ' x light speed' : a * 3.6 < 9.995e5 ? sep(v * 3.6) + ' km/h' : (a * 3.6e-6).toFixed(1) + ' million km/h'; };
 const ICON = { // 24x24 stroke icons
   clock: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 7v5l3 2', wx: 'M7 17h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 10.5A3.4 3.4 0 0 0 7 17M9 20l-1 2M13 20l-1 2M17 20l-1 2',
   pass: 'M6 3h10a3 3 0 0 1 3 3v15H9a3 3 0 0 1-3-3zM6 18a3 3 0 0 1 3-3h10M10 7.5h5M10 10.5h5',
   cruise: 'M4 6l7 6-7 6M12 6l7 6-7 6', stop: 'M7 7h10v10H7z', boost: 'M13 3L5 14h6l-1 7 8-11h-6z', up: 'M6 15l6-6 6 6', down: 'M6 9l6 6 6-6',
   rl: 'M4 12a8 8 0 1 0 3-6.2M4 4v4h4', rr: 'M20 12a8 8 0 1 1-3-6.2M20 4v4h-4', menu: 'M4 7h16M4 12h16M4 17h16', close: 'M6 6l12 12M18 6L6 18',
+  share: 'M12 15V4M8 7.5L12 3.5l4 4M7 11H5v9h14v-9h-2', city: 'M3 21h18M5 21V10l5-3v14M10 21V4l5 3v14M15 21V11l4 2v8', photo3: 'M3 21h18M5 21V8h6v13M11 21V3h7v18M7.5 11v.1M7.5 14.5v.1M14.5 7v.1M14.5 10.5v.1M14.5 14v.1', sun: 'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M5 5l1.7 1.7M17.3 17.3L19 19M5 19l1.7-1.7M17.3 6.7L19 5', con: 'M4 8l6-3 4 6 6-1M14 11l-3 8-6 1M4 8v.1M10 5v.1M20 10v.1M11 19v.1', info: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 11v5.5M12 7.6v.2', look: 'M3 12c2.5-4 5.5-6 9-6s6.5 2 9 6c-2.5 4-5.5 6-9 6s-6.5-2-9-6M12 9.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5', flip: 'M8 20V4M4.5 7.5L8 4l3.5 3.5M16 4v16M12.5 16.5L16 20l3.5-3.5', stick: 'M12 14V7M12 3a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5M5 20h14v-3a3 3 0 0 0-3-3H8a3 3 0 0 0-3 3z', again: 'M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5',
   snd: 'M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6', mute: 'M4 9h4l5-4v14l-5-4H4zM16 9l5 6M21 9l-5 6', cam: 'M4 8h4l2-3h4l2 3h4v11H4zM12 11a3 3 0 1 0 0 .1',
   full: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', help: 'M9 9a3 3 0 1 1 4 2.8c-1 .4-1 1.2-1 2.2M12 17v.5', stats: 'M5 19V11M10 19V5M15 19v-6M20 19V9',
   sys: 'M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0M3 12c0-3 4-5 9-5s9 2 9 5-4 5-9 5-9-2-9-5', bench: 'M12 13l4-4M4 18a8 8 0 1 1 16 0', tour: 'M5 21V4M5 4h11l-2 4 2 4H5', save: 'M12 4v11M7 11l5 5 5-5M5 20h14', map: 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14', find: 'M10.5 10.5m-6.5 0a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0-13 0M15.5 15.5L21 21', back: 'M15 5l-7 7 7 7', tgt: 'M12 3v4M12 17v4M3 12h4M17 12h4M12 12m-5 0a5 5 0 1 0 10 0a5 5 0 1 0-10 0' };
-const Ico = ({ n, s = 24 }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d={ICON[n]} /></svg>;
+const Ico = ({ n, s = 24 }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flex: "none" }}><path d={ICON[n]} /></svg>;
 const C = { fg: '#bfe8ff', dim: '#7fa8c4', acc: '#7dffc8', warn: '#ffc35a', bg: 'rgba(4,10,18,.62)', line: 'rgba(120,200,255,.45)' };
-const panel = { background: C.bg, borderWidth: 1, borderStyle: 'solid', borderColor: C.line, borderRadius: 14, backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', color: C.fg };
+const lowScr = () => typeof window !== 'undefined' && window.innerHeight < 440, ptop = () => (lowScr() ? 8 : 82), chipTop = (ui) => (lowScr() ? 8 : ui.narrow ? 134 : 66), pmax = (t) => 'calc(100% - ' + (t + 12) + 'px)';
+const panel = { boxSizing: 'border-box', background: 'rgba(4,10,18,.86)', borderWidth: 1, borderStyle: 'solid', borderColor: C.line, borderRadius: 14, backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', color: C.fg };
 // ---- FIND: browse by category (empty box) or search everything (typing)
 const NORDIC = ['Stockholm', 'Gothenburg', 'Malmo', 'Oslo', 'Bergen', 'Copenhagen', 'Aarhus', 'Helsinki', 'Tampere', 'Reykjavik'];
 const DARK = ['Abisko', 'La Palma Observatory', 'Mauna Kea', 'Atacama Desert', 'Lake Tekapo'];
@@ -3252,8 +3295,8 @@ function TimeChip({ eng, open, onTap, ui }) { // always-visible clock: local tim
   const T = eng.timeNow(), c = clockOf(T), hm = c.loc.toISOString().slice(11, 16), today = new Date(Date.now() + c.tz * 3600e3).toISOString().slice(0, 10), day = c.loc.toISOString().slice(0, 10);
   const sp = T.rate === 1 ? (T.live ? 'LIVE' : '1×') : T.rate === 0 ? '❚❚' : (SPEEDS.find((x) => x[0] === T.rate) || [0, T.rate + '×'])[1];
   return <div data-tut="clock" onClick={(e) => { e.stopPropagation(); onTap(); }} title="Date, time and time speed (Y: speed, K: pause)" style={{ ...panel, pointerEvents: 'auto', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', minHeight: 32, userSelect: 'none', borderColor: open ? C.acc : undefined }}>
-    <Ico n="clock" s={16} /><span style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.1 }}><span style={{ fontSize: 15, color: C.fg, letterSpacing: 1 }}>{hm}</span>{day !== today && <span style={{ fontSize: 9, color: C.dim }}>{day}</span>}</span>
-    <span style={{ fontSize: 10, padding: '2px 6px', borderRadius: 8, letterSpacing: 1, color: T.live ? '#04140c' : T.rate === 1 ? C.fg : C.warn, background: T.live ? C.acc : 'transparent', border: '1px solid ' + (T.live ? C.acc : T.rate === 1 ? C.line : C.warn) }}>{T.live && <span style={{ display: 'inline-block', width: 5, height: 5, borderRadius: 3, background: '#04140c', marginRight: 4, verticalAlign: 1 }} />}{sp}</span></div>;
+    <Ico n="clock" s={16} /><span style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.1 }}><span style={{ fontSize: 15, color: C.fg, letterSpacing: 1 }}>{hm}</span>{day !== today && <span style={{ fontSize: 11, color: C.dim }}>{day}</span>}</span>
+    <span style={{ fontSize: 11, padding: '2px 6px', borderRadius: 8, letterSpacing: 1, color: T.live ? '#04140c' : T.rate === 1 ? C.fg : C.warn, background: T.live ? C.acc : 'transparent', border: '1px solid ' + (T.live ? C.acc : T.rate === 1 ? C.line : C.warn) }}>{T.live && <span style={{ display: 'inline-block', width: 5, height: 5, borderRadius: 3, background: '#04140c', marginRight: 4, verticalAlign: 1 }} />}{sp}</span></div>;
 }
 const WXN = (c) => c == null ? '' : c === 0 ? 'clear sky' : c <= 2 ? 'partly cloudy' : c === 3 ? 'overcast' : c <= 48 ? 'fog' : c <= 57 ? 'drizzle' : c <= 67 ? 'rain' : c <= 77 ? 'snow' : c <= 82 ? 'rain showers' : c <= 86 ? 'snow showers' : 'thunderstorm';
 const WXMODES = [['real', 'REAL'], ['clear', 'CLEAR'], ['cloudy', 'CLOUDY'], ['rain', 'RAIN'], ['storm', 'STORM'], ['snow', 'SNOW']];
@@ -3264,42 +3307,42 @@ function WxChip({ eng, open, onTap }) { // weather button beside the clock (only
 }
 function WxPanel({ eng, onClose, ui }) {
   const [, setM] = useState(''); const W = eng.weather(), T = eng.timeNow(), tp = (fn) => ({ onClick: (e) => { e.stopPropagation(); fn(); } });
-  const btn = (m, l, sub) => { const on = W.mode === m; return <div key={m} {...tp(() => { eng.setWeather(m); setM(m); })} style={{ flex: '1 1 30%', padding: '10px 4px', textAlign: 'center', border: '1px solid ' + (on ? C.acc : C.line), borderRadius: 10, cursor: 'pointer', color: on ? C.acc : C.fg, background: on ? 'rgba(80,255,190,.08)' : 'transparent' }}><div style={{ fontSize: 12, letterSpacing: 1 }}>{l}</div><div style={{ fontSize: 9, color: C.dim, marginTop: 2 }}>{sub}</div></div>; };
+  const btn = (m, l, sub) => { const on = W.mode === m; return <div key={m} {...tp(() => { eng.setWeather(m); setM(m); })} style={{ flex: '1 1 30%', padding: '10px 4px', textAlign: 'center', border: '1px solid ' + (on ? C.acc : C.line), borderRadius: 10, cursor: 'pointer', color: on ? C.acc : C.fg, background: on ? 'rgba(80,255,190,.08)' : 'transparent' }}><div style={{ fontSize: 12, letterSpacing: 1 }}>{l}</div><div style={{ fontSize: 11, color: C.dim, marginTop: 2 }}>{sub}</div></div>; };
   const msg = W.mode === 'real' ? (!W.near ? 'Fly down close to the ground to see the real weather there right now.' : W.real != null && T.live ? 'Real weather here right now: ' + WXN(W.real) + ' (Open-Meteo).' : T.live ? 'Checking the real weather here…' : 'Real local weather is shown only at the live time (Clock: Back to now).')
     : W.here ? 'Your weather covers the sky around this spot. Fly away and it stays here; pick again to move it.' : 'Your weather stays where you picked it. Pick again to bring it here.';
-  return (<div style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 6, top: ui.narrow ? 128 : 52, left: 12, width: 'min(340px, calc(100% - 24px))', maxHeight: 'calc(100% - ' + (ui.narrow ? 140 : 64) + 'px)', overflowY: 'auto' }}>
-    <div style={{ display: 'flex', alignItems: 'center', padding: '12px 14px 8px' }}><span style={{ flex: 1, fontSize: 16, color: C.acc, letterSpacing: 2 }}>WEATHER HERE</span><span {...tp(onClose)} style={{ cursor: 'pointer', padding: 4 }}><Ico n="close" s={18} /></span></div>
+  return (<div style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 6, top: chipTop(ui), left: 12, width: 'min(360px, calc(100% - 24px))', maxHeight: pmax(chipTop(ui)), overflowY: 'auto' }}>
+    <div style={{ display: 'flex', alignItems: 'center', padding: '12px 14px 8px' }}><span style={{ flex: 1, fontSize: 16, color: C.acc, letterSpacing: 2 }}>WEATHER HERE</span><span {...tp(onClose)} className="hit" style={{ cursor: 'pointer', padding: 4 }}><Ico n="close" s={18} /></span></div>
     <div style={{ padding: '0 14px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{btn('real', 'REAL', 'live data')}{btn('clear', 'CLEAR', 'no clouds')}{btn('cloudy', 'CLOUDY', 'broken cloud')}{btn('rain', 'RAIN', 'grey and wet')}{btn('storm', 'STORM', 'thunder, lightning')}{btn('snow', 'SNOW', 'falling snow')}</div>
       <div style={{ fontSize: 11, color: C.dim, lineHeight: 1.45 }}>{msg}</div>
-      {W.storms && W.storms.length > 0 && <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><div style={{ fontSize: 10, color: C.dim, letterSpacing: 2 }}>TROPICAL STORMS {T.live ? 'NOW' : 'AT THIS TIME'}</div>
-        {W.storms.map((t) => <div key={t.name} {...tp(() => { eng.flyTo('earth', t.lat, t.lon, 900000, -89, 0); onClose(); })} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 10px', border: '1px solid ' + C.line, borderRadius: 10, cursor: 'pointer', fontSize: 12 }}><span style={{ flex: 1, color: C.fg }}>{t.kind} {t.name}</span><span style={{ fontSize: 10, color: C.acc, letterSpacing: 1 }}>FLY OVER</span></div>)}</div>}
-      <div style={{ fontSize: 10, color: C.dim, lineHeight: 1.4, opacity: 0.85 }}>{W.sat ? <>Clouds seen from space: EUMETSAT satellite image from <span style={{ color: C.fg }}>{W.sat.exact || !W.sat.live ? new Date(W.sat.ms).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : 'the last 3 hours'}</span>{W.sat.live && W.sat.exact ? ' (' + Math.round((Date.now() - W.sat.ms) / 6e4 / 6) / 10 + ' h ago)' : ''}. A new image comes every 3 hours.</> : 'Clouds seen from space are real satellite images (EUMETSAT, every 3 h; from mid-2021 when you pick a date).'}</div>
+      {W.storms && W.storms.length > 0 && <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><div style={{ fontSize: 11, color: C.dim, letterSpacing: 2 }}>TROPICAL STORMS {T.live ? 'NOW' : 'AT THIS TIME'}</div>
+        {W.storms.map((t) => <div key={t.name} {...tp(() => { eng.flyTo('earth', t.lat, t.lon, 900000, -89, 0); onClose(); })} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 10px', border: '1px solid ' + C.line, borderRadius: 10, cursor: 'pointer', fontSize: 12 }}><span style={{ flex: 1, color: C.fg }}>{t.kind} {t.name}</span><span style={{ fontSize: 11, color: C.acc, letterSpacing: 1 }}>FLY OVER</span></div>)}</div>}
+      <div style={{ fontSize: 11, color: C.dim, lineHeight: 1.4, opacity: 0.85 }}>{W.sat ? <>Clouds seen from space: EUMETSAT satellite image from <span style={{ color: C.fg }}>{W.sat.exact || !W.sat.live ? new Date(W.sat.ms).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : 'the last 3 hours'}</span>{W.sat.live && W.sat.exact ? ' (' + Math.round((Date.now() - W.sat.ms) / 6e4 / 6) / 10 + ' h ago)' : ''}. A new image comes every 3 hours.</> : 'Clouds seen from space are real satellite images (EUMETSAT, every 3 h; from mid-2021 when you pick a date).'}</div>
     </div></div>);
 }
 function TimePanel({ eng, onClose, ui }) {
   const [more, setMore] = useState(false);
   const T = eng.timeNow(), { lat, lon, tz, loc, tzs } = clockOf(T), tp = (fn) => ({ onClick: (e) => { e.stopPropagation(); fn(); } });
   const d = new Date(T.ms), hm = (x) => x.toISOString().slice(11, 16), el = sunEl(T.ms, lat, lon), noon = sunMoment('day', T.ms, lat, lon), mx = sunEl(noon, lat, lon);
-  const go = (k) => eng.setWhen(sunMoment(k, T.ms, lat, lon)), btn = (label, fn, on, x) => <div {...tp(fn)} style={{ flex: 1, minWidth: 0, padding: '9px 2px', textAlign: 'center', border: '1px solid ' + (on ? C.acc : C.line), borderRadius: 10, cursor: 'pointer', fontSize: 11, letterSpacing: 0.5, whiteSpace: 'nowrap', color: on ? C.acc : C.fg, background: on ? 'rgba(80,255,190,.08)' : 'transparent', ...x }}>{label}</div>;
-  const iso = loc.toISOString().slice(0, 16), cap = (t) => <div style={{ fontSize: 10, color: C.dim, letterSpacing: 2, marginTop: 4 }}>{t}</div>;
-  return (<div style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 6, top: ui.narrow ? 128 : 52, left: 12, width: 'min(340px, calc(100% - 24px))', maxHeight: 'calc(100% - ' + (ui.narrow ? 140 : 64) + 'px)', overflowY: 'auto' }}>
+  const go = (k) => eng.setWhen(sunMoment(k, T.ms, lat, lon)), btn = (label, fn, on, x) => <div {...tp(fn)} style={{ flex: 1, minWidth: 0, padding: '13px 2px', textAlign: 'center', border: '1px solid ' + (on ? C.acc : C.line), borderRadius: 10, cursor: 'pointer', fontSize: 11, letterSpacing: 0.5, whiteSpace: 'nowrap', color: on ? C.acc : C.fg, background: on ? 'rgba(80,255,190,.08)' : 'transparent', ...x }}>{label}</div>;
+  const iso = loc.toISOString().slice(0, 16), cap = (t) => <div style={{ fontSize: 11, color: C.dim, letterSpacing: 2, marginTop: 4 }}>{t}</div>;
+  return (<div style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 6, top: chipTop(ui), left: 12, width: 'min(360px, calc(100% - 24px))', maxHeight: pmax(chipTop(ui)), overflowY: 'auto' }}>
     <div style={{ display: 'flex', alignItems: 'flex-start', padding: '12px 14px 8px' }}>
       <div style={{ flex: 1 }}><div style={{ fontSize: 28, color: C.acc, letterSpacing: 2, lineHeight: 1 }}>{hm(loc)}</div>
         <div style={{ fontSize: 11, color: C.dim, marginTop: 4 }}>{loc.toISOString().slice(0, 10)} · local time here ({tzs}) · {hm(d)} UTC</div>
         <div style={{ fontSize: 11, color: C.dim }}>Sun {el >= 0 ? Math.round(el) + '° up' : Math.round(-el) + '° below the horizon'} · highest today {Math.round(mx)}°</div></div>
-      <span {...tp(onClose)} style={{ cursor: 'pointer', padding: 4 }}><Ico n="close" s={18} /></span></div>
+      <span {...tp(onClose)} className="hit" style={{ cursor: 'pointer', padding: 4 }}><Ico n="close" s={18} /></span></div>
     <div style={{ padding: '0 14px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
       {cap('TIME SPEED')}
       <div style={{ display: 'flex', gap: 5 }}>{SPEEDS.map(([r, l]) => btn(l, () => eng.setRate(r), T.rate === r, r === 0 ? { flex: 0.6 } : null))}</div>
       {!T.live && btn(T.rate === 1 ? 'BACK TO NOW (LIVE)' : 'BACK TO NOW, REAL TIME', () => eng.now(), false, { color: C.acc, borderColor: 'rgba(125,255,200,.55)' })}
-      <div {...tp(() => setMore(!more))} style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontSize: 11, color: C.dim, letterSpacing: 2, marginTop: 4 }}>{more ? '▾' : '▸'} CHANGE DATE & TIME</div>
+      <div {...tp(() => setMore(!more))} style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontSize: 12, color: C.fg, letterSpacing: 1, padding: '12px 0' }}>{more ? '▾' : '▸'} CHANGE DATE & TIME</div>
       {more && <>
         <div style={{ display: 'flex', gap: 5 }}>{btn('SUNRISE', () => go('rise'))}{btn('DAY', () => go('day'))}{btn('SUNSET', () => go('set'))}{btn('NIGHT', () => go('night'))}</div>
         <div style={{ display: 'flex', gap: 5 }}>{btn('−1 H', () => eng.setWhen(T.ms - 3600e3))}{btn('+1 H', () => eng.setWhen(T.ms + 3600e3))}{btn('−1 DAY', () => eng.setWhen(T.ms - 864e5))}{btn('+1 DAY', () => eng.setWhen(T.ms + 864e5))}</div>
-        <label style={{ fontSize: 10, color: C.dim, letterSpacing: 1 }}>EXACT DATE & TIME (LOCAL HERE, {tzs})
+        <label style={{ fontSize: 11, color: C.dim, letterSpacing: 1 }}>EXACT DATE & TIME (LOCAL HERE, {tzs})
           <input type="datetime-local" value={iso} onChange={(e) => { const v = Date.parse(e.target.value + 'Z'); if (!isNaN(v)) eng.setWhen(v - tz * 3600e3); }} onClick={(e) => e.stopPropagation()} style={{ display: 'block', width: '100%', boxSizing: 'border-box', marginTop: 4, padding: '8px', background: 'rgba(0,0,0,.35)', color: C.fg, border: '1px solid ' + C.line, borderRadius: 8, font: 'inherit', colorScheme: 'dark' }} /></label>
-        <div style={{ fontSize: 10, color: C.dim, lineHeight: 1.4 }}>Time keeps running from the moment you pick, at the speed above. Planets, Moon, satellites, aurora and daylight all follow.</div>
+        <div style={{ fontSize: 11, color: C.dim, lineHeight: 1.4 }}>Time keeps running from the moment you pick, at the speed above. Planets, Moon, satellites, aurora and daylight all follow.</div>
       </>}
     </div></div>);
 }
@@ -3313,27 +3356,27 @@ function InfoPanel({ eng, id, onClose, onFind, onPlace }) {
   const row = (k, v) => v ? <div key={k} style={{ display: 'flex', gap: 10, padding: '5px 0', borderBottom: '1px solid rgba(120,200,255,.08)', fontSize: 12 }}><span style={{ width: 96, flex: 'none', color: C.dim }}>{k}</span><span style={{ color: C.fg }}>{v}</span></div> : null;
   const lt = (au) => { const m = au * 499.005 / 60; return m < 60 ? m.toFixed(1) + ' light-minutes' : (m / 60).toFixed(1) + ' light-hours'; };
   const sv = I && SURF[I[7]];
-  return (<div style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 6, top: 70, right: 12, bottom: 12, width: 'min(380px, calc(100% - 24px))', display: 'flex', flexDirection: 'column' }}>
+  return (<div style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 6, top: ptop(), right: 12, maxHeight: pmax(ptop()), width: 'min(380px, calc(100% - 24px))', display: 'flex', flexDirection: 'column' }}>
     <div style={{ display: 'flex', alignItems: 'center', padding: '12px 14px', borderBottom: '1px solid ' + C.line }}>
       <span style={{ flex: 1 }}><span style={{ fontSize: 20, color: C.acc, letterSpacing: 1 }}>{B.name}</span><span style={{ fontSize: 11, color: C.dim, marginLeft: 8 }}>{TYPE_LBL[B.type] || B.type}{B.parent && B.type !== 'planet' ? ' of ' + (eng.bodies().find((x) => x.id === B.parent) || {}).name : ''}</span></span>
-      <span {...tp(onClose)} style={{ cursor: 'pointer', display: 'flex' }}><Ico n="close" s={22} /></span></div>
+      <span {...tp(onClose)} className="hit" style={{ cursor: 'pointer', display: 'flex' }}><Ico n="close" s={22} /></span></div>
     <div style={{ overflowY: 'auto', padding: '12px 14px 16px', WebkitOverflowScrolling: 'touch' }}>
-      {sv && <div style={{ display: 'inline-block', fontSize: 9, letterSpacing: 1.5, padding: '3px 7px', borderRadius: 8, border: '1px solid ' + sv[1], color: sv[1], marginBottom: 10 }}>{sv[0]}</div>}
+      {sv && <div style={{ display: 'inline-block', fontSize: 11, letterSpacing: 1.5, padding: '3px 7px', borderRadius: 8, border: '1px solid ' + sv[1], color: sv[1], marginBottom: 10 }}>{sv[0]}</div>}
       <div style={{ fontSize: 13, lineHeight: 1.5, color: C.fg, opacity: 0.92, marginBottom: 12 }}>{I ? I[8] : B.fact}</div>
       <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
-        <div {...tp(() => { onClose(); if (!eng.cruiseTo(id)) eng.setTarget(id); })} style={{ flex: 1, textAlign: 'center', padding: '10px 6px', borderRadius: 10, border: '1px solid ' + C.warn, color: C.warn, cursor: 'pointer', fontSize: 12, letterSpacing: 1 }}>FLY HERE</div>
-        {S.length > 0 && <div {...tp(() => document.getElementById('info-sights') && document.getElementById('info-sights').scrollIntoView({ behavior: 'smooth' }))} style={{ flex: 1, textAlign: 'center', padding: '10px 6px', borderRadius: 10, border: '1px solid ' + C.line, cursor: 'pointer', fontSize: 12, letterSpacing: 1 }}>SIGHTS ({S.length})</div>}</div>
-      {(L.altKm || L.sunAU || L.earthKm) && <div style={{ fontSize: 10, color: C.dim, letterSpacing: 2, margin: '4px 0 2px' }}>RIGHT NOW</div>}
+        <div {...tp(() => { onClose(); if (!eng.cruiseTo(id)) eng.setTarget(id); })} style={{ flex: 1, textAlign: 'center', padding: '13px 6px', borderRadius: 10, border: '1px solid ' + C.warn, color: C.warn, cursor: 'pointer', fontSize: 12, letterSpacing: 1 }}>FLY HERE</div>
+        {S.length > 0 && <div {...tp(() => document.getElementById('info-sights') && document.getElementById('info-sights').scrollIntoView({ behavior: 'smooth' }))} style={{ flex: 1, textAlign: 'center', padding: '13px 6px', borderRadius: 10, border: '1px solid ' + C.line, cursor: 'pointer', fontSize: 12, letterSpacing: 1 }}>SIGHTS ({S.length})</div>}</div>
+      {(L.altKm || L.sunAU || L.earthKm) && <div style={{ fontSize: 11, color: C.dim, letterSpacing: 2, margin: '4px 0 2px' }}>RIGHT NOW</div>}
       {row('Altitude', L.altKm && Math.round(L.altKm) + ' km')}{row('Speed', L.kms && (L.kms * 3600).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' km/h')}
       {row('Over', L.lat !== undefined && Math.abs(L.lat).toFixed(1) + '°' + (L.lat >= 0 ? 'N ' : 'S ') + Math.abs(L.lon).toFixed(1) + '°' + (L.lon >= 0 ? 'E' : 'W'))}
       {row('From Earth', L.earthKm ? Math.round(L.earthKm).toLocaleString('en-US') + ' km' : L.earthAU && (L.earthAU * 149.598).toFixed(0) + ' million km (' + lt(L.earthAU) + ')')}
       {id !== 'sun' && B.type !== 'station' && row('From the Sun', L.sunAU && (L.sunAU * 149.598).toFixed(0) + ' million km (' + L.sunAU.toFixed(2) + ' AU)')}
-      {I && <><div style={{ fontSize: 10, color: C.dim, letterSpacing: 2, margin: '12px 0 2px' }}>FACTS</div>
+      {I && <><div style={{ fontSize: 11, color: C.dim, letterSpacing: 2, margin: '12px 0 2px' }}>FACTS</div>
         {row(B.type === 'station' ? 'Size' : 'Diameter', I[0])}{row('Gravity', I[1])}{row('Day', I[2])}{row(B.type === 'planet' ? 'Year' : 'Orbit', I[3])}{row('Temperature', I[4])}{row('Moons', I[5])}{row('Atmosphere', I[6])}</>}
-      {S.length > 0 && <><div id="info-sights" style={{ fontSize: 10, color: C.dim, letterSpacing: 2, margin: '14px 0 6px' }}>SIGHTS · TAP FOR MORE, GO TO FLY</div>
+      {S.length > 0 && <><div id="info-sights" style={{ fontSize: 11, color: C.dim, letterSpacing: 2, margin: '14px 0 6px' }}>SIGHTS · TAP FOR MORE, GO TO FLY</div>
         {S.map((p) => <div key={p.k} {...tp(() => onPlace(p.k))} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 10px', borderRadius: 10, cursor: 'pointer', border: '1px solid rgba(120,200,255,.12)', marginBottom: 6 }}>
-          <span style={{ flex: 1, display: 'flex', flexDirection: 'column', lineHeight: 1.2 }}><span style={{ fontSize: 13 }}>{p.name}</span><span style={{ fontSize: 10, color: C.dim }}>{p.kind}{SIGHT[p.name] ? ' · ' + SIGHT[p.name].split('. ')[0].slice(0, 60) + (SIGHT[p.name].split('. ')[0].length > 60 ? '…' : '') : ''}</span></span>
-          <span {...tp(() => { onClose(); eng.goPlace(p.k); })} title="Fly there" style={{ color: C.warn, border: '1px solid ' + C.warn, borderRadius: 8, padding: '5px 8px', display: 'flex', alignItems: 'center', gap: 4, fontSize: 10, letterSpacing: 1 }}><Ico n="cruise" s={12} />GO</span></div>)}
+          <span style={{ flex: 1, display: 'flex', flexDirection: 'column', lineHeight: 1.2 }}><span style={{ fontSize: 13 }}>{p.name}</span><span style={{ fontSize: 11, color: C.dim }}>{p.kind}{SIGHT[p.name] ? ' · ' + SIGHT[p.name].split('. ')[0].slice(0, 60) + (SIGHT[p.name].split('. ')[0].length > 60 ? '…' : '') : ''}</span></span>
+          <span {...tp(() => { onClose(); eng.goPlace(p.k); })} title="Fly there" className="hit" style={{ color: C.warn, border: '1px solid ' + C.warn, borderRadius: 8, padding: '5px 8px', display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, letterSpacing: 1 }}><Ico n="cruise" s={12} />GO</span></div>)}
         {id === 'earth' && <div {...tp(() => { onClose(); onFind(); })} style={{ fontSize: 12, color: C.acc, cursor: 'pointer', padding: '6px 2px' }}>All cities, mountains and wonders: open FIND ›</div>}</>}
     </div></div>);
 }
@@ -3345,10 +3388,10 @@ function PlaceInfo({ eng, k, onClose }) { // About card for a sight: what it is,
   const row = (a, v) => v ? <div key={a} style={{ display: 'flex', gap: 10, padding: '5px 0', borderBottom: '1px solid rgba(120,200,255,.08)', fontSize: 12 }}><span style={{ width: 96, flex: 'none', color: C.dim }}>{a}</span><span>{v}</span></div> : null;
   let sun = null; if (P.bid === 'earth') { const T = eng.timeNow(), tz = Math.round(P.lon / 15), hm = (ms) => new Date(ms + tz * 3600e3).toISOString().slice(11, 16), el = sunEl(T.ms, P.lat, P.lon);
     sun = { local: hm(T.ms) + ' (UTC' + (tz >= 0 ? '+' : '−') + Math.abs(tz) + ')', el: el >= 0 ? Math.round(el) + '° up' : Math.round(-el) + '° below the horizon' + (el < -18 ? ' (dark night)' : ''), rise: hm(sunMoment('rise', T.ms, P.lat, P.lon)), set: hm(sunMoment('set', T.ms, P.lat, P.lon)) }; }
-  return (<div style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 6, top: 70, right: 12, bottom: 12, width: 'min(380px, calc(100% - 24px))', display: 'flex', flexDirection: 'column' }}>
+  return (<div style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 6, top: ptop(), right: 12, maxHeight: pmax(ptop()), width: 'min(380px, calc(100% - 24px))', display: 'flex', flexDirection: 'column' }}>
     <div style={{ display: 'flex', alignItems: 'center', padding: '12px 14px', borderBottom: '1px solid ' + C.line }}>
       <span style={{ flex: 1 }}><span style={{ fontSize: 19, color: C.acc }}>{P.name}</span><span style={{ fontSize: 11, color: C.dim, marginLeft: 8 }}>{P.kind} · {P.body}</span></span>
-      <span {...tp(onClose)} style={{ cursor: 'pointer', display: 'flex' }}><Ico n="close" s={22} /></span></div>
+      <span {...tp(onClose)} className="hit" style={{ cursor: 'pointer', display: 'flex' }}><Ico n="close" s={22} /></span></div>
     <div style={{ overflowY: 'auto', padding: '12px 14px 16px' }}>
       {txt && <div style={{ fontSize: 13, lineHeight: 1.5, opacity: 0.92, marginBottom: 12 }}>{txt}</div>}
       <div {...tp(() => { onClose(); eng.goPlace(k); })} style={{ textAlign: 'center', padding: '10px 6px', borderRadius: 10, border: '1px solid ' + C.warn, color: C.warn, cursor: 'pointer', fontSize: 12, letterSpacing: 1, marginBottom: 14 }}>FLY THERE</div>
@@ -3362,10 +3405,10 @@ function ConInfo({ eng, i, onClose }) { // About card for a constellation
   const sea = c.dec < -40 ? 'all year from the southern hemisphere' : (SKY_SEASONS.find(([, , f]) => f(c)) || ['', ''])[0].replace(' sky', '').toLowerCase() + ' evenings' + (c.dec > 40 ? ', all year from the far north' : '');
   const from = c.dec > 50 ? 'Northern hemisphere only' : c.dec < -50 ? 'Southern hemisphere only' : c.dec > 20 ? 'Best from the north' : c.dec < -20 ? 'Best from the south' : 'Everywhere on Earth';
   const row = (a, v) => <div key={a} style={{ display: 'flex', gap: 10, padding: '5px 0', borderBottom: '1px solid rgba(120,200,255,.08)', fontSize: 12 }}><span style={{ width: 96, flex: 'none', color: C.dim }}>{a}</span><span>{v}</span></div>;
-  return (<div style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 6, top: 70, right: 12, width: 'min(380px, calc(100% - 24px))', maxHeight: 'calc(100% - 82px)', overflowY: 'auto' }}>
+  return (<div style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 6, top: ptop(), right: 12, width: 'min(380px, calc(100% - 24px))', maxHeight: pmax(ptop()), overflowY: 'auto' }}>
     <div style={{ display: 'flex', alignItems: 'center', padding: '12px 14px', borderBottom: '1px solid ' + C.line }}>
       <span style={{ flex: 1 }}><span style={{ fontSize: 19, color: C.acc }}>{c.name}</span><span style={{ fontSize: 11, color: C.dim, marginLeft: 8 }}>Constellation</span></span>
-      <span {...tp(onClose)} style={{ cursor: 'pointer', display: 'flex' }}><Ico n="close" s={22} /></span></div>
+      <span {...tp(onClose)} className="hit" style={{ cursor: 'pointer', display: 'flex' }}><Ico n="close" s={22} /></span></div>
     <div style={{ padding: '12px 14px 16px' }}>
       <div style={{ fontSize: 13, lineHeight: 1.5, opacity: 0.92, marginBottom: 12 }}>{c.fact}</div>
       <div {...tp(() => { onClose(); eng.skyTrip(i); })} style={{ textAlign: 'center', padding: '10px 6px', borderRadius: 10, border: '1px solid ' + C.warn, color: C.warn, cursor: 'pointer', fontSize: 12, letterSpacing: 1, marginBottom: 14 }}>SEE IT TONIGHT FROM A DARK SITE</div>
@@ -3376,17 +3419,17 @@ function ConInfo({ eng, i, onClose }) { // About card for a constellation
 function Peek({ eng, id, onAbout, onClose, ui }) { // short card when a new world is targeted or reached: name, one line, About / Sights
   const B = eng.bodies().find((b) => b.id === id); if (!B) return null; const n = sightsOf(eng, id).length, tp = (fn) => ({ onClick: (e) => { e.stopPropagation(); fn(); } });
   const bt = { padding: '7px 10px', borderRadius: 9, border: '1px solid ' + C.line, cursor: 'pointer', fontSize: 11, letterSpacing: 1, whiteSpace: 'nowrap' };
-  return <div style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 4, left: '50%', bottom: ui.touch ? 104 : 16, transform: 'translateX(-50%)', width: 'min(440px, calc(100% - 24px))', padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 10 }}>
+  return <div style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 4, left: '50%', bottom: lowScr() ? 12 : ui.touch ? 104 : 16, transform: 'translateX(-50%)', width: 'min(440px, calc(100% - 24px))', padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 10 }}>
     <span style={{ flex: 1, minWidth: 0, lineHeight: 1.25 }}><span style={{ color: C.acc, fontSize: 15 }}>{B.name}</span><span style={{ color: C.dim, fontSize: 11 }}> · {TYPE_LBL[B.type] || B.type}</span><br /><span style={{ fontSize: 11, opacity: 0.8, display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{(INFO[id] && INFO[id][0] ? INFO[id][0] + ' · ' : '') + (B.fact || '')}</span></span>
     <span {...tp(onAbout)} style={{ ...bt, color: C.acc, borderColor: 'rgba(125,255,200,.55)' }}>ABOUT{n ? ' · ' + n + ' SIGHTS' : ''}</span>
     <span {...tp(onClose)} style={{ cursor: 'pointer', display: 'flex', opacity: 0.7 }}><Ico n="close" s={16} /></span></div>;
 }
 function PassportPanel({ eng, onClose }) {
   const P = eng.passport(), tp = (fn) => ({ onClick: (e) => { e.stopPropagation(); fn(); } }), pct = (x) => Math.round(x * 100);
-  const box = (label, v) => <div style={{ flex: 1, minWidth: 70, padding: '8px 6px', border: '1px solid ' + C.line, borderRadius: 10, textAlign: 'center' }}><div style={{ fontSize: 18, color: C.acc }}>{v.got}<span style={{ fontSize: 11, color: C.dim }}> / {v.tot}</span></div><div style={{ fontSize: 10, color: C.dim, letterSpacing: 1 }}>{label}</div></div>;
-  const W = { earth: 'Earth', luna: 'Moon', mars: 'Mars' };
-  return (<div style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 6, top: 70, right: 12, bottom: 12, width: 'min(380px, calc(100% - 24px))', display: 'flex', flexDirection: 'column' }}>
-    <div style={{ display: 'flex', alignItems: 'center', padding: '12px 14px', borderBottom: '1px solid ' + C.line }}><Ico n="pass" s={20} /><span style={{ flex: 1, letterSpacing: 2, marginLeft: 10 }}>EXPLORER PASSPORT</span><span {...tp(onClose)} style={{ cursor: 'pointer', display: 'flex' }}><Ico n="close" s={22} /></span></div>
+  const box = (label, v) => <div style={{ flex: 1, minWidth: 70, padding: '8px 6px', border: '1px solid ' + C.line, borderRadius: 10, textAlign: 'center' }}><div style={{ fontSize: 18, color: C.acc }}>{v.got}<span style={{ fontSize: 11, color: C.dim }}> / {v.tot}</span></div><div style={{ fontSize: 11, color: C.dim, letterSpacing: 1 }}>{label}</div></div>;
+  const W = { mercury: 'Mercury', earth: 'Earth', luna: 'Moon', mars: 'Mars' };
+  return (<div style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 6, top: ptop(), right: 12, maxHeight: pmax(ptop()), width: 'min(380px, calc(100% - 24px))', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ display: 'flex', alignItems: 'center', padding: '12px 14px', borderBottom: '1px solid ' + C.line }}><Ico n="pass" s={20} /><span style={{ flex: 1, letterSpacing: 2, marginLeft: 10 }}>EXPLORER PASSPORT</span><span {...tp(onClose)} className="hit" style={{ cursor: 'pointer', display: 'flex' }}><Ico n="close" s={22} /></span></div>
     <div style={{ overflowY: 'auto', padding: '14px', WebkitOverflowScrolling: 'touch' }}>
       <div style={{ fontSize: 11, color: C.dim, letterSpacing: 2 }}>RANK</div>
       <div style={{ fontSize: 26, color: C.warn, letterSpacing: 2 }}>{P.rank.toUpperCase()}</div>
@@ -3394,12 +3437,12 @@ function PassportPanel({ eng, onClose }) {
       <div style={{ fontSize: 11, color: C.dim }}>{P.got} of {P.tot} stamps ({pct(P.frac)} %){P.next ? ' · ' + P.next.name + ' in ' + P.next.need + ' more' : ' · the highest rank!'}</div>
       <div style={{ display: 'flex', gap: 6, margin: '14px 0', flexWrap: 'wrap' }}>{box('PLACES', P.places)}{box('SKY', P.con)}{box('WORLDS', P.bodies)}{box('TOURS', P.tours)}</div>
       <div style={{ fontSize: 11, color: C.dim, letterSpacing: 2, marginBottom: 6 }}>PLACES BY WORLD</div>
-      {Object.entries(P.byBody).map(([b, v]) => <div key={b} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, margin: '4px 0' }}><span style={{ width: 54 }}>{W[b] || b}</span>
+      {Object.entries(P.byBody).map(([b, v]) => <div key={b} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, margin: '4px 0' }}><span style={{ width: 64 }}>{W[b] || b}</span>
         <div style={{ flex: 1, height: 5, borderRadius: 3, background: 'rgba(120,200,255,.15)' }}><div style={{ width: (v.tot ? pct(v.got / v.tot) : 0) + '%', height: '100%', borderRadius: 3, background: C.acc }} /></div><span style={{ color: C.dim, fontSize: 11, width: 52, textAlign: 'right' }}>{v.got} / {v.tot}</span></div>)}
       <div style={{ fontSize: 11, color: C.dim, letterSpacing: 2, margin: '16px 0 6px' }}>BADGES · {P.badges.filter((b) => b.got).length} / {P.badges.length}</div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>{P.badges.map((b) => <div key={b.id} style={{ display: 'flex', gap: 8, alignItems: 'center', padding: 8, borderRadius: 10, border: '1px solid ' + (b.got ? 'rgba(255,195,90,.6)' : 'rgba(120,200,255,.18)'), opacity: b.got ? 1 : 0.55 }}>
         <span style={{ width: 26, height: 26, flex: 'none', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: b.got ? 'radial-gradient(#ffe2a0,#c8862a)' : 'rgba(120,200,255,.12)', color: b.got ? '#3a2400' : C.dim, fontSize: 13 }}>{b.got ? '★' : '?'}</span>
-        <span style={{ lineHeight: 1.2 }}><span style={{ fontSize: 12, color: b.got ? C.warn : C.fg }}>{b.name}</span><br /><span style={{ fontSize: 10, color: C.dim }}>{b.desc}</span></span></div>)}</div>
+        <span style={{ lineHeight: 1.2 }}><span style={{ fontSize: 12, color: b.got ? C.warn : C.fg }}>{b.name}</span><br /><span style={{ fontSize: 11, color: C.dim }}>{b.desc}</span></span></div>)}</div>
       {P.recent.length > 0 && <><div style={{ fontSize: 11, color: C.dim, letterSpacing: 2, margin: '16px 0 6px' }}>LATEST STAMPS</div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{P.recent.map((n) => <span key={n} style={{ fontSize: 11, padding: '4px 8px', borderRadius: 12, border: '1px solid ' + C.line }}>{n}</span>)}</div></>}
       <div style={{ fontSize: 11, color: C.dim, marginTop: 16, lineHeight: 1.5 }}>Fly low over a place to stamp it, look at a constellation at night, log worlds by flying close, and finish tours.</div>
@@ -3416,14 +3459,14 @@ function FindPanel({ eng, ui, q, setQ, onClose, cache, onInfo }) {
   const row = { display: 'flex', alignItems: 'center', gap: 10, padding: '10px', borderRadius: 10, cursor: 'pointer' };
   const itemRow = (p, i, hi) => <div key={i} {...tp(() => go(p))} style={{ ...row, paddingLeft: 10 + (p.ind ? 18 : 0), background: hi ? 'rgba(80,255,190,.1)' : 'transparent' }}>
     <span style={{ flex: 1, display: 'flex', flexDirection: 'column', lineHeight: 1.2 }}><span style={{ fontSize: p.ind ? 14 : 15 }}>{p.ind ? '· ' : ''}{p.name}</span><span style={{ color: C.dim, fontSize: 11 }}>{p.sub}</span></span>
-    {p.info !== undefined && <span {...tp(() => { onClose(); onInfo(p.info); })} title="About" style={{ width: 26, height: 26, flex: 'none', borderRadius: 13, border: '1px solid ' + C.line, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, color: C.acc, fontStyle: 'italic', fontFamily: 'Georgia,serif', marginRight: 6 }}>i</span>}
+    {p.info !== undefined && <span {...tp(() => { onClose(); onInfo(p.info); })} title="About" className="hit" style={{ width: 26, height: 26, flex: 'none', borderRadius: 13, border: '1px solid ' + C.line, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, color: C.acc, fontStyle: 'italic', fontFamily: 'Georgia,serif', marginRight: 6 }}>i</span>}
     <span style={{ color: C.warn, fontSize: 11, letterSpacing: 1 }}>GO ›</span></div>;
-  return (<div data-tut="find-panel" style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 5, top: 70, right: 12, bottom: 12, width: 'min(360px, calc(100% - 24px))', display: 'flex', flexDirection: 'column' }}>
+  return (<div data-tut="find-panel" style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 5, top: ptop(), right: 12, bottom: 12, width: 'min(360px, calc(100% - 24px))', display: 'flex', flexDirection: 'column' }}>
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', borderBottom: '1px solid ' + C.line }}>
       <Ico n="find" s={20} />
-      <input data-tut="find-input" autoFocus value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && res && res[0]) go(res[0]); if (e.key === 'Backspace' && !q && path.length) setPath(path.slice(0, -1)); }} placeholder="Search everything, or browse below"
+      <input data-tut="find-input" autoFocus value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && res && res[0]) go(res[0]); if (e.key === 'Backspace' && !q && path.length) setPath(path.slice(0, -1)); }} placeholder={ui.narrow ? 'Search, or browse below' : 'Search everything, or browse below'}
         style={{ flex: 1, minWidth: 0, background: 'transparent', border: 0, outline: 'none', color: C.fg, font: '16px ui-monospace,Consolas,monospace' }} />
-      <span {...tp(onClose)} style={{ cursor: 'pointer', display: 'flex' }}><Ico n="close" s={22} /></span></div>
+      <span {...tp(onClose)} className="hit" style={{ cursor: 'pointer', display: 'flex' }}><Ico n="close" s={22} /></span></div>
     {!res && path.length > 0 && <div {...tp(() => setPath(path.slice(0, -1)))} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '9px 14px', cursor: 'pointer', borderBottom: '1px solid ' + C.line, fontSize: 12, color: C.dim }}>
       <span style={{ color: C.acc, fontSize: 16 }}>‹</span><span style={{ color: C.acc, letterSpacing: 1 }}>BACK</span><span style={{ flex: 1, textAlign: 'right', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>{crumbs.join(' › ')}</span></div>}
     <div style={{ overflowY: 'auto', padding: 6, WebkitOverflowScrolling: 'touch', flex: 1 }}>
@@ -3451,11 +3494,11 @@ function GalaxyUI({ eng, gv, wsel }) { // DOM chrome for the galaxy view
   const CLS = { O: 'O: blue, the hottest and rarest', B: 'B: blue-white, very hot', A: 'A: white, like Sirius and Vega', F: 'F: yellow-white', G: 'G: yellow, like our Sun', K: 'K: orange, cooler than the Sun', M: 'M: red, cool; most stars are red dwarfs' };
   return (
     <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 6 }}>
-      <div style={{ position: 'absolute', top: 12, left: 12, right: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
+      <div style={{ position: 'absolute', top: 12, left: 12, right: 12, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
         {gv.focus !== 0 && <div onClick={() => eng.galaxyFocus(0)} style={bt()}><Ico n="back" s={18} />MILKY WAY</div>}
         <div style={{ ...panel, padding: '10px 14px', letterSpacing: 1 }}>{gv.far ? 'LOCAL GROUP' : 'MILKY WAY'}</div>
         <span style={{ flex: 1 }} />
-        <div onClick={() => eng.galaxyZoom(4)} style={bt({ padding: 10 })} title="Zoom out">−</div><div onClick={() => eng.galaxyZoom(0.25)} style={bt({ padding: 10 })} title="Zoom in">+</div>
+        <div onClick={() => eng.galaxyZoom(4)} style={bt({ padding: '10px 0', minWidth: 42, minHeight: 42, boxSizing: 'border-box', justifyContent: 'center' })} title="Zoom out">−</div><div onClick={() => eng.galaxyZoom(0.25)} style={bt({ padding: '10px 0', minWidth: 42, minHeight: 42, boxSizing: 'border-box', justifyContent: 'center' })} title="Zoom in">+</div>
         <div onClick={() => eng.galaxyClose()} style={bt()}><Ico n="close" s={18} />CLOSE</div>
       </div>
       {gv.sel && card(gv.sel.name, 'Galaxy', ly(gv.sel.ly), <>{gv.sel.fact + (gv.sel.home ? ' You are here.' : ' The star systems you visit there are generated.')}<div style={{ height: 10 }} />{rows([['Type', gv.sel.i === 0 ? 'Barred spiral' : gv.sel.pitch > 0 ? 'Spiral' : 'Irregular'], ['Diameter', ly(gv.sel.R * 2)], ['Its light', gv.sel.ly > 0 && 'left it ' + yrs(gv.sel.ly)]])}</>, <>
@@ -3472,23 +3515,23 @@ function MapUI({ eng, m, sysName, date, onInfo }) { // DOM chrome for the 3D map
   const bt = (extra) => ({ ...panel, pointerEvents: 'auto', cursor: 'pointer', padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 8, font: '600 13px ui-monospace,Consolas,monospace', letterSpacing: 1, ...extra });
   return (
     <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 6 }}>
-      <div style={{ position: 'absolute', top: 12, left: 12, right: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
+      <div style={{ position: 'absolute', top: 12, left: 12, right: 12, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
         {m.focus !== eng.systemStar && <div onClick={() => eng.mapFocus(eng.systemStar)} style={bt()}><Ico n="back" s={18} />SYSTEM</div>}
-        <div style={{ ...panel, padding: '10px 14px', letterSpacing: 1 }}>{m.focus === eng.systemStar ? sysName.toUpperCase() + ' SYSTEM' : m.focusName.toUpperCase() + ' SYSTEM'}<span style={{ color: C.dim, fontSize: 11, marginLeft: 10 }}>{date}</span></div>
+        <div style={{ ...panel, padding: '10px 14px', letterSpacing: 1 }}>{(m.focus !== eng.systemStar ? m.focusName : sysName === 'Sol' ? 'Solar' : sysName).toUpperCase()} SYSTEM<span style={{ color: C.dim, fontSize: 11, display: 'block', whiteSpace: 'nowrap' }}>{window.innerWidth < 560 ? date.slice(0, 10) : date}</span></div>
         <span style={{ flex: 1 }} />
         <div data-tut="galaxy" onClick={() => eng.galaxyOpen()} style={bt()} title="Galaxy view"><Ico n="sys" s={18} />GALAXY</div>
-        <div onClick={() => eng.mapClose()} style={bt()} title="Close map (N)"><Ico n="close" s={18} />CLOSE</div>
+        <div onClick={() => eng.mapClose()} style={bt()} title="Close map (N)"><Ico n="close" s={18} />{window.innerWidth >= 400 && 'CLOSE'}</div>
       </div>
       {sel && <div style={{ ...panel, pointerEvents: 'auto', position: 'absolute', left: '50%', bottom: 16, transform: 'translateX(-50%)', width: 'min(460px, calc(100% - 24px))', padding: '14px 16px' }}>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}><span style={{ fontSize: 20, color: C.acc }}>{sel.name}</span><span style={{ color: C.dim, fontSize: 12 }}>{TYPE_LBL[sel.type]}</span>
-          {!sel.found && <span style={{ color: C.warn, fontSize: 11 }}>UNCHARTED</span>}<span style={{ flex: 1 }} /><span style={{ color: C.dim, fontSize: 13 }}>{fmtD(sel.dist)}</span></div>
+          {sel.found && <span style={{ color: C.acc, fontSize: 12 }}>visited</span>}<span style={{ flex: 1 }} /><span style={{ color: C.dim, fontSize: 13, whiteSpace: 'nowrap' }}>{fmtD(sel.dist)}</span></div>
         {sel.fact && <div style={{ color: C.fg, fontSize: 13, margin: '8px 0 12px', opacity: 0.85 }}>{sel.fact}</div>}
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <div onClick={ok(() => { eng.mapClose(); if (!eng.cruiseTo(sel.id)) eng.setTarget(sel.id); })} style={bt({ borderColor: C.warn, color: C.warn })}><Ico n="cruise" s={18} />CRUISE HERE</div>
           <div onClick={ok(() => eng.setTarget(sel.id))} style={bt()}><Ico n="tgt" s={18} />TARGET</div>
           <div onClick={ok(() => { eng.mapClose(); onInfo(sel.id); })} style={bt()}>ABOUT</div>
           {sel.kids && <div onClick={ok(() => eng.mapFocus(sel.id))} style={bt()}><Ico n="map" s={18} />MOONS</div>}
-          <span style={{ flex: 1 }} /><div onClick={() => eng.mapSelect(null)} style={bt({ padding: '10px' })}><Ico n="close" s={16} /></div>
+          <span style={{ flex: 1 }} /><div onClick={() => eng.mapSelect(null)} style={bt({ padding: '11px 12px' })}><Ico n="close" s={16} /></div>
         </div></div>}
       {!sel && <div style={{ position: 'absolute', bottom: 16, left: 0, right: 0, textAlign: 'center', color: C.dim, fontSize: 12, textShadow: '0 1px 3px #000' }}>Tap a planet · drag to rotate · pinch / scroll to zoom</div>}
     </div>);
@@ -3506,17 +3549,17 @@ function Tutorial({ ui, st, eng, onClose, setTours, setMenu }) {
     { t: 'Cruise there', b: T ? 'Tap CRUISE. The ship turns, charges and jumps toward Mars at incredible speed.' : 'Press F to cruise. The ship turns, charges and jumps toward Mars at incredible speed.', sel: T ? 'cruise' : null, done: () => { if (ui.cruise || ui.charging) was.current = true; return was.current; } },
     { t: 'Arriving', b: 'Cruise slows down by itself and drops you out near the target. Tap CRUISE again (or press F) to stop early.', sel: T ? 'cruise' : null, done: () => !ui.cruise && !ui.charging },
     { t: 'Find any place', b: 'FIND searches cities, mountains, seas, craters, planets and stars. GO flies you there by autopilot.', sel: 'find', done: () => st.find },
-    { t: 'Try a search', b: 'Type Valles Marineris and press GO (or Enter). The autopilot flies you down into the biggest canyon in the Solar System.', sel: 'find-panel', pos: 'left',
+    { t: 'Try a search', b: 'Type Valles Marineris and press GO (or Enter). The autopilot flies you down into the biggest canyon in the Solar System.', sel: 'find-panel', pos: 'left', low: true,
       done: () => !!ui.auto || !st.find, after: () => { if (!ui.auto) { const v = eng.places().find((x) => x.name === 'Valles Marineris'); if (v) eng.goPlace(v.k); } } },
     { t: 'Valles Marineris', b: 'A canyon 4,000 km long and up to 7 km deep, in real 3D from NASA height data. The ship flies itself there; touch the controls any time to take over.', ok: 'Got it', pos: 'left' },
     { t: 'The live map', b: 'MAP lifts the camera out to a live 3D map of the Solar System, with the planets where they really are today.', sel: 'map', done: () => ui.map.on },
     { t: 'Zoom out to the galaxy', b: 'Drag to rotate the map, then tap GALAXY to fly out to the whole Milky Way.', sel: 'galaxy', done: () => !!ui.galaxy },
     { t: 'The Milky Way', b: 'This is our galaxy, with the Andromeda galaxy and others further out. Tap a star or galaxy to warp there. Tap CLOSE to come back.', done: () => !ui.galaxy && !ui.map.on },
     { t: 'Guided tours', b: 'TOURS takes you on guided trips: the capitals of Europe, famous mountains, the Moon landings, Mars...', sel: 'tours', done: () => st.tours },
-    { t: 'Pick one any time', b: 'The ship flies itself from stop to stop and tells you about each place.', ok: 'Got it', pos: 'left', after: () => setTours(false) },
+    { t: 'Pick one any time', b: 'The ship flies itself from stop to stop and tells you about each place.', ok: 'Got it', pos: 'left', low: true, after: () => setTours(false) },
     { t: 'The clock', b: 'Everything runs on the real clock: LIVE means you see the Earth, Moon, planets and the ISS as they are right now. Tap the clock to speed time up, pause it, or jump to any date, sunrise or sunset.', sel: 'clock', ok: 'Got it' },
     { t: 'The menu', b: 'Share this view, photo mode, sound, 3D settings and this tutorial live here.', sel: 'menu', done: () => st.menu },
-    { t: 'Photo mode', b: 'Photo mode hides everything so you can take clean pictures. Replay tutorial is under Help.', ok: 'Got it', pos: 'left', after: () => setMenu(false) },
+    { t: 'Photo mode', b: 'Photo mode hides everything so you can take clean pictures. Replay tutorial is under Help.', ok: 'Got it', pos: 'left', low: true, after: () => setMenu(false) },
     { t: 'Real cities in 3D', b: 'Welcome to Helsinki on a sunny day. By day more than 2,500 cities appear in photorealistic 3D, everywhere else real buildings from OpenStreetMap (they take a few seconds to load). You can fly right down to street level. ' + (T ? 'Fly over the rooftops with the left stick' : 'Fly over the rooftops with W and the mouse') + ', then tap NEXT.', ok: 'Next', pos: 'left', enter: () => eng.tutHelsinki('day') },
     { t: 'When the sun goes down', b: 'Time speeds up to the evening. The city switches to its night look with lit windows, the ship looks up to the sky and the constellations appear: real star patterns with their names. Aim at one to read about it. ' + (T ? 'The menu shows them always or turns them off.' : 'Press C (or use the menu) to show them always or turn them off.'), ok: 'Got it', pos: 'left', enter: () => eng.tutHelsinki('dusk') },
     { end: true },
@@ -3531,7 +3574,7 @@ function Tutorial({ ui, st, eng, onClose, setTours, setMenu }) {
   const el = s.sel ? document.querySelector('[data-tut="' + s.sel + '"]') : null;
   if (el && el.dataset.tutSeen !== String(i)) { el.dataset.tutSeen = String(i); el.scrollIntoView({ block: 'nearest' }); } // e.g. Mars further down the target list
   const r = el ? el.getBoundingClientRect() : null;
-  const box = { ...panel, boxSizing: 'border-box', ...(s.pos === 'left' ? { maxWidth: 'calc(100% - 420px)', minWidth: 240 } : {}), pointerEvents: 'auto', position: 'absolute', zIndex: 21, padding: '16px 18px', lineHeight: 1.45, fontSize: 14, width: 'min(420px, calc(100% - 32px))', borderColor: 'rgba(255,195,90,.6)', boxShadow: '0 8px 40px rgba(0,0,0,.6)' };
+  const box = { ...panel, boxSizing: 'border-box', ...(s.pos === 'left' && window.innerWidth >= 700 ? { maxWidth: 'calc(100% - 420px)', minWidth: 240 } : {}), pointerEvents: 'auto', position: 'absolute', zIndex: 21, padding: '16px 18px', lineHeight: 1.45, fontSize: 14, width: 'min(420px, calc(100% - 32px))', borderColor: 'rgba(255,195,90,.6)', boxShadow: '0 8px 40px rgba(0,0,0,.6)' };
   const btnS = (hi) => ({ ...panel, cursor: 'pointer', padding: '10px 16px', fontSize: 13, letterSpacing: 1, ...(hi ? { borderColor: C.warn, color: C.warn } : {}) });
   const skip = <span onClick={finish} style={{ cursor: 'pointer', color: C.dim, fontSize: 12, textDecoration: 'underline' }}>Skip tutorial</span>;
   if (s.welcome || s.end) return (
@@ -3559,7 +3602,7 @@ function Tutorial({ ui, st, eng, onClose, setTours, setMenu }) {
   const pad = 8, hole = r ? { l: r.left - pad, t: r.top - pad, w: r.width + pad * 2, h: r.height + pad * 2 } : null;
   const dim = { position: 'absolute', background: 'rgba(2,6,14,.62)', pointerEvents: 'auto', zIndex: 20 };
   const VW = window.innerWidth, VH = window.innerHeight, BW = Math.min(420, VW - 32), side = hole && VH < 620 && VW > 700 && hole.t + hole.h > 150; // short landscape screens: bubble beside the control
-  const left = s.pos === 'left', bubbleTop = left ? { top: 84 } : !hole ? { top: 84 } : side ? { top: Math.max(12, Math.min(VH - 220, hole.t + hole.h / 2 - 90)) } : hole.t + hole.h / 2 > VH / 2 ? { bottom: VH - hole.t + 12 } : { top: hole.t + hole.h + 12 };
+  const left = s.pos === 'left', bubbleTop = left ? (s.low && VW < 700 ? { bottom: 12 } : { top: VH < 420 ? 12 : 84 }) : !hole ? { top: 84 } : side ? { top: Math.max(12, Math.min(VH - 220, hole.t + hole.h / 2 - 90)) } : hole.t + hole.h / 2 > VH / 2 ? { bottom: VH - hole.t + 12 } : { top: hole.t + hole.h + 12 };
   const bubbleLeft = left ? 16 : !hole ? null : side ? (hole.l + hole.w / 2 > VW / 2 ? Math.max(16, hole.l - BW - 16) : Math.min(VW - BW - 16, hole.l + hole.w + 16)) : Math.max(16, Math.min(VW - BW - 16, hole.l + hole.w / 2 - BW / 2));
   return (<>
     {hole && <> {/* four panels around the spotlight: only the highlighted control can be pressed */}
@@ -3585,7 +3628,7 @@ function openShared(eng) { if (typeof location === 'undefined') return; const p 
 function Credits({ ui, onMore }) { // only what Cesium ion marks as must-stay-visible (its logo, the commercial-use note, Google's logo) plus Google's data line; the rest is under Data & credits
   if (!ui.city && !ui.osm && !ui.g3d) return null;
   const a = { color: 'inherit', textDecoration: 'none' }, h = 10;
-  return <div style={{ position: 'absolute', left: '50%', bottom: 2, transform: 'translateX(-50%)', display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap', fontSize: 8, opacity: 0.4, pointerEvents: 'auto', textShadow: '0 0 3px #000', zIndex: 1, maxWidth: 'calc(100% - 8px)', overflow: 'hidden' }}>
+  return <div style={{ position: 'absolute', left: '50%', bottom: 2, transform: 'translateX(-50%)', display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap', fontSize: 9, opacity: 0.6, pointerEvents: 'auto', textShadow: '0 0 3px #000', zIndex: 1, maxWidth: 'calc(100% - 8px)', overflow: 'hidden' }}>
     {(ui.osm || ui.g3d) && <a href="https://cesium.com" target="_blank" rel="noreferrer" style={a}><img src="https://assets.ion.cesium.com/ion-credit.png" alt="Cesium ion" style={{ height: h, display: 'block' }} /></a>}
     {ui.g3d && <img src="https://assets.ion.cesium.com/google-credit.png" alt="Google" style={{ height: h, display: 'block' }} />}
     {ui.g3d && <span style={{ maxWidth: ui.touch ? 120 : 260, overflow: 'hidden', textOverflow: 'ellipsis' }}>{ui.g3d}</span>}
@@ -3604,21 +3647,27 @@ const DATA = [ // shown under Menu > Data & credits
 function Overlay({ eng }) {
   const [data, setData] = useState(false), [shared, setShared] = useState(false), [info, setInfo] = useState(null), [peek, setPeek] = useState(null), [more, setMore] = useState(false), [timeOpen, setTimeOpen] = useState(false), [wxOpen, setWxOpen] = useState(false), [passOpen, setPassOpen] = useState(false), [ui, setUi] = useState(null), [list, setList] = useState(null), [menu, setMenu] = useState(false), [help, setHelp] = useState(false), [tours, setTours] = useState(false), [tut, setTut] = useState(() => { try { return /tutorial/.test(location.search) || (!localStorage.getItem(TUT_KEY) && !/headless|[?&]at=/.test(location.search)); } catch (e) { return false; } }), [find, setFind] = useState(null);
   useEffect(() => { const id = setInterval(() => { setUi(eng.ui); if (list) setList(eng.bodies()); }, 120); return () => clearInterval(id); }, [eng, list]);
-  useEffect(() => { const k = (e) => { if (e.target && e.target.tagName === 'INPUT') { if (e.code === 'Escape') setFind(null); return; } if (e.code === 'Slash') { e.preventDefault(); openFind(); } else if (e.code === 'KeyT') { e.preventDefault(); openList(); } else if (e.code === 'KeyI') { eng.unlockMouse(); setList(null); setFind(null); setMenu(false); setInfo((x) => (x ? null : eng.ui.target)); } else if (e.code === 'KeyN') { eng.unlockMouse(); setList(null); setMenu(false); if (eng.ui.map.on) eng.mapClose(); else eng.mapOpen(); } else if (e.code === 'Escape') { setList(null); setMenu(false); setHelp(false); setFind(null); eng.mapClose(); eng.galaxyClose(); } };
+  useEffect(() => { const k = (e) => { if (e.target && e.target.tagName === 'INPUT') { if (e.code === 'Escape') setFind(null); return; } if (e.code === 'Slash' || e.key === '/') { e.preventDefault(); openFind(); } else if (e.code === 'KeyT') { e.preventDefault(); openList(); } else if (e.code === 'KeyI') { eng.unlockMouse(); setList(null); setFind(null); setMenu(false); setInfo((x) => (x ? null : eng.ui.target)); } else if (e.code === 'KeyN') { eng.unlockMouse(); setList(null); setMenu(false); if (eng.ui.map.on) eng.mapClose(); else eng.mapOpen(); } else if (e.code === 'Escape') nav.current.shut(); };
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); });
-  const placesRef = useRef(null), sysRef = useRef(null), pk = useRef({ t: null, c: false, h: 0 });
+  const slide = useRef(null), placesRef = useRef(null), sysRef = useRef(null), pk = useRef({ t: null, c: false, h: 0 });
   useEffect(() => { if (!ui) return; const P = pk.current, show = (id) => { setPeek(id); clearTimeout(P.h); P.h = setTimeout(() => setPeek(null), 9000); };
     if (P.t !== null && ui.target !== P.t && !ui.bench && !ui.tour) show(ui.target); // a new target: what is it?
     else if (P.c && !ui.cruise && !ui.bench && !ui.tour) show(ui.target); // arrived
     P.t = ui.target; P.c = !!ui.cruise; }, [ui && ui.target, ui && ui.cruise]);
+  const [leave, setLeave] = useState(false), nav = useRef({}), auto = !!(ui && ui.touch && (ui.tour || ui.auto || ui.cruise || ui.sky || ui.photo || ui.rate > 1));
+  nav.current = { open: !!(list || menu || help || tours || data || info || passOpen || timeOpen || wxOpen || find !== null || (ui && (ui.map.on || ui.galaxy || ui.photo))), shut: () => { setList(null); setMenu(false); setHelp(false); setTours(false); setData(false); setInfo(null); setPassOpen(false); setTimeOpen(false); setWxOpen(false); setFind(null); if (ui.galaxy) eng.galaxyClose(); if (ui.map.on) eng.mapClose(); if (ui.photo) eng.act('KeyP'); } };
+  useEffect(() => { const arm = () => { if (eng.ui.touch && !(history.state && history.state.game)) history.pushState({ game: 1 }, ''); }, pop = () => { if (!eng.ui.touch) return; if (nav.current.open) nav.current.shut(); else { setLeave(true); setTimeout(() => setLeave(false), 3000); } };
+    window.addEventListener('pointerup', arm); window.addEventListener('popstate', pop); return () => { window.removeEventListener('pointerup', arm); window.removeEventListener('popstate', pop); }; }, [eng]);
+  useEffect(() => { if (!auto || !navigator.wakeLock) return; let o = null, off = false; const get = () => { if (!document.hidden) navigator.wakeLock.request('screen').then((x) => { if (off) x.release(); else o = x; }).catch(() => {}); }; get(); document.addEventListener('visibilitychange', get); return () => { off = true; document.removeEventListener('visibilitychange', get); if (o) o.release(); }; }, [auto]);
   if (!ui) return null;
   if (sysRef.current !== ui.system) { sysRef.current = ui.system; placesRef.current = null; }
   function openFind() { eng.unlockMouse(); setMenu(false); setList(null); setInfo(null); setFind((f) => (f === null ? '' : null)); }
   function openList() { eng.unlockMouse(); setMenu(false); setFind(null); setList((l) => (l ? null : eng.bodies())); }
-  const btn = (extra) => ({ ...panel, pointerEvents: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2, cursor: 'pointer',
+  const btn = (extra) => ({ ...panel, boxSizing: 'content-box', pointerEvents: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2, cursor: 'pointer',
     font: '600 11px ui-monospace,Consolas,monospace', letterSpacing: 1, userSelect: 'none', WebkitUserSelect: 'none', touchAction: 'none', ...extra });
-  const hold = (code) => ({ onPointerDown: (e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); eng.hold(code, 1); },
-    onPointerUp: () => eng.hold(code, 0), onPointerCancel: () => eng.hold(code, 0), onContextMenu: (e) => e.preventDefault() });
+  const hold = (code) => ({ onPointerDown: (e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); slide.current = [e.clientX, e.clientY, e.pointerId]; eng.hold(code, 1, e.timeStamp); },
+    onPointerMove: (e) => { const p = slide.current; if (!p || p[2] !== e.pointerId) return; eng.slide(e.clientX - p[0], e.clientY - p[1], e.timeStamp); p[0] = e.clientX; p[1] = e.clientY; }, // the finger that pressed last steers
+    onPointerUp: () => { slide.current = null; eng.hold(code, 0); }, onPointerCancel: () => { slide.current = null; eng.hold(code, 0); }, onContextMenu: (e) => e.preventDefault() });
   const tap = (fn) => ({ onClick: (e) => { e.stopPropagation(); fn(); } });
   const round = (d, on, x) => btn({ width: d, height: d, borderRadius: '50%', ...(on ? { borderColor: C.warn, color: C.warn, background: 'rgba(60,40,5,.7)' } : {}), ...x });
   const mapOut = ui.map.on || ui.map.a > 0.02 || ui.warp || !!ui.galaxy;
@@ -3632,79 +3681,84 @@ function Overlay({ eng }) {
       </div>
       {ui.sky && <div style={{ ...panel, pointerEvents: 'auto', position: 'absolute', left: '50%', bottom: ui.touch ? 22 : 16, transform: 'translateX(-50%)', display: 'flex', alignItems: 'center', gap: 10, padding: '6px 8px 6px 14px', opacity: 0.8, whiteSpace: 'nowrap', maxWidth: 'calc(100% - 24px)' }}>
         <span style={{ fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis' }}><span style={{ color: C.acc }}>{ui.sky.name}</span><span style={{ color: C.dim }}> · {ui.sky.site.split(',')[0]}</span></span>
-        <div {...tap(() => eng.skyEnd())} style={{ ...panel, cursor: 'pointer', padding: '6px 10px', fontSize: 11, letterSpacing: 1 }}>BACK TO TODAY</div></div>}</div>); }
-  const cruiseLbl = ui.cruise ? 'STOP' : ui.charging ? 'CANCEL' : ui.canCruise ? 'CRUISE' : 'CLOSE';
+        <div {...tap(() => eng.skyEnd())} style={{ ...panel, cursor: 'pointer', padding: '11px 10px', fontSize: 11, letterSpacing: 1 }}>BACK TO TODAY</div></div>}</div>); }
+  const cruiseLbl = ui.cruise ? 'STOP' : ui.charging ? 'CANCEL' : ui.canCruise ? 'CRUISE' : 'GO TO…', canGo = ui.cruise || ui.charging || ui.canCruise; // at the target: the big button offers the next one (it said CLOSE and only beeped)
   const rows = list ? list.filter((b) => b.type !== 'star' || true) : null;
   const depth = (b) => (b.type === 'star' ? 0 : b.parent && list.find((x) => x.id === b.parent).type !== 'star' ? 2 : 1);
   const order = rows ? (() => { const out = [], kids = (pid) => rows.filter((b) => b.parent === pid); const walk = (b) => { out.push(b); kids(b.id).forEach(walk); }; rows.filter((b) => !b.parent).forEach(walk); return out; })() : null;
   const dot = (b) => { const c = b.color ? 'rgb(' + b.color.map((v) => Math.round(Math.min(1, Math.pow(v, 0.6)) * 255)).join(',') + ')' : b.type === 'station' ? '#8cf' : '#ddd';
     return <span style={{ width: b.type === 'station' ? 10 : 14 - depth(b) * 2, height: b.type === 'station' ? 10 : 14 - depth(b) * 2, borderRadius: b.type === 'station' ? 2 : '50%', background: c, boxShadow: '0 0 6px ' + c, flex: 'none' }} />; };
-  const sec = (t) => <div style={{ padding: '10px 14px 2px', fontSize: 10, color: C.dim, letterSpacing: 2 }}>{t}</div>;
+  const sec = (t) => <div style={{ padding: '10px 14px 2px', fontSize: 11, color: C.dim, letterSpacing: 2 }}>{t}</div>;
   const item = (icon, label, on, fn) => <div {...tap(fn)} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '11px 14px', borderRadius: 10, cursor: 'pointer', color: on ? C.acc : C.fg, background: on ? 'rgba(80,255,190,.08)' : 'transparent' }}><Ico n={icon} s={20} /><span>{label}</span></div>;
   return (
     <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', font: '14px ui-monospace,Consolas,monospace', color: C.fg }}>
+      <style>{'.hit{position:relative}.hit::after{content:"";position:absolute;inset:-10px}'}</style>
       <Credits ui={ui} onMore={() => setData(true)} />
       {/* target chip + menu (top right) */}
-      <div style={{ position: 'absolute', top: 12, right: 12, display: mapOut ? 'none' : 'flex', gap: 8, alignItems: 'stretch' }}>
-        <div data-tut="target" {...tap(openList)} style={btn({ flexDirection: 'row', gap: 10, padding: '8px 14px', minHeight: 48, alignItems: 'center', borderColor: 'rgba(125,255,200,.55)' })} title="Choose target (T)">
-          <span style={{ color: C.acc }}><Ico n="tgt" s={22} /></span>
+      <div style={{ position: 'absolute', top: 12, right: 12, display: mapOut ? 'none' : 'flex', gap: ui.narrow ? 6 : 8, alignItems: 'stretch' }}>
+        <div data-tut="target" {...tap(openList)} style={btn({ flexDirection: 'row', gap: 10, padding: ui.narrow ? '8px' : '8px 14px', minHeight: 48, alignItems: 'center', borderColor: 'rgba(125,255,200,.55)' })} title="Choose target (T)">
+          {!ui.narrow && <span style={{ color: C.acc }}><Ico n="tgt" s={22} /></span>}
           <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', lineHeight: 1.15 }}>
-            <span style={{ fontSize: 10, color: C.dim }}>TARGET  ▾</span>
-            <span style={{ fontSize: 16, color: C.acc, letterSpacing: 0.5 }}>{ui.name}</span>
-            <span style={{ fontSize: 11, color: C.dim, letterSpacing: 0 }}>{fmtD(ui.dist)}</span>
+            <span style={{ fontSize: 11, color: C.dim }}>TARGET  ▾</span>
+            <span style={{ fontSize: 16, color: C.acc, letterSpacing: 0.5, ...(ui.narrow ? { maxWidth: 'calc(100vw - 270px)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } : {}) }}>{ui.name}</span>
+            <span style={{ fontSize: 11, color: C.dim, letterSpacing: 0, whiteSpace: 'nowrap' }}>{fmtD(ui.dist)}</span>
           </span>
         </div>
-        <div data-tut="tours" {...tap(() => { eng.unlockMouse(); setMenu(false); setList(null); setFind(null); setTours(!tours); })} style={btn({ width: 56, minHeight: 48, fontSize: 10, ...(ui.tour ? { borderColor: C.warn, color: C.warn } : {}) })} title="Guided tours"><Ico n="tour" s={22} />TOURS</div>
-        <div data-tut="find" {...tap(openFind)} style={btn({ width: 56, minHeight: 48, fontSize: 10 })} title="Search places (/)"><Ico n="find" s={22} />FIND</div>
-        <div data-tut="map" {...tap(() => { eng.unlockMouse(); setList(null); setMenu(false); setFind(null); eng.mapOpen(); })} style={btn({ width: 56, minHeight: 48, fontSize: 10 })} title="System map (N)"><Ico n="map" s={22} />MAP</div>
-        <div data-tut="menu" {...tap(() => { eng.unlockMouse(); setList(null); setFind(null); setMenu(!menu); })} style={btn({ width: 52, minHeight: 48 })} title="Menu"><Ico n={menu ? 'close' : 'menu'} /></div>
+        <div data-tut="tours" {...tap(() => { eng.unlockMouse(); setMenu(false); setList(null); setFind(null); setTours(!tours); })} style={btn({ width: ui.narrow ? 50 : 56, minHeight: 48, fontSize: 11, ...(ui.tour ? { borderColor: C.warn, color: C.warn } : {}) })} title="Guided tours"><Ico n="tour" s={22} />TOURS</div>
+        <div data-tut="find" {...tap(openFind)} style={btn({ width: ui.narrow ? 50 : 56, minHeight: 48, fontSize: 11 })} title="Search places (/)"><Ico n="find" s={22} />FIND</div>
+        <div data-tut="map" {...tap(() => { eng.unlockMouse(); setList(null); setMenu(false); setFind(null); eng.mapOpen(); })} style={btn({ width: ui.narrow ? 50 : 56, minHeight: 48, fontSize: 11 })} title="System map (N)"><Ico n="map" s={22} />MAP</div>
+        <div data-tut="menu" {...tap(() => { eng.unlockMouse(); setList(null); setFind(null); setMenu(!menu); })} style={btn({ width: ui.narrow ? 46 : 52, minHeight: 48 })} title="Menu"><Ico n={menu ? 'close' : 'menu'} /></div>
       </div>
       {/* menu */}
-      {menu && <div style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 5, top: 70, right: 12, width: 250, padding: 6, maxHeight: 'calc(100% - 82px)', overflowY: 'auto' }}>
+      {menu && <div style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 5, top: ptop(), right: lowScr() ? 76 : 12, width: 250, padding: 6, maxHeight: pmax(ptop()), overflowY: 'auto' }}>
+        {ui.touch && document.fullscreenEnabled && item('full', document.fullscreenElement ? 'Leave full screen' : 'Full screen', !!document.fullscreenElement, () => { eng.act('Full'); setMenu(false); })}
+        {item('share', shared ? 'Link copied!' : 'Share this view', !!shared, () => { const u = viewLink(eng); const done = () => { setShared(true); setTimeout(() => setShared(false), 2500); }; if (navigator.share && ui.touch) navigator.share({ title: 'SpaceTrotter', url: u }).then(done, () => {}); else navigator.clipboard.writeText(u).then(done, () => prompt('Copy this link', u)); })}
+        {item('cam', 'Photo mode', false, () => { eng.act('KeyP'); setMenu(false); })}
         {item('pass', 'Explorer passport', passOpen, () => { setPassOpen(true); setMenu(false); })}
-        {item('cam', shared ? 'Link copied!' : 'Share this view (copy link)', !!shared, () => { const u = viewLink(eng); const done = () => { setShared(true); setTimeout(() => setShared(false), 2500); }; if (navigator.share && ui.touch) navigator.share({ title: 'SpaceTrotter', url: u }).then(done, () => {}); else navigator.clipboard.writeText(u).then(done, () => prompt('Copy this link', u)); })}
-        {item('cam', 'Photo mode (hide all text)', false, () => { eng.act('KeyP'); setMenu(false); })}
-        {sec('DISPLAY')}
-        {item('sys', (ui.world3d ? '3D buildings: ' : '3D buildings (Helsinki): ') + (ui.buildings ? 'on' : 'off'), ui.buildings, () => eng.cityToggle())}
-        {item('sys', 'Photorealistic 3D: ' + (ui.ionDown ? 'paused (monthly data limit)' : ui.photo3d ? 'on' : 'off'), ui.photo3d && !ui.ionDown, () => eng.g3dToggle())}
-        {item('sys', 'Shadows: ' + (ui.shadows ? 'on' : 'off'), ui.shadows, () => eng.shadowToggle())}
-        {item('sys', 'Constellations: ' + ['auto (night sky)', 'always', 'off'][ui.con || 0], ui.con !== 2, () => eng.act('KeyC'))}
+        {sec('FLYING')}
+        {item('stick', 'Controls: how to fly', help, () => { setHelp(!help); setMenu(false); })}
+        {item('look', 'Look speed: ' + { 0.6: 'slow', 1: 'normal', 1.6: 'fast' }[eng.mine.look], false, () => eng.setMine({ look: { 0.6: 1, 1: 1.6, 1.6: 0.6 }[eng.mine.look] }))}
+        {item('flip', 'Up and down: ' + (eng.mine.flip ? 'flipped' : 'normal'), eng.mine.flip, () => eng.setMine({ flip: !eng.mine.flip }))}
         {item(ui.sound ? 'snd' : 'mute', ui.sound ? 'Sound: on' : 'Sound: off', ui.sound, () => eng.act('KeyM'))}
-        {item('full', 'Fullscreen', false, () => eng.act('Full'))}
+        {sec('PICTURE')}
+        {item('city', (ui.world3d ? '3D buildings: ' : '3D buildings (Helsinki): ') + (ui.buildings ? 'on' : 'off'), ui.buildings, () => eng.cityToggle())}
+        {item('photo3', 'Photo cities: ' + (ui.ionDown ? 'paused (monthly data limit)' : ui.photo3d ? 'on' : 'off'), ui.photo3d && !ui.ionDown, () => eng.g3dToggle())}
+        {item('sun', 'Shadows: ' + (ui.shadows ? 'on' : 'off'), ui.shadows, () => eng.shadowToggle())}
+        {item('con', 'Constellations: ' + ['auto (night sky)', 'always', 'off'][ui.con || 0], ui.con !== 2, () => eng.act('KeyC'))}
+        {!ui.touch && item('full', document.fullscreenElement ? 'Leave full screen' : 'Full screen', !!document.fullscreenElement, () => { eng.act('Full'); setMenu(false); })}
         {sec('HELP')}
-        {item('help', 'Controls', help, () => { setHelp(!help); setMenu(false); })}
-        {item('help', 'Replay tutorial', false, () => { setMenu(false); setTut(true); })}
-        {item('help', 'Data & credits', data, () => { setMenu(false); setData(true); })}
-        <div {...tap(() => setMore(!more))} style={{ padding: '10px 14px 4px', fontSize: 10, color: C.dim, letterSpacing: 2, cursor: 'pointer' }}>{more ? '▾' : '▸'} MORE</div>
+        {item('again', 'Replay tutorial', false, () => { setMenu(false); setTut(true); })}
+        {item('info', 'Data & credits', data, () => { setMenu(false); setData(true); })}
+        <div {...tap(() => setMore(!more))} style={{ padding: '14px 14px 12px', fontSize: 12, color: C.dim, letterSpacing: 2, cursor: 'pointer' }}>{more ? '▾' : '▸'} MORE</div>
         {more && <>
         {location.protocol !== 'file:' && item('save', 'Download game file (play offline / share)', false, () => { const a = document.createElement('a'); a.href = 'spacetrotter.html'; a.download = 'spacetrotter.html'; document.body.appendChild(a); a.click(); a.remove(); setMenu(false); })}
         {item('stats', 'Performance stats', ui.stats, () => eng.act('KeyG'))}
         {item('bench', ui.bench ? 'Stop benchmark' : 'Run benchmark', ui.bench, () => { eng.act('KeyB'); setMenu(false); })}
         </>}
-        <div style={{ padding: '6px 14px 4px', fontSize: 10, color: C.dim }}>Version {typeof __BUILD__ !== 'undefined' ? __BUILD__ : 'dev'}</div>
+        <div style={{ padding: '6px 14px 4px', fontSize: 11, color: C.dim }}>Version {typeof __BUILD__ !== 'undefined' ? __BUILD__ : 'dev'}</div>
       </div>}
       {/* target list */}
-      {list && <div style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 5, top: 70, right: 12, bottom: 12, width: 'min(340px, calc(100% - 24px))', display: 'flex', flexDirection: 'column' }}>
+      {list && <div style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 5, top: ptop(), right: 12, bottom: 12, width: 'min(340px, calc(100% - 24px))', display: 'flex', flexDirection: 'column' }}>
         <div style={{ display: 'flex', alignItems: 'center', padding: '12px 14px', borderBottom: '1px solid ' + C.line }}>
-          <span style={{ flex: 1, letterSpacing: 1 }}>CHOOSE TARGET</span><span {...tap(() => setList(null))} style={{ cursor: 'pointer', display: 'flex' }}><Ico n="close" s={22} /></span></div>
+          <span style={{ flex: 1, letterSpacing: 1 }}>CHOOSE TARGET</span><span {...tap(() => setList(null))} className="hit" style={{ cursor: 'pointer', display: 'flex' }}><Ico n="close" s={22} /></span></div>
         <div style={{ overflowY: 'auto', padding: 6, WebkitOverflowScrolling: 'touch' }}>
           {order.map((b) => { const on = b.id === ui.target; return (
             <div key={b.id} data-tut={'body-' + b.id} {...tap(() => { eng.setTarget(b.id); setList(null); })} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 10px 10px ' + (10 + depth(b) * 18) + 'px', borderRadius: 10, cursor: 'pointer', background: on ? 'rgba(80,255,190,.12)' : 'transparent', border: on ? '1px solid rgba(125,255,200,.5)' : '1px solid transparent' }}>
               {dot(b)}
               <span style={{ flex: 1, display: 'flex', flexDirection: 'column', lineHeight: 1.2 }}>
-                <span style={{ color: on ? C.acc : C.fg, fontSize: depth(b) > 1 ? 13 : 15 }}>{b.name}{!b.found && <span style={{ color: C.warn, fontSize: 10, marginLeft: 6 }}>UNCHARTED</span>}</span>
-                <span style={{ color: C.dim, fontSize: 11 }}>{TYPE_LBL[b.type]}</span></span>
-              <span style={{ color: C.dim, fontSize: 12 }}>{fmtD(b.dist)}</span>
-              <span {...tap(() => { setList(null); setInfo(b.id); })} title="About" style={{ marginLeft: 4, width: 26, height: 26, flex: 'none', borderRadius: 13, border: '1px solid ' + C.line, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, color: C.acc, fontStyle: 'italic', fontFamily: 'Georgia,serif' }}>i</span></div>); })}
+                <span style={{ color: on ? C.acc : C.fg, fontSize: depth(b) > 1 ? 13 : 15 }}>{b.name}</span>
+                <span style={{ color: C.dim, fontSize: 11, whiteSpace: 'nowrap' }}>{TYPE_LBL[b.type]}{b.found && <span style={{ color: C.acc }}> · visited</span>}</span></span>
+              <span style={{ color: C.dim, fontSize: 12, whiteSpace: 'nowrap' }}>{fmtD(b.dist)}</span>
+              <span {...tap(() => { setList(null); setInfo(b.id); })} title="About" className="hit" style={{ marginLeft: 4, width: 26, height: 26, flex: 'none', borderRadius: 13, border: '1px solid ' + C.line, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, color: C.acc, fontStyle: 'italic', fontFamily: 'Georgia,serif' }}>i</span></div>); })}
         </div>
         <div style={{ padding: '8px 14px', fontSize: 11, color: C.dim, borderTop: '1px solid ' + C.line }}>Tip: you can also tap / click a planet on screen</div>
       </div>}
       {/* place search */}
       {ui.sky && !mapOut && <div style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 4, left: '50%', top: 84, transform: 'translateX(-50%)', width: 'min(460px, calc(100% - 24px))', padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 12, borderColor: 'rgba(160,190,255,.6)' }}>
         <span style={{ flex: 1, lineHeight: 1.35 }}><span style={{ color: C.acc, fontSize: 14 }}>{ui.sky.name}</span><br /><span style={{ fontSize: 11, color: C.dim }}>{ui.sky.phase === 'fly' ? 'Flying to ' + ui.sky.site + ' for the night of ' + ui.sky.when : 'Night sky over ' + ui.sky.site + ' · ' + ui.sky.when}</span></span>
-        <div {...tap(() => eng.skyEnd())} style={{ ...panel, cursor: 'pointer', padding: '8px 12px', fontSize: 12, letterSpacing: 1, whiteSpace: 'nowrap' }}>BACK TO TODAY</div></div>}
+        <div {...tap(() => eng.skyEnd())} style={{ ...panel, cursor: 'pointer', padding: '12px', fontSize: 12, letterSpacing: 1, whiteSpace: 'nowrap' }}>BACK TO TODAY</div></div>}
       {passOpen && !mapOut && <PassportPanel eng={eng} onClose={() => setPassOpen(false)} />}
-      {!mapOut && <div style={{ position: 'absolute', left: 12, top: ui.narrow ? 86 : 12, display: 'flex', gap: 8, pointerEvents: 'none' }}>
+      {!mapOut && <div style={{ position: 'absolute', left: 12, top: ui.narrow ? 80 : 12, display: 'flex', gap: 8, pointerEvents: 'none' }}>
         <TimeChip eng={eng} ui={ui} open={timeOpen} onTap={() => { eng.unlockMouse(); setMenu(false); setWxOpen(false); setTimeOpen(!timeOpen); }} />
         <WxChip eng={eng} open={wxOpen} onTap={() => { eng.unlockMouse(); setMenu(false); setTimeOpen(false); setWxOpen(!wxOpen); }} /></div>}
       {timeOpen && !mapOut && <TimePanel eng={eng} ui={ui} onClose={() => setTimeOpen(false)} />}
@@ -3713,8 +3767,8 @@ function Overlay({ eng }) {
         : info.p !== undefined ? <PlaceInfo eng={eng} k={info.p} onClose={() => setInfo(null)} /> : <ConInfo eng={eng} i={info.c} onClose={() => setInfo(null)} />)}
       {peek && !info && !list && !find && !mapOut && !ui.tour && !ui.wsel && <Peek eng={eng} ui={ui} id={peek} onAbout={() => { eng.unlockMouse(); setInfo(peek); setPeek(null); }} onClose={() => setPeek(null)} />}
       {find !== null && <FindPanel eng={eng} ui={ui} q={find} setQ={setFind} onClose={() => setFind(null)} cache={placesRef} onInfo={(x) => { eng.unlockMouse(); setInfo(x); }} />}
-      {tours && !mapOut && <div style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 5, top: 70, right: 12, width: 'min(360px, calc(100% - 24px))', maxHeight: 'calc(100% - 82px)', display: 'flex', flexDirection: 'column' }}>
-        <div style={{ display: 'flex', alignItems: 'center', padding: '12px 14px', borderBottom: '1px solid ' + C.line }}><span style={{ flex: 1, letterSpacing: 1 }}>GUIDED TOURS</span><span {...tap(() => setTours(false))} style={{ cursor: 'pointer', display: 'flex' }}><Ico n="close" s={22} /></span></div>
+      {tours && !mapOut && <div style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 5, top: ptop(), right: 12, width: 'min(360px, calc(100% - 24px))', maxHeight: pmax(ptop()), display: 'flex', flexDirection: 'column' }}>
+        <div style={{ display: 'flex', alignItems: 'center', padding: '12px 14px', borderBottom: '1px solid ' + C.line }}><span style={{ flex: 1, letterSpacing: 1 }}>GUIDED TOURS</span><span {...tap(() => setTours(false))} className="hit" style={{ cursor: 'pointer', display: 'flex' }}><Ico n="close" s={22} /></span></div>
         <div style={{ overflowY: 'auto', padding: 6 }}>
           {!ui.inSol && <div style={{ padding: 12, color: C.warn, fontSize: 13 }}>Tours start in the Solar System. Warp to Sol first (FIND, then type Sol).</div>}
           {ui.inSol && eng.tours().map((T) => <div key={T.k} {...tap(() => { eng.tourStart(T.k); setTours(false); })} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 10, borderRadius: 10, cursor: 'pointer' }}>
@@ -3723,45 +3777,48 @@ function Overlay({ eng }) {
         </div>
         <div style={{ padding: '8px 14px', fontSize: 11, color: C.dim, borderTop: '1px solid ' + C.line }}>The ship flies itself between stops. Touch thrust any time to look around on your own.</div>
       </div>}
-      {ui.tour && !mapOut && !ui.photo && <div style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 4, left: '50%', bottom: ui.touch ? 104 : 16, transform: 'translateX(-50%)', width: 'min(500px, calc(100% - 24px))', padding: '12px 14px', borderColor: 'rgba(255,195,90,.6)' }}>
+      {ui.tour && !mapOut && !ui.photo && <div style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 4, left: '50%', bottom: lowScr() ? 12 : ui.touch ? 104 : 16, transform: 'translateX(-50%)', width: ui.touch && window.innerWidth >= 600 ? 'max(300px, min(500px, calc(100% - 420px)))' : 'min(500px, calc(100% - 24px))', padding: '12px 14px', borderColor: 'rgba(255,195,90,.6)' }}>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}><span style={{ fontSize: 11, color: C.warn, letterSpacing: 1 }}>{ui.tour.name.toUpperCase()}</span><span style={{ flex: 1 }} /><span style={{ fontSize: 11, color: C.dim }}>{ui.tour.i + 1} / {ui.tour.n}</span></div>
         <div style={{ fontSize: 19, color: C.acc, margin: '2px 0 4px' }}>{ui.tour.title}</div>
         <div style={{ fontSize: 13, lineHeight: 1.4, opacity: 0.9, minHeight: 36 }}>{ui.tour.arrived ? ui.tour.text : 'On the way...'}</div>
         <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-          {ui.tour.i > 0 && <div {...tap(() => eng.tourStep(-1))} style={{ ...panel, cursor: 'pointer', padding: '8px 12px', fontSize: 12, letterSpacing: 1 }}>BACK</div>}
-          <div {...tap(() => eng.tourStep(1))} style={{ ...panel, cursor: 'pointer', padding: '8px 14px', fontSize: 12, letterSpacing: 1, borderColor: C.warn, color: C.warn }}>{ui.tour.i + 1 < ui.tour.n ? 'NEXT STOP' : 'FINISH'}</div>
-          <span style={{ flex: 1 }} /><div {...tap(() => eng.tourStop())} style={{ ...panel, cursor: 'pointer', padding: '8px 12px', fontSize: 12, letterSpacing: 1 }}>EXIT TOUR</div>
+          {ui.tour.i > 0 && <div {...tap(() => eng.tourStep(-1))} style={{ ...panel, cursor: 'pointer', padding: '12px', fontSize: 12, letterSpacing: 1 }}>BACK</div>}
+          <div {...tap(() => eng.tourStep(1))} style={{ ...panel, cursor: 'pointer', padding: '12px 14px', fontSize: 12, letterSpacing: 1, borderColor: C.warn, color: C.warn }}>{ui.tour.i + 1 < ui.tour.n ? 'NEXT STOP' : 'FINISH'}</div>
+          <span style={{ flex: 1 }} /><div {...tap(() => eng.tourStop())} style={{ ...panel, cursor: 'pointer', padding: '12px', fontSize: 12, letterSpacing: 1 }}>EXIT TOUR</div>
         </div></div>}
       {tut && <Tutorial ui={ui} st={{ list: !!list, find: find !== null, tours, menu }} eng={eng} onClose={() => setTut(false)} setTours={setTours} setMenu={setMenu} />}
-      {ui.auto && !mapOut && <div style={{ ...panel, position: 'absolute', left: '50%', top: 72, transform: 'translateX(-50%)', padding: '8px 14px', fontSize: 12, color: C.warn, borderColor: C.warn, whiteSpace: 'nowrap' }}>AUTOPILOT › {ui.auto}<span style={{ color: C.dim }}> · thrust to take over</span></div>}
-      {ui.wsel && !mapOut && <div style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 4, left: '50%', bottom: ui.touch ? 130 : 16, transform: 'translateX(-50%)', width: 'min(440px, calc(100% - 24px))', padding: '14px 16px' }}>
+      {ui.auto && !mapOut && <div style={{ ...panel, position: 'absolute', left: '50%', top: ui.narrow ? 212 : 84, transform: 'translateX(-50%)', padding: '8px 14px', fontSize: 12, lineHeight: 1.4, color: C.warn, borderColor: C.warn, width: 'max-content', maxWidth: 'calc(100% - 24px)', textAlign: 'center' }}>AUTOPILOT › {ui.auto}<span style={{ color: C.fg }}> · {ui.touch ? 'push the stick' : 'press W, A, S or D'} to take over</span></div>}
+      {ui.wsel && !mapOut && <div style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 4, left: '50%', bottom: lowScr() ? 12 : ui.touch ? 130 : 16, transform: 'translateX(-50%)', width: 'min(440px, calc(100% - 24px))', padding: '14px 16px' }}>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}><span style={{ fontSize: 20, color: C.warn }}>{ui.wsel.name}</span><span style={{ color: C.dim, fontSize: 12 }}>Star</span><span style={{ flex: 1 }} /><span style={{ color: C.dim, fontSize: 13 }}>{ui.wsel.ly.toFixed(1)} light-years</span></div>
         <div style={{ fontSize: 13, margin: '8px 0 12px', opacity: 0.85 }}>{ui.wsel.fact} {ui.wsel.known ? 'Its known planets are modelled from real data.' : 'Its planets are generated.'}</div>
         <div style={{ display: 'flex', gap: 8 }}>
           <div {...tap(() => eng.warpTo(ui.wsel.k))} style={{ ...panel, cursor: 'pointer', padding: '10px 16px', borderColor: C.warn, color: C.warn, display: 'flex', alignItems: 'center', gap: 8, font: '600 13px ui-monospace,Consolas,monospace', letterSpacing: 1 }}><Ico n="cruise" s={18} />WARP</div>
           <span style={{ flex: 1 }} /><div {...tap(() => eng.clearWarpSel())} style={{ ...panel, cursor: 'pointer', padding: 10, display: 'flex' }}><Ico n="close" s={16} /></div></div></div>}
+      {leave && <div style={{ ...panel, position: 'absolute', zIndex: 8, left: '50%', bottom: '46%', transform: 'translateX(-50%)', padding: '12px 18px', fontSize: 14, whiteSpace: 'nowrap' }}>Press back again to leave</div>}
       {/* controls help */}
       {data && <div {...tap(() => setData(false))} style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 7, left: '50%', top: '50%', transform: 'translate(-50%,-50%)', width: 'min(560px, calc(100% - 24px))', maxHeight: 'calc(100% - 40px)', overflowY: 'auto', padding: '14px 18px', fontSize: 12, lineHeight: 1.45 }}>
         <div style={{ display: 'flex', alignItems: 'center', marginBottom: 8 }}><span style={{ flex: 1, color: C.acc, letterSpacing: 2, fontSize: 15 }}>DATA & CREDITS</span><Ico n="close" s={18} /></div>
+        <div style={{ marginBottom: 12, padding: '9px 11px', borderRadius: 10, border: '1px solid rgba(120,200,255,.25)' }}><span style={{ color: C.warn }}>Real numbers, smaller model.</span> Heights, speeds and distances on the screen are the real ones. The model is smaller: every world 5.3 times, and the space between them even more, so a trip takes seconds and not months. Mountains are drawn 2 times higher than they are on Earth and 1.5 times on the Moon and Mars, so you can see them from above.</div>
         <div style={{ color: C.dim, marginBottom: 8 }}>Everything you see is open or public data, streamed while you fly. Thank you to all of these:</div>
-        {DATA.map(([w, src, lic]) => <div key={w} style={{ display: 'flex', gap: 10, padding: '5px 0', borderBottom: '1px solid rgba(120,200,255,.08)' }}><span style={{ width: ui.narrow ? 100 : 150, flex: 'none', color: C.dim }}>{w}</span><span style={{ flex: 1 }}>{src}</span><span style={{ color: C.dim, fontSize: 10, flex: 'none', maxWidth: 80, textAlign: 'right' }}>{lic}</span></div>)}
+        {DATA.map(([w, src, lic]) => <div key={w} style={{ display: 'flex', gap: 10, padding: '5px 0', borderBottom: '1px solid rgba(120,200,255,.08)' }}><span style={{ width: ui.narrow ? 100 : 150, flex: 'none', color: C.dim }}>{w}</span><span style={{ flex: 1 }}>{src}</span><span style={{ color: C.dim, fontSize: 11, flex: 'none', maxWidth: 80, textAlign: 'right' }}>{lic}</span></div>)}
         <div style={{ color: C.dim, marginTop: 10, fontSize: 11 }}>3D tiles are streamed through Cesium ion (community plan). <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" style={{ color: C.acc }}>OpenStreetMap copyright</a> · <a href="https://github.com/Kmatiq/SpaceTrotter" target="_blank" rel="noreferrer" style={{ color: C.acc }}>Source and full list on GitHub</a></div>
       </div>}
-      {help && <div {...tap(() => setHelp(false))} style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 5, left: '50%', top: '50%', transform: 'translate(-50%,-50%)', padding: '18px 22px', maxWidth: 'calc(100% - 32px)', lineHeight: 1.7, fontSize: 13 }}>
-        {ui.touch ? <div><b style={{ color: C.acc }}>Touch</b><br />Left thumb: move stick (anywhere on the left)<br />Right side: drag to look<br />Tap a planet or label: select target<br />Tap a star in the sky: warp there<br />Target button (top right): list of all targets<br />FIND: search a city, mountain or planet and fly there<br />MAP: live system map, tap a planet to cruise there<br />CRUISE: fly fast to the target, STOP to drop out<br />Hold BOOST / ▲ ▼ / ⟲ ⟳ for boost, up/down, roll</div>
-          : <div><b style={{ color: C.acc }}>Keyboard &amp; mouse</b><br />W/S thrust · A/D strafe · Space/X up/down · Q/E roll<br />Mouse look (click to capture) · Shift boost<br />Click a planet or T: choose target · Tab: next target<br />/ search · N map · F supercruise · M sound · P photo mode · C constellations · Y time speed · K pause time · G stats · B benchmark · H hint bar</div>}
-        <div style={{ color: C.dim, fontSize: 11, marginTop: 8 }}>Tap to close</div></div>}
+      {help && <div {...tap(() => setHelp(false))} style={{ ...panel, boxSizing: 'border-box', pointerEvents: 'auto', position: 'absolute', zIndex: 7, left: '50%', top: '50%', transform: 'translate(-50%,-50%)', padding: '14px 18px', width: 'min(520px, calc(100% - 24px))', maxHeight: 'calc(100% - 16px)', overflowY: 'auto', lineHeight: 1.45, fontSize: 13 }}>
+        <div style={{ display: 'flex', alignItems: 'center', marginBottom: 6 }}><b style={{ flex: 1, color: C.acc, letterSpacing: 1 }}>HOW TO FLY</b><Ico n="close" s={20} /></div>
+        {(ui.touch ? [['Left thumb', 'fly: push the stick, anywhere on the left side'], ['Right thumb', 'look: drag, slowly to aim, quickly to turn round'], ['BOOST, UP, DOWN', 'hold, and slide the same thumb to steer'], ['Round arrows', 'hold to roll'], ['Tap a world or star', 'make it your target'], ['GO TO… / CRUISE', 'pick a world, then fly there by itself; STOP to drop out'], ['FIND', 'any city, mountain, crater or star, flown for you'], ['MAP, TOURS', 'the live map; guided trips'], ['Menu', 'look speed, up/down flipped, sound, full screen']]
+          : [['W S, A D', 'forward and back, left and right'], ['Mouse', 'look (click first; Esc frees the mouse)'], ['Space, X', 'up, down'], ['Q, E', 'roll'], ['Shift', 'boost, builds up while you hold it'], ['T, Tab', 'choose a target, next target'], ['F', 'cruise to the target, again to stop'], ['/ and N', 'find a place, map'], ['Y, K', 'time speed, stop time'], ['P, C, M', 'photo mode, constellations, sound'], ['I, G, B, H', 'about the target, stats, benchmark, hint bar']]).map(([k, t]) => <div key={k} style={{ display: 'flex', gap: 10, padding: '4px 0', borderBottom: '1px solid rgba(120,200,255,.08)' }}><span style={{ width: 128, flex: 'none', color: C.warn }}>{k}</span><span>{t}</span></div>)}
+        <div style={{ color: C.dim, fontSize: 11, marginTop: 8 }}>{ui.touch ? 'Tap' : 'Click'} to close</div></div>}
       {ui.map.on && <MapUI eng={eng} m={ui.map} sysName={ui.system} date={ui.date} onInfo={(id) => setInfo(id)} />}
       {ui.galaxy && <GalaxyUI eng={eng} gv={ui.galaxy} wsel={ui.wsel} />}
       {/* touch action cluster */}
       {ui.touch && !mapOut && <>
-        <div data-tut="cruise" {...tap(() => eng.act('KeyF'))} style={round(80, ui.cruise || ui.charging, { position: 'absolute', right: 16, bottom: 20, opacity: ui.canCruise || ui.cruise || ui.charging ? 1 : 0.45, fontSize: 11 })}>
-          <Ico n={ui.cruise || ui.charging ? 'stop' : 'cruise'} s={26} />{cruiseLbl}</div>
-        <div {...hold('ShiftLeft')} style={round(58, false, { position: 'absolute', right: 108, bottom: 22, fontSize: 9 })}><Ico n="boost" s={22} />BOOST</div>
-        <div {...hold('Space')} style={round(52, false, { position: 'absolute', right: 30, bottom: 178, fontSize: 9 })}><Ico n="up" s={22} />UP</div>
-        <div {...hold('KeyX')} style={round(52, false, { position: 'absolute', right: 30, bottom: 116, fontSize: 9 })}><Ico n="down" s={22} />DOWN</div>
-        <div {...hold('KeyQ')} style={round(44, false, { position: 'absolute', left: 18, bottom: 196, fontSize: 9 })}><Ico n="rl" s={20} /></div>
-        <div {...hold('KeyE')} style={round(44, false, { position: 'absolute', left: 146, bottom: 196, fontSize: 9 })}><Ico n="rr" s={20} /></div>
+        <div data-tut="cruise" {...tap(() => (canGo ? eng.act('KeyF') : openList()))} style={round(80, ui.cruise || ui.charging, { position: 'absolute', right: 16, bottom: 20, fontSize: 11 })}>
+          <Ico n={ui.cruise || ui.charging ? 'stop' : canGo ? 'cruise' : 'tgt'} s={26} />{cruiseLbl}</div>
+        <div {...hold('ShiftLeft')} style={round(58, false, { position: 'absolute', right: 108, bottom: 22, fontSize: 11 })}><Ico n="boost" s={22} />BOOST</div>
+        <div {...hold('Space')} style={round(52, false, { position: 'absolute', right: 30, bottom: 178, fontSize: 11 })}><Ico n="up" s={22} />UP</div>
+        <div {...hold('KeyX')} style={round(52, false, { position: 'absolute', right: 30, bottom: 116, fontSize: 11 })}><Ico n="down" s={22} />DOWN</div>
+        <div {...hold('KeyQ')} style={round(44, false, { position: 'absolute', ...(lowScr() ? { right: 98, bottom: 182 } : { left: 18, bottom: 196 }), fontSize: 11 })}><Ico n="rl" s={20} /></div>
+        <div {...hold('KeyE')} style={round(44, false, { position: 'absolute', ...(lowScr() ? { right: 98, bottom: 120 } : { left: 146, bottom: 196 }), fontSize: 11 })}><Ico n="rr" s={20} /></div>
       </>}
     </div>);
 }
