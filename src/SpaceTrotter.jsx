@@ -88,8 +88,8 @@ export const PLACES = {
     'Aristarchus|23.7|-47.4|x|2;Plato|51.6|-9.4|x|2;Clavius|-58.4|-14.4|x|2;Sea of Tranquility|8.5|31.4|s|1;Sea of Serenity|28|17.5|s|1;Sea of Rains|32.8|-15.6|s|1;Ocean of Storms|18.4|-57.4|s|1;Sea of Crises|17|59.1|s|1;Sea of Clouds|-21.3|-16.6|s|2;' +
     'Apennine Mountains|18.9|-3.7|x|2;Lunar South Pole|-89|0|x|1;Tsiolkovskiy|-20.4|129.1|x|2;Mare Orientale|-19.4|-92.8|s|2',
   mercury: 'Caloris Basin|31|166|x|1;Hokusai (bright rays)|57.8|16.8|x|1;Rachmaninoff|27.6|57.6|x|2;Kuiper|-11.3|-31.5|x|2;Beethoven|-20.3|-124.2|x|2',
-  mars: 'Olympus Mons|18.65|-133.8|x|1;Valles Marineris|-13.9|-59.2|s|1;Gale Crater (Curiosity)|-5.4|137.8|l|1;Jezero (Perseverance)|18.44|77.45|l|1;Viking 1|22.27|-47.95|l|2;Opportunity|-1.95|-5.53|l|2;Zhurong|25.1|109.9|l|2;' +
-    'Hellas Basin|-42.4|70.5|s|1;Tharsis Volcanoes|1.57|-112.58|s|1;Elysium Mons|25.02|147.21|x|2;North Polar Cap|87|0|s|1;Syrtis Major|8.4|69.5|s|2',
+  mars: 'Olympus Mons|18.65|-133.8|x|1|21200|460,90;Valles Marineris|-13.9|-59.2|s|1|-2600;Gale Crater (Curiosity)|-5.4|137.8|l|1|-1700;Jezero (Perseverance)|18.44|77.45|l|1|-2570;Viking 1|22.27|-47.95|l|2|-3630;Opportunity|-1.95|-5.53|l|2|-1390;Zhurong|25.1|109.9|l|2|-4110;' +
+    'Hellas Basin|-42.4|70.5|s|1|-6070;Tharsis Volcanoes|1.57|-112.58|s|1|12700;Elysium Mons|25.02|147.21|x|2|14000;North Polar Cap|87|0|s|1|-2880;Syrtis Major|8.4|69.5|s|2|1700',
 };
 // ---- star catalogue: id|Name|RA deg|Dec deg|distance ly|class|radius (Sun=1)|fact|known planets (name:au:radius Earth:r|g, comma separated)
 export const STARS = ('sol|Sol|0|0|0|G|1|Home.|;' +
@@ -662,7 +662,7 @@ fn terrMap(b:array<vec4f,16>,n:vec3f,fp:f32)->TR{
  if(b[12].w>3.5){if(tsel(2u,tuv(n,true),0.,0,true,u32(2048.5+256.*(b[12].w-4.))).x<0.){return TR(0.,vec3f(0.),0.,0.,0.);}return TR(dt.x*da*.4,dt.yzw*s*da*.4,.5,0.,1.);}// Mercury: MESSENGER photo (shading is in the photo), fine procedural grain only
  if(b[12].w>1.5){let ms=b[12].w>2.5;if(tsel(select(2u,3u,ms),tuv(n,true),0.,0,true,0u).x<0.){return TR(0.,vec3f(0.),0.,0.,0.);}
   let e=relief(n,fp,ms);if(e.y<.5){return TR(dt.x*da,dt.yzw*s*da,1.,0.,1.);}// Moon / Mars: photo + real altimetry relief (+ fine procedural detail)
-  let lo=select(-9100.,-8200.,ms);let hi=select(10700.,21200.,ms);let K=select(8.6e-7,4.4e-7,ms);// metres -> R (x1.5 relief)
+  let lo=select(-9100.,-8200.,ms);let hi=select(10700.,21200.,ms);let K=select(8.6e-7,5.9e-7,ms);// metres -> R (Moon x1.5 relief, Mars x2 like Earth)
   let a=abs(n.y)<.9;let t1=normalize(cross(n,select(vec3f(1.,0.,0.),vec3f(0.,1.,0.),a)));let t2=cross(n,t1);let ep=max(fp,select(3.8e-4,1.9e-4,ms));// gradient over >= one relief texel: smooth shading
   let h0=(lo+e.x*(hi-lo))*K;let hx=(lo+relief(normalize(n+t1*ep),fp,ms).x*(hi-lo))*K;let hy=(lo+relief(normalize(n+t2*ep),fp,ms).x*(hi-lo))*K;
   return TR(h0+dt.x*da,(t1*(hx-h0)+t2*(hy-h0))/ep+dt.yzw*s*da,e.x,0.,1.);}
@@ -683,7 +683,7 @@ fn terr(b:array<vec4f,16>,n:vec3f,fp:f32)->TR{
 var<private> bK:i32=-1;// is the base photo of this world there? (asked once per pixel)
 fn hgt(b:array<vec4f,16>,n:vec3f,fp:f32)->f32{if(abs(b[12].w-1.)<.1){let e=elev(n,fp);if(e.y>.5){return max(e.x,0.)*3.1e-7;}}
  if(b[12].w>1.5&&b[12].w<3.5){let ms=b[12].w>2.5;if(bK<0){bK=select(0,1,tsel(select(2u,3u,ms),tuv(n,true),0.,0,true,0u).x>=0.);}if(bK>0){let e=relief(n,fp,ms);if(e.y>.5){let s=b[5].w*90.;
-  return (select(-9100.,-8200.,ms)+e.x*select(19800.,29400.,ms))*select(8.6e-7,4.4e-7,ms)+fbm(n*s+vec3f(b[8].w),max(lod(fp,s)-1.,0.),.5).x*b[4].w*.04;}}}
+  return (select(-9100.,-8200.,ms)+e.x*select(19800.,29400.,ms))*select(8.6e-7,5.9e-7,ms)+fbm(n*s+vec3f(b[8].w),max(lod(fp,s)-1.,0.),.5).x*b[4].w*.04;}}}
  return terr(b,n,fp).h;}
 // long shadows of mountains and crater rims when the Sun is low
 fn tshad(b:array<vec4f,16>,p:vec3f,L:vec3f,fp:f32,hm:f32)->f32{var t=max(fp*5.,2e-5);var s=1.;OCM=3.;for(var i=0;i<16;i++){let q=p+L*t;let r=length(q);if(r>1.+hm){break;}let h=r-1.-hgt(b,q/r,max(fp*2.,t*.03));s=min(s,h/(t*.022));if(s<-1.){break;}t+=max(h*.6,t*.22);}OCM=16.;return smoothstep(-1.,1.,s);}
@@ -802,14 +802,15 @@ fn aur(ro:vec3f,rd:vec3f,tmax:f32,L:vec3f,dt:f32)->vec3f{
  if(ds>=0.&&bb<0.){tS=c0/(-bb+sqrt(ds));}
  cov=clamp(.5-(bm-1.)/fpc,0.,1.);if(tS<0.&&cov>0.){tS=tc;}
  // terrain heightfield raymarch (real silhouettes close-up)
- let hm=select(max(b[4].w+b[8].x*.3/max(b[8].y,1.),select(0.,select(.013,.017,b[12].w>2.5),b[12].w>1.5&&b[12].w<3.5)),0.,gas||(SHB.p.z>.5&&v.id==u32(SHB.p.w)));// map relief bound (Moon / Mars altimetry); none while the photorealistic city covers the ground (our terrain is only its backdrop then)
+ let hil=SHB.p.z>.2&&SHB.p.z<.5&&v.id==u32(SHB.p.w);let sink=select(0.,3.1e-5,hil);let gap=select(0.,SHB.p.y,hil);var und=false;// photo blocks on hills: our ground stands a little lower and is only worked out beyond the distance up to which the blocks cover everything
+ let hm=select(max(b[4].w+b[8].x*.3/max(b[8].y,1.),select(0.,select(.013,.0135,b[12].w>2.5),b[12].w>1.5&&b[12].w<3.5)),0.,gas||(SHB.p.z>.5&&v.id==u32(SHB.p.w)));// map relief bound (Moon / Mars altimetry); none while the photorealistic city covers the ground (our terrain is only its backdrop then)
  if(hm>0.){let ct=(an-hm)*(dn+1.+hm);let d2=bb*bb-ct;
   if(d2>0.){let sq=sqrt(d2);let te=select(ct/(-bb+sq),0.,ct<0.);let tx=-bb+sq;
-   if(tx>0.&&hm/(max(te,1e-7)*pa)>.6){var t=te;var hit=true;let fm=max(te*pa,hm*.02);
-    OCM=mix(5.,7.,g.fx.z);var cv=false;var dl=1.;let mapd=b[12].w>.5&&b[12].w<3.5;let lo=select(fm*4.,select(4e-5,9e-6,b[12].w<1.5),mapd);var tp=te;let ns=select(56,96,g.fx.z>.5);for(var i=0;i<ns;i++){let p=ro+rd*t;let r=length(p);let fg=select(lo,clamp(t*pa*1.5,lo,fm*4.),mapd);let d=r-1.-hgt(b,p/r,fg);dl=d;
-      if(d<t*pa*.35){cv=true;if(d<0.&&mapd){var a0=tp;var a1=t;for(var j=0;j<6;j++){let m=(a0+a1)*.5;let q=ro+rd*m;let s=length(q);if(s-1.-hgt(b,q/s,fg)<0.){a1=m;}else{a0=m;}}t=a0;gE=a1-a0;}else if(d>0.){gE=min(d/max(-dot(rd,p)/r,.2),t*pa);}break;}// went under a ridge: halve back to just above its surface (a point below would lie in its own shadow); gE = the last bit to the exact ground, for the air
+   if(tx>0.&&hm/(max(te,1e-7)*pa)>.6&&gap<tx){var t=max(te,gap);var hit=true;let fm=max(te*pa,hm*.02);
+    OCM=mix(5.,7.,g.fx.z);var cv=false;var dl=1.;let mapd=b[12].w>.5&&b[12].w<3.5;let lo=select(fm*4.,select(4e-5,9e-6,b[12].w<1.5),mapd);var tp=t;if(gap>te){let p=ro+rd*t;let r=length(p);if(r-1.-hgt(b,p/r,clamp(t*pa*1.5,lo,fm*4.))+sink<0.){cv=true;und=true;var a0=te;var a1=t;for(var j=0;j<6;j++){let m=(a0+a1)*.5;let q=ro+rd*m;let s=length(q);if(s-1.-hgt(b,q/s,clamp(m*pa*1.5,lo,fm*4.))+sink<0.){a1=m;}else{a0=m;}}t=a0;}}/* under the photo: a rough spot is enough, it only shows through hairline cracks */let ns=select(select(select(56,42,gap>0.),select(96,72,gap>0.),g.fx.z>.5),0,und);for(var i=0;i<ns;i++){let p=ro+rd*t;let r=length(p);let fg=select(lo,clamp(t*pa*1.5,lo,fm*4.),mapd);let d=r-1.-hgt(b,p/r,fg)+sink;dl=d;
+      if(d<t*pa*.35){cv=true;if(d<0.&&mapd){var a0=tp;var a1=t;for(var j=0;j<6;j++){let m=(a0+a1)*.5;let q=ro+rd*m;let s=length(q);if(s-1.-hgt(b,q/s,fg)+sink<0.){a1=m;}else{a0=m;}}t=a0;gE=a1-a0;}else if(d>0.){gE=min(d/max(-dot(rd,p)/r,.2),t*pa);}break;}// went under a ridge: halve back to just above its surface (a point below would lie in its own shadow); gE = the last bit to the exact ground, for the air
       tp=t;let fi=f32(i)/f32(ns);t+=max(d*mix(.55,.95,fi),t*pa*(.5+4.*fi+250.*pow(max(fi-.6,0.),2.)));if(t>tx){hit=false;break;}}
-    if(hit&&!cv&&dl>t*pa*3.&&bm>1.){hit=false;}// ran out of steps still clear of the ground: that is sky skimming the horizon, not ground (no false band above the horizon)
+    if(hit&&!cv&&dl>t*pa*select(3.,.6,hil)&&bm>1.){hit=false;}// ran out of steps still clear of the ground: that is sky skimming the horizon, not ground (no false band above the horizon)
     tS=select(-1.,t,hit);if(hit){cov=1.;}OCM=16.;}}}
  var acc=vec4f(0.);var tD=1e30;let ringOn=b[13].y>0.;let fpS=max(tS,1e-7)*pa;
  // ---- surface ----
@@ -875,13 +876,13 @@ fn aur(ro:vec3f,rd:vec3f,tmax:f32,L:vec3f,dt:f32)->vec3f{
  if(b[10].w>0.&&!(an<.0157&&dot(normalize(ro),L)>.2)){acc=vec4f(acc.rgb+aur(ro,rd,select(1e9,tS,tS>0.),L,dt)*AUK,acc.a);}
  if(rC.a>0.){acc=rC+(1.-rC.a)*acc;tD=min(tD,tR);}
  if(acc.a<.002&&max(acc.r,max(acc.g,acc.b))<.0004){discard;}
- let push=select(0.,SHB.p.z,v.id==u32(SHB.p.w)&&tS>0.&&tD>=tS);return FO(acc,select(zdep(max(tD,1e-9)*R,rdw),1e-9,push>.5));}// far away our ground gives way to the sky: Google's city fades into the horizon haze, the Moon is not cut// with the photorealistic city on, our ground is the backdrop: behind everything, seen only where Google has nothing
+ let push=select(0.,SHB.p.z,v.id==u32(SHB.p.w)&&tS>0.&&tD>=tS);let back=select(0.,min(tS*.12,3e-4),push>.2&&push<.5);return FO(acc,select(zdep(max(tD+back+select(0.,gE,tD==tS),1e-9)*R,rdw),1e-9,push>.5));}// in hills the photo wins wherever our ground lies only a little in front of it// far away our ground gives way to the sky: Google's city fades into the horizon haze, the Moon is not cut// with the photorealistic city on, our ground is the backdrop: behind everything, seen only where Google has nothing
 // exact ground height under the ship for collision (same terrain function as the raymarch)
 @compute @workgroup_size(1) fn csProbe(){let b=BD[u32(PRB.i.w)].d;OCM=7.;let r=terr(b,normalize(PRB.i.xyz),select(max(b[4].w,1e-4)*.08,1e-5,b[12].w>.5));PRB.o=vec4f(r.h,r.f,r.m,1.);}
 // ================= 3D CITY (real buildings, rasterised; base sits on the same terrain the ground raymarch draws) =================
 struct CV{@builtin(position) p:vec4f,@location(0) n:vec3f,@location(1) u:vec3f,@location(2) q:vec4f,@location(3) @interpolate(flat) c:vec4f,@location(4) @interpolate(flat) L:vec3f,@location(5) @interpolate(flat) E:vec3f,@location(6) w:vec3f,@location(7) @interpolate(flat) sl:u32};
 fn cityW(o:vec3f,hr:f32,bo:vec3f,i:u32)->vec3f{let A=TLB[i*2u];let C=TLB[i*2u+1u];let b=BD[u32(C.w)].d;let R=b[0].w;let n=normalize(A.xyz+o);
- let hm=max(b[4].w+b[8].x*.3/max(b[8].y,1.),select(0.,select(.013,.017,b[12].w>2.5),b[12].w>1.5&&b[12].w<3.5));
+ let hm=max(b[4].w+b[8].x*.3/max(b[8].y,1.),select(0.,select(.013,.0135,b[12].w>2.5),b[12].w>1.5&&b[12].w<3.5));
  OCM=mix(5.,7.,g.fx.z);let h=hgt(b,normalize(A.xyz+o+bo),select(hm*.08,9e-6,b[12].w<1.5))*R;return C.xyz+qr(b[2],o+n*(h+hr));}
 @vertex fn vsCH(@location(0) o:vec3f,@location(1) hr:f32,@location(4) bo:vec4f,@builtin(instance_index) i:u32)->@builtin(position) vec4f{return HMB.m*vec4f(cityW(o,hr,bo.xyz,i),1.);}
 @vertex fn vsCS(@location(0) o:vec3f,@location(1) hr:f32,@location(4) bo:vec4f,@builtin(instance_index) i:u32)->@builtin(position) vec4f{return SHB.m*vec4f(cityW(o,hr,bo.xyz,i),1.);}
@@ -893,8 +894,8 @@ fn haze(b:array<vec4f,16>,ro:vec3f,rd:vec3f,d:f32,L:vec3f,E:vec3f,c:vec3f)->vec3
  let mu=dot(rd,L);let gg=b[11].z;let pR=.0597*(1.+mu*mu);let pM=.0796*(1.-gg*gg)/pow(1.+gg*gg-2.*gg*mu,1.5);return c*T+((bR*dR*pR+bM*dM*pM)*sunT(b,pm,L)+(bR*dR+bM*dM)*msL(b,dot(normalize(pm),L)))*E*3.5*(1.-T)/max(ex,vec3f(1e-6));}
 struct PV{@builtin(position) p:vec4f,@location(0) uv:vec2f,@location(1) w:vec3f,@location(2) @interpolate(flat) sl:u32,@location(3) @interpolate(flat) fa:f32};
 fn photoW(o:vec3f,i:u32)->vec3f{let A=TLB[i*2u];let C=TLB[i*2u+1u];let b=BD[u32(C.w)].d;let R=b[0].w;let n=normalize(A.xyz+o);
- let hm=max(b[4].w+b[8].x*.3/max(b[8].y,1.),select(0.,select(.013,.017,b[12].w>2.5),b[12].w>1.5&&b[12].w<3.5));OCM=mix(5.,7.,g.fx.z);let h=terr(b,n,hm*.08).h*R;// our terrain doubles real relief: lift the mesh by the real ground height so its streets sit on our ground and buildings keep their height
- return C.xyz+qr(b[2],o+n*(max(h,0.)*.5));}// never below sea level: our sea floor must not pull shore buildings under our water
+ let hc=max(elev(n,2.4e-4).x,0.);let hf=max(elev(n,1.2e-5).x,0.);let h=mix(hc,hf,smoothstep(40.,160.,abs(hf-hc)))*3.1e-7*R;// our terrain doubles real relief: lift the mesh by the real ground height so its streets sit on our ground and buildings keep their height; in mountains by the exact height, or peaks end up far below our own
+ return C.xyz+qr(b[2],o+n*(h*.5));}// never below sea level: our sea floor must not pull shore buildings under our water
 @vertex fn vsP(@location(0) o:vec3f,@location(1) uv:vec2f,@builtin(instance_index) i:u32)->PV{let wp=photoW(o,i);return PV(g.vp*vec4f(wp,1.),uv,wp,u32(TLB[i*2u+1u].w),TLB[i*2u].w);}
 @vertex fn vsPH(@location(0) o:vec3f,@location(1) uv:vec2f,@builtin(instance_index) i:u32)->@builtin(position) vec4f{return HMB.m*vec4f(photoW(o,i),1.);}
 // fsP: from afar the warmer Google photo is toned toward our satellite ground so the hand-over does not flash yellow; up close it keeps its own colours
@@ -1241,7 +1242,7 @@ function compileSystem(def) {
     b.arrive = b.type === 'station' || b.type === 'comet' ? 5 * b.R : Math.max(2.6, b.box * 1.6) * b.R;
   }
   const lm = []; list.forEach((b, bi) => { const src = PLACES[b.id]; if (!src) return; for (const e of src.split(';')) { const f = e.split('|'), la = +f[1] * D2R, lo = +f[2] * D2R;
-    lm.push({ name: f[0], bi, lat: +f[1], lon: +f[2], kind: f[3], rank: +f[4], elev: +f[5] || 0, dir: [Math.cos(la) * Math.cos(lo), Math.sin(la), -Math.cos(la) * Math.sin(lo)] }); } });
+    lm.push({ name: f[0], bi, lat: +f[1], lon: +f[2], kind: f[3], rank: +f[4], elev: +f[5] || 0, ek: b.id === 'mars' ? 5.9e-7 : 3.1e-7, view: f[6] ? f[6].split(',').map((x) => x * 188.4) : null, dir: [Math.cos(la) * Math.cos(lo), Math.sin(la), -Math.cos(la) * Math.sin(lo)] }); } });
   lm.sort((a, b) => a.rank - b.rank);
   return { def, list, belts, lm, au, n: list.length, idx: Object.fromEntries(list.map((b, i) => [b.id, i])) };
 }
@@ -1594,7 +1595,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     (z, x, y) => z > 8 ? TRK('Moon/EQ/Kaguya_TCortho_Mosaic_Global_4096ppd', z, x, y) : `https://trek.nasa.gov/tiles/Moon/EQ/LRO_WAC_Mosaic_Global_303ppd_v02/1.0.0/default/default028mm/${z}/${y}/${x}.jpg`,
     (z, x, y) => z > 7 ? `https://astro.arcgis.com/arcgis/rest/services/OnMars/CTX/MapServer/tile/${z - 1}/${y >> 1}/${x >> 1}` : `https://trek.nasa.gov/tiles/Mars/EQ/Mars_Viking_MDIM21_ClrMosaic_global_232m/1.0.0/default/default028mm/${z}/${y}/${x}.jpg`,
     (z, x, y) => `https://trek.nasa.gov/tiles/Moon/EQ/LRO_LOLA_DEM_Global_128ppd_v04/1.0.0/default/default028mm/${z}/${y}/${x}.png`, // LOLA DEM, 8-bit grey: -9100..10800 m
-    (z, x, y) => `https://trek.nasa.gov/tiles/Mars/EQ/mola128_mola64_merge_90Nto90S_SimpleC_clon0/1.0.0/default/default028mm/${z}/${y}/${x}.png`, // MOLA DEM, 8-bit grey: -8200..21200 m
+    (z, x, y) => `https://trek.nasa.gov/tiles/Mars/EQ/mola128_mola64_merge_90Nto90S_SimpleC_clon0/1.0.0/default/default028mm/${z}/${y}/${x}.png`, // MOLA DEM, 8-bit grey: -7090..7127 m, everything higher is cut off (reliefUpload puts the volcano tops back)
     (z, x, y) => { const s = 40075016.686 / (1 << z), x0 = -20037508.343 + x * s, y1 = 20037508.343 - y * s; // Helsinki orthophoto via WMS (transparent outside the city)
       return `https://kartta.hel.fi/ws/geoserver/avoindata/wms?service=WMS&version=1.1.1&request=GetMap&layers=avoindata:Ortoilmakuva_2025_5cm&styles=&srs=EPSG:3857&bbox=${x0.toFixed(3)},${(y1 - s).toFixed(3)},${(x0 + s).toFixed(3)},${y1.toFixed(3)}&width=256&height=256&format=image/vnd.jpeg-png&transparent=true`; },
     (z, x, y) => `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/${z}/${y}/${x}.png`,
@@ -1606,18 +1607,33 @@ async function createEngine(canvas, systemId, opts = {}) {
     tFly++; tmap.set(k, -1);
     const ac = new AbortController(), to = setTimeout(() => ac.abort(), 20000); // a hung request must not hold a download slot forever
     fetch(TSRC[kind](z, x, y), { mode: 'cors', signal: ac.signal }).then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); }).finally(() => clearTimeout(to))
-      .then((bl) => createImageBitmap(bl, ...(kind === 3 && z > 7 ? [(x & 1) * 256, (y & 1) * 256, 256, 256] : []), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })).then((bm) => {
+      .then((bl) => createImageBitmap(bl, ...(kind === 3 && z > 7 ? [(x & 1) * 256, (y & 1) * 256, 256, 256] : []), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })).then((bm) => kind === 5 && !mTop ? marsTops().then(() => bm) : bm).then((bm) => {
         tFly--; if (dead) { bm.close(); return; } let sl = -1, old = Infinity;
         for (let i = 0; i < NTL; i++) { if (tKey[i] === 0xffffffff) { sl = i; break; } if (tUse[i] < old) { old = tUse[i]; sl = i; } }
         if (sl < 0 || (tKey[sl] !== 0xffffffff && frame - tUse[sl] < 4)) { bm.close(); tmap.delete(k); return; } // cache full of visible tiles: drop this one, ask again later
         if (tKey[sl] !== 0xffffffff) { tmap.delete(tKey[sl]); tKey[sl] = 0xffffffff; hashRebuild(); } // unlink the old tile BEFORE its slot is overwritten
         tKey[sl] = k; tUse[sl] = frame; tmap.set(k, sl); tilesSeen = true;
-        if (kind === 4 || kind === 5) reliefUpload(bm, sl); else device.queue.copyExternalImageToTexture({ source: bm }, { texture: tileTex, origin: [0, 0, sl] }, [256, 256]); bm.close(); hashRebuild(); // link the new tile only after its pixels are queued
+        if (kind === 4 || kind === 5) reliefUpload(bm, sl, kind, z, x, y); else { device.queue.copyExternalImageToTexture({ source: bm }, { texture: tileTex, origin: [0, 0, sl] }, [256, 256]); if (kind === 1 && z > 6 && z < 12) eNote(bm, k, z, x, y); } bm.close(); hashRebuild(); // link the new tile only after its pixels are queued
       }).catch(() => { tFly--; if (ac.signal.aborted) tmap.delete(k); else tmap.set(k, -2); }); // timed out: asked again later; failed/offline: never retried, procedural fallback stays
   };
   // relief tiles (LOLA / MOLA colour-shaded altimetry): decode hue -> height once on the CPU, fill shadowed pixels, smooth JPEG blocks, upload as 16-bit (R,G)
   const rcv = new OffscreenCanvas(256, 256), rcx = rcv.getContext('2d', { willReadFrequently: true }), rh = new Float32Array(65536), rtmp = new Float32Array(65536), rbuf = new Uint8Array(262144);
-  function reliefUpload(bm, sl) {
+  // the tops of the Martian volcanoes, which that map cuts off at 7,127 m: 4 x 4 degree blocks from NASA's MOLA grid (public/mars/tops.dat, 24 samples per degree, 8 m steps)
+  let mTop = null, mTopP = null; const marsTops = () => mTopP || (mTopP = fetch('./mars/tops.dat').then((r) => { if (!r.ok) throw new Error('tops ' + r.status); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }).then((ab) => {
+    const h = new Uint16Array(ab, 0, 4), nb = h[1], n = h[2], N = nb * n * n, id = new Uint16Array(ab, 8, nb), lo = new Uint8Array(ab, 8 + nb * 2, N), hi = new Uint8Array(ab, 8 + nb * 2 + N, N), H = new Float32Array(N), at = new Map(); if (h[0] !== 0x4d54) throw new Error('tops format');
+    for (let b = 0, i = 0; b < nb; b++) { at.set(id[b], b * n * n); let row = 0; for (let y = 0; y < n; y++) { let v = 0; for (let x = 0; x < n; x++, i++) { const z = lo[i] | (hi[i] << 8), d = (z >> 1) ^ -(z & 1); v = x ? v + d : (row += d); H[i] = 5000 + v * 8; } } }
+    mTop = { n, p: h[3], at, H }; }).catch(() => { setTimeout(() => { mTopP = null; }, 30000); }));
+  const topAt = (la, lo) => { const c = ((lo + 180) % 360 + 360) % 360, bx = Math.floor(c / 4), by = Math.floor((90 - la) / 4), o = mTop.at.get(by * 90 + bx); if (o === undefined) return -1; // height in metres, -1 where no volcano is
+    const x = (c - bx * 4) * mTop.p, y = (90 - la - by * 4) * mTop.p, x0 = Math.min(mTop.n - 2, x | 0), y0 = Math.min(mTop.n - 2, y | 0), fx = x - x0, fy = y - y0, i = o + y0 * mTop.n + x0, H = mTop.H;
+    return (H[i] * (1 - fx) + H[i + 1] * fx) * (1 - fy) + (H[i + mTop.n] * (1 - fx) + H[i + mTop.n + 1] * fx) * fy; };
+  const eRel = new Map(), eNote = (bm, k, z, x, y) => { // lowest and highest ground (2nd and 98th percentile, m above the sea) of a height tile of Earth
+    rcx.imageSmoothingEnabled = false; rcx.clearRect(0, 0, 32, 32); rcx.drawImage(bm, 0, 0, 32, 32); const d = rcx.getImageData(0, 0, 32, 32).data, h = new Float32Array(1024); rcx.imageSmoothingEnabled = true;
+    for (let i = 0; i < 1024; i++) h[i] = Math.max(0, d[i * 4] * 256 + d[i * 4 + 1] + d[i * 4 + 2] / 256 - 32768); h.sort(); const w = 1 / (1 << z);
+    eRel.delete(k); eRel.set(k, [x * w, y * w, w, h[20], h[1003], z]); if (eRel.size > 3000) eRel.delete(eRel.keys().next().value); };
+  const eRise = (la, lo) => { // how much the ground rises within 15 km of a place on Earth (radians)
+    const u = lo / 6.2831853 + 0.5, v = 0.5 - Math.log(Math.tan(0.7853982 + la / 2)) / 6.2831853, q = 15 / (40075 * Math.max(0.05, Math.cos(la))); let a = 1e9, b = -1e9, c = null; // tiles of 20 to 40 km; smaller ones would count towers as hills
+    for (const t of eRel.values()) { if (u > t[0] - q && u < t[0] + t[2] + q && v > t[1] - q && v < t[1] + t[2] + q) { if (t[5] > 9) { a = Math.min(a, t[3]); b = Math.max(b, t[4]); } else if ((!c || t[5] > c[5]) && u >= t[0] && u < t[0] + t[2] && v >= t[1] && v < t[1] + t[2]) c = t; } } return b >= a ? b - a : c ? c[4] - c[3] : 0; };
+  function reliefUpload(bm, sl, kind, z, tx, ty) {
     rcx.clearRect(0, 0, 256, 256); rcx.drawImage(bm, 0, 0, 256, 256); const d = rcx.getImageData(0, 0, 256, 256).data;
     for (let i = 0; i < 65536; i++) { const r = d[i * 4] / 255, g = d[i * 4 + 1] / 255, b = d[i * 4 + 2] / 255, mx = Math.max(r, g, b), dl = mx - Math.min(r, g, b);
       rh[i] = d[i * 4 + 3] < 180 ? -1 : r; } // 8-bit grey DEM (r = height 0..1 over the body's range); masked pixels are unknown and get filled
@@ -1630,6 +1646,9 @@ async function createEngine(canvas, systemId, opts = {}) {
     for (let it = 0; it < 2; it++) { // separable box blur, radius 3: removes 8x8 JPEG blocking and hue jitter
       for (let y = 0; y < 256; y++) { const o = y * 256; let a = 0; for (let x = -3; x <= 3; x++) a += at(rh, o, 1, x); for (let x = 0; x < 256; x++) { rtmp[o + x] = a / 7; a += at(rh, o, 1, x + 4) - at(rh, o, 1, x - 3); } }
       for (let x = 0; x < 256; x++) { let a = 0; for (let y = -3; y <= 3; y++) a += at(rtmp, x, 256, y); for (let y = 0; y < 256; y++) { rh[y * 256 + x] = a / 7; a += at(rtmp, x, 256, y + 4) - at(rtmp, x, 256, y - 3); } } }
+    if (kind === 5) { const w = 180 / (1 << z); for (let y = 0, i = 0; y < 256; y++) for (let x = 0; x < 256; x++, i++) { const g = rh[i]; let h = g * 14217.5 - 7090.7; // grey -> metres
+        if (g > 0.93 && mTop) { const t = topAt(90 - (ty + (y + 0.5) / 256) * w, -180 + (tx + (x + 0.5) / 256) * w); if (t > 0) { const k = Math.min(1, (g - 0.93) / 0.04); h += (t - h) * k; } } // above about 6,130 m the map gives way to the grid
+        rh[i] = (h + 8200) / 29400; } }
     for (let i = 0; i < 65536; i++) { const v = Math.round(Math.min(1, Math.max(0, rh[i])) * 65535); rbuf[i * 4] = v >> 8; rbuf[i * 4 + 1] = v & 255; rbuf[i * 4 + 2] = 0; rbuf[i * 4 + 3] = 255; }
     device.queue.writeTexture({ texture: tileTex, origin: [0, 0, sl] }, rbuf, { bytesPerRow: 1024, rowsPerImage: 256 }, [256, 256, 1]);
   }
@@ -1742,7 +1761,7 @@ async function createEngine(canvas, systemId, opts = {}) {
   const decQ = []; let decT = 0; const decodeSlot = () => new Promise((r) => decQ.push(r)); // tile decodes wait their turn: a few per frame, no hitches when many arrive at once
   function srcTile(S, n) { if (S.fly >= (S.mf || 8)) return; n.st = 1; S.fly++; let net = true;
     srcFetch(S, n.url).then((r) => r.arrayBuffer()).then((ab) => { net = false; return decodeSlot().then(() => { const t0 = performance.now(); return cityDecode(ab, n, S).finally(() => { decT += performance.now() - t0; }); }); })
-      .then((tl) => { n.tile = tl; n.st = tl ? 3 : 4; if (tl) { S.nT++; S.nV += tl.n; S.texB = (S.texB || 0) + (tl.bytes || 0); } })
+      .then((tl) => { n.tile = tl; n.st = tl ? 3 : 4; if (tl) { n.mpp = tl.mpp; S.nT++; S.nV += tl.n; S.texB = (S.texB || 0) + (tl.bytes || 0); } })
       .catch((e) => { S.err++; n.st = 4; if (net) n.rt = performance.now() + 30000; else if (S.err < 5) console.warn('3D tile skipped:', n.url, e); }) // network trouble: try again in 30 s; a tile we cannot read stays out
       .finally(() => { S.fly--; }); }
   // Draco-compressed meshes (KHR_draco_mesh_compression, used by the Helsinki model): Google's decoder (public/draco, Apache-2.0), fetched on first need, run in a worker
@@ -1868,32 +1887,35 @@ async function createEngine(canvas, systemId, opts = {}) {
     if (!S.active(la, lo, alt)) return;
     if (!S.root) { if (S.st === 4 && performance.now() > S.rt) S.st = 0; if (!S.st) { S.st = 1; S.rootUrl().then((u) => { S.st = 0; srcJson(S, S, u, I4); }).catch(() => { S.st = 4; S.rt = performance.now() + 30000 * Math.min(32, 2 ** (S.fails = (S.fails || 0) + 1)); S.err++; }); } return; }
     const sla = Math.sin(la), NN = 6378137 / Math.sqrt(1 - 6.69437999014e-3 * sla * sla), cE = [(NN + alt) * Math.cos(la) * Math.cos(lo), (NN + alt) * Math.cos(la) * Math.sin(lo), (NN * (1 - 6.69437999014e-3) + alt) * sla]; // camera in ECEF (real metres)
-    const ndist = (n) => { if (n.bv) return cityRegionDist(n.bv, la, lo, alt); const b = n.box, dx = cE[0] - b[0], dy = cE[1] - b[1], dz = cE[2] - b[2]; let s = 0;
+    const ndist = (n) => { if (n.bv) return cityRegionDist(n.bv, la, lo, alt); const b = n.box; if (n.hc === undefined) n.hc = geoOf(b[0], b[1], b[2])[2]; const up = S.photo ? Math.max(0, n.hc) : 0, dx = cE[0] - up * Math.cos(la) * Math.cos(lo) - b[0], dy = cE[1] - up * Math.cos(la) * Math.sin(lo) - b[1], dz = cE[2] - up * sla - b[2]; let s = 0; // photo blocks stand twice as high as in reality: a mountain is nearer than its real height says
       for (let k = 3; k < 12; k += 3) { const L = Math.hypot(b[k], b[k + 1], b[k + 2]) || 1, pr = Math.abs((dx * b[k] + dy * b[k + 1] + dz * b[k + 2]) / L) - L; if (pr > 0) s += pr * pr; } return Math.max(1, Math.sqrt(s)); };
     const mD = S === city ? S.maxD : Math.min(S.maxD, Math.max(6000, 1.15 * Math.sqrt(2 * Math.max(alt, 1) * 6371008.8) + 2000)); // no further than just past the horizon (low down that is only a few km)
     S.use++; const n0 = city.n, sseK = S.px() / (2 * Math.tan(fov / 2)), hd = Math.atan(Math.hypot(Math.tan(fov / 2) * W / H, Math.tan(fov / 2))), thr = S.sse * (S.k || 1) * (tc.on ? 1.6 : 1);
-    const visible = (n) => { if (!n.ctr) { if (n.box) { const b = n.box, gq = geoOf(b[0], b[1], b[2]), rr = R0 + gq[2] * KS, cg = Math.cos(gq[0]); n.ctr = [cg * Math.cos(gq[1]) * rr, Math.sin(gq[0]) * rr, -cg * Math.sin(gq[1]) * rr, Math.hypot(Math.hypot(b[3], b[4], b[5]), Math.hypot(b[6], b[7], b[8]), Math.hypot(b[9], b[10], b[11])) * KS + 50]; }
+    const visible = (n) => { if (!n.ctr) { if (n.box) { const b = n.box, gq = geoOf(b[0], b[1], b[2]), hx = S.photo ? Math.max(0, gq[2]) : 0, rr = R0 + (gq[2] + hx) * KS, cg = Math.cos(gq[0]); n.ctr = [cg * Math.cos(gq[1]) * rr, Math.sin(gq[0]) * rr, -cg * Math.sin(gq[1]) * rr, Math.hypot(Math.hypot(b[3], b[4], b[5]), Math.hypot(b[6], b[7], b[8]), Math.hypot(b[9], b[10], b[11])) * KS + 50 + hx * KS * 0.5]; }
         else { const bv = n.bv, a = (bv[1] + bv[3]) / 2, b = (bv[0] + bv[2]) / 2, ca = Math.cos(a); n.ctr = [ca * Math.cos(b) * R0, Math.sin(a) * R0, -ca * Math.sin(b) * R0, 0.5 * Math.hypot((bv[3] - bv[1]) * R0, (bv[2] - bv[0]) * R0 * ca, (bv[5] - bv[4]) * KS) + 50]; } }
       qrot(t3, 0, bq, q, n.ctr[0], n.ctr[1], n.ctr[2]); const x = pos[o] + t3[0] - cam[0], y = pos[o + 1] + t3[1] - cam[1], z = pos[o + 2] + t3[2] - cam[2], d = Math.hypot(x, y, z), r = n.ctr[3];
       if (d < r) return true; return Math.acos(Math.max(-1, Math.min(1, (x * fw[0] + y * fw[1] + z * fw[2]) / d))) < hd + Math.asin(Math.min(1, r / d)); };
-    const rq = S.rq || (S.rq = []); rq.length = 0; let dNow = 0;
+    const rq = S.rq || (S.rq = []); rq.length = 0; let dNow = 0, gap = mD; // gap: how far away (m, along the ground) the nearest piece of ground without a photo block is
+    const miss = (n) => { if (!S.photo || !n.box) { if (S.photo) gap = 0; return; } const b = n.box, h = NN + (n.hc || 0), c = [h * Math.cos(la) * Math.cos(lo), h * Math.cos(la) * Math.sin(lo), (NN * (1 - 6.69437999014e-3) + (n.hc || 0)) * sla]; let s = 0;
+      for (let k = 3; k < 12; k += 3) { const L = Math.hypot(b[k], b[k + 1], b[k + 2]) || 1, pr = Math.abs(((c[0] - b[0]) * b[k] + (c[1] - b[1]) * b[k + 1] + (c[2] - b[2]) * b[k + 2]) / L) - L; if (pr > 0) s += pr * pr; } gap = Math.min(gap, Math.sqrt(s)); };
+    const blurry = (mpp, d) => mpp > 6 && mpp * sseK / d > 2.5 * (S.k || 1); // photo pixels (m) too big on screen; stretched when the memory budget is tight
     const want = (n, pri) => { if (n.rt && n.st === 4 && performance.now() > n.rt) { n.st = 0; n.rt = 0; } if (!n.st) { if (S.skip && n.kind && S.skip(n)) n.st = 4; else rq.push([pri, n]); } };
     const all = (ks) => { let ok = true; for (const k of ks) if (!ready(k)) ok = false; return ok; }; // every child asked for at once (no short-circuit), so they load in parallel
     const ready = (n) => { if (n.tile) n.tile.use = S.use; if (n.kind === 2) { want(n, (S.photo ? 0 : 1e7) + dNow); return n.st >= 3; } if (n.kind === 1) { want(n, (S.photo ? 0 : 5e6) + dNow); return n.st === 4 || (n.st === 3 && all(n.kids)); } return all(n.kids); };
     const pre = (n, depth, lv) => { if (lv < 0 || depth > 40) return; const d = ndist(n); if (d > mD || !visible(n)) return; dNow = d; // look ahead below a tile still waiting for its children: deep tiles near the camera load in parallel, not level by level
       if (n.kind === 1) { if (n.st === 3) n.kids.forEach((k) => pre(k, depth + 1, lv)); else want(n, 2e6 + d); return; } if (n.kind === 2 && !n.st) want(n, 3e6 + d); if (n.kind !== 2 || n.st === 3) { if (n.kids.length && (n.kind !== 2 || (n.ge * sseK) / d > thr)) n.kids.forEach((k) => pre(k, depth + 1, lv - 1)); } };
     const draw = (n, anc) => { if (n.st === 3 && n.tile && city.n < MAXDR) { const t = n.tile; t.use = S.use;
-        if (S.photo) { if (t.mpp > 60 || (t.mpp > 6 && t.mpp * sseK / dNow > 2.5)) return; // blurrier on screen than the satellite ground under it (Sentinel-2, 10 m): keep the sharp ground until finer tiles arrive; far off, our hazy ground looks better than Google's coarse, haze-free tiles
+        if (S.photo) { if (!(t.fa >= 1)) miss(n); if (t.mpp > 60 || blurry(t.mpp, dNow)) { miss(n); return; } // blurrier on screen than the satellite ground under it (Sentinel-2, 10 m): keep the sharp ground until finer tiles arrive; far off, our hazy ground looks better than Google's coarse, haze-free tiles
           if (t.df !== frame - 1) { if (anc || n.kids.some((k) => k.tile && k.tile.df >= frame - 1)) t.fa = 1; else if (t.df === undefined || frame - t.df > 90) t.fa = 0; } // replaces a finer or coarser tile: show at once; new over bare ground: fade in
           t.fa = Math.min(1, (t.fa || 0) + fdt * 1.6); t.df = frame; }
-        city.draws[city.n++] = t; } else want(n, dNow); };
+        city.draws[city.n++] = t; } else { miss(n); want(n, dNow); } };
     const visit = (n, depth, anc) => { if (depth > 40) return; const d = ndist(n); if (d > mD || !visible(n)) return; if (n.tile) n.tile.use = S.use; const an = anc || !!(n.tile && n.tile.df >= frame - 1);
-      dNow = d; if (n.kind === 1) { if (n.st === 3) n.kids.forEach((k) => visit(k, depth + 1, an)); else want(n, d); return; }
-      const refine = n.kids.length > 0 && (n.kind !== 2 || (n.ge * sseK) / d > thr);
-      if (!refine) { if (n.kind === 2) draw(n, anc); return; }
+      dNow = d; if (n.kind === 1) { if (n.st === 3) n.kids.forEach((k) => visit(k, depth + 1, an)); else { miss(n); want(n, d); } return; }
+      const refine = n.kids.length > 0 && (n.kind !== 2 || (n.ge * sseK) / d > thr || (S.photo && blurry(n.mpp, d)));
+      if (!refine) { if (n.kind === 2) draw(n, anc); else miss(n); return; }
       const rk = n.add || n.kind !== 2 || all(n.kids); if (n.kind === 2 && (n.add || !rk)) draw(n, anc);
       if (rk) n.kids.forEach((k) => visit(k, depth + 1, an)); else if (S.photo) n.kids.forEach((k) => pre(k, depth + 1, 6)); };
-    visit(S.root, 0, false); S.vis = city.n > n0;
+    visit(S.root, 0, false); S.vis = city.n > n0; S.gap = (gap * 0.95 * KS) / R0; if (S.photo && S.vis && (S.hn = ((S.hn ?? -1) + 1) % 16) === 0) { S.rise = eRise(la, lo); S.hilly = S.rise > (S.hilly ? 300 : 350); }
     if (S.photo && S.vis) { const cc = {}; for (let i = n0; i < city.n; i++) for (const s of (city.draws[i].cr || '').split(';')) { const k = s.trim(); if (k) cc[k] = (cc[k] || 0) + 1; } S.credit = Object.keys(cc).sort((a, b) => cc[b] - cc[a]).join('; '); } // the data credits of what is on screen
     { let dv = 0, db = 0; for (let i = n0; i < city.n; i++) { dv += city.draws[i].n; db += city.draws[i].bytes || 0; } const f = Math.max(dv / S.vmax, db / (tc.on ? 2e8 : 4e8)); S.k = f > 0.85 ? Math.min(6, (S.k || 1) * 1.04) : f < 0.6 ? Math.max(1, (S.k || 1) / 1.01) : S.k || 1; } // detail follows the vertex budget
     rq.sort((a, b) => a[0] - b[0]); for (let i = 0; i < rq.length && S.fly < (S.mf || 8); i++) { const n = rq[i][1]; if (n.st) continue; if (n.kind === 1) srcJson(S, n, n.url, n.T); else srcTile(S, n); }
@@ -1917,7 +1939,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     let best = -Infinity; for (let j = -rr; j <= rr; j++) for (let i = -rr; i <= rr; i++) { const a = tx + i, b = ty + j; if (a < 0 || b < 0 || a >= HMN || b >= HMN) continue; const z = G[b * HMN + a]; if (z < 1) best = Math.max(best, (0.5 - z) * 2 * HMH); }
     return best; };
   function shadowFrame() { // sun shadow map over the city around the camera (buildings cast onto ground and each other)
-    shF[16] = 0; const eb = sys.idx.earth; shF[18] = g3d.vis ? 1 : 0; shF[19] = eb === undefined ? -1 : slotOf[eb]; if (eb === undefined || !city.n || !shadowsOn || g3d.vis) { device.queue.writeBuffer(shBuf, 0, shF); return; }
+    shF[16] = 0; shF[17] = g3d.gap || 0; const eb = sys.idx.earth; shF[18] = g3d.vis ? (g3d.hilly ? 0.4 : 1) : 0; /* 1: flat country, our ground is a plain backdrop; 0.4: hills, our own mountains stand just below the photo blocks and fill every gap */ shF[19] = eb === undefined ? -1 : slotOf[eb]; if (eb === undefined || !city.n || !shadowsOn || g3d.vis) { device.queue.writeBuffer(shBuf, 0, shF); return; }
     const o = eb * 3, ex = pos[o] - cam[0], ey = pos[o + 1] - cam[1], ez = pos[o + 2] - cam[2], dc = Math.hypot(ex, ey, ez), R0 = sys.list[eb].R, alt = Math.max(0, dc - R0);
     const ux = -ex / dc, uy = -ey / dc, uz = -ez / dc; let sx = gF[32] - ex, sy = gF[33] - ey, sz = gF[34] - ez; const sl = Math.hypot(sx, sy, sz); sx /= sl; sy /= sl; sz /= sl;
     if (sx * ux + sy * uy + sz * uz < 0.02 || alt > R0 * 0.003) { device.queue.writeBuffer(shBuf, 0, shF); return; } // sun down, or too high for building shadows to show
@@ -2349,7 +2371,7 @@ async function createEngine(canvas, systemId, opts = {}) {
       const m = sys.lm[k], b = sys.list[m.bi], o = m.bi * 3, cx = cam[0] - pos[o], cy = cam[1] - pos[o + 1], cz = cam[2] - pos[o + 2], d = Math.hypot(cx, cy, cz), al = (d - b.R) / b.R;
       const mx = LMAX[m.kind][m.rank], mn = LMIN[m.kind] || 0; if (al > mx || al < mn * 0.7) continue;
       qrot(t3, 0, bq, m.bi * 4, m.dir[0], m.dir[1], m.dir[2]); const hz = (cx * t3[0] + cy * t3[1] + cz * t3[2]) / b.R; if (hz < 1.0002) continue; // behind the horizon
-      const r0 = b.R * (1 + m.elev * 3.1e-7), rr = r0 + Math.min(b.R * 1e-4, Math.hypot(t3[0] * r0 - cx, t3[1] * r0 - cy, t3[2] * r0 - cz) * 0.012); if (!project(t3[0] * rr - cx, t3[1] * rr - cy, t3[2] * rr - cz)) continue;
+      const r0 = b.R * (1 + m.elev * m.ek), rr = r0 + Math.min(b.R * 1e-4, Math.hypot(t3[0] * r0 - cx, t3[1] * r0 - cy, t3[2] * r0 - cz) * 0.012); if (!project(t3[0] * rr - cx, t3[1] * rr - cy, t3[2] * rr - cz)) continue;
       const x = scr[0], y = scr[1]; if (x < 0 || y < (tc.on ? (canvas.clientWidth < 560 ? 136 : 88) * s : 0) || x > W || y > H) continue;
       const a = Math.min(1, (mx - al) / (mx * 0.25)) * (mn ? smooth(mn * 0.7, mn, al) : 1) * (ap.on && ap.k === k ? 1 : 0.9), wl = m.name.length * lh * 0.6, w = m.kind === 's' || m.kind === 'o', tx = w ? Math.max(6 * s, Math.min(W - wl - 6 * s, x - wl / 2)) : x + 9 * s + wl > W - 4 * s ? x - 9 * s - wl : x + 9 * s; let hit = false;
       if (tc.on) { const c = H / (canvas.clientHeight || H), e = (H - y) / c; if (e < 246 && (tx < 196 * c || tx + wl > W - (e < 90 ? 172 : 92) * c)) continue; }
@@ -2559,10 +2581,10 @@ async function createEngine(canvas, systemId, opts = {}) {
   const ap = { on: false, pend: false, k: -1, t: 0, a0: 1, a1: 1, ang: 0, d0: new Float64Array(3), d1: new Float64Array(3), ax: new Float64Array(3) };
   const VIEW = { c: [2500, 1500], m: [4500, 1300], s: [60000, 110000], o: [250000, 450000], x: [30000, 17000], l: [7000, 3500], d: [1500, 400], n: [5000, 2200], h: [300, 80] }; // [stand-off distance, height] in game metres
   function apStart() {
-    const m = sys.lm[ap.k], b = sys.list[m.bi], o = m.bi * 3, q = m.bi * 4, d = dist(m.bi), v = VIEW[m.kind], sc = b.R / 1.2e6;
+    const m = sys.lm[ap.k], b = sys.list[m.bi], o = m.bi * 3, q = m.bi * 4, d = dist(m.bi), sc = b.R / 1.2e6, v = m.view ? m.view.map((x) => x / Math.sqrt(sc)) : VIEW[m.kind];
     tq[0] = -bq[q]; tq[1] = -bq[q + 1]; tq[2] = -bq[q + 2]; tq[3] = bq[q + 3]; qrot(ap.d0, 0, tq, 0, (abs[0] - pos[o]) / d, (abs[1] - pos[o + 1]) / d, (abs[2] - pos[o + 2]) / d);
     const la = (m.lat + (m.lat > -60 ? -1 : 1) * (v[0] * Math.sqrt(sc) / b.R) / D2R) * D2R, lo = m.lon * D2R; ap.d1[0] = Math.cos(la) * Math.cos(lo); ap.d1[1] = Math.sin(la); ap.d1[2] = -Math.cos(la) * Math.sin(lo);
-    ap.a0 = Math.max(d - b.R, 50); ap.a1 = b.R * m.elev * 3.1e-7 + v[1] * Math.sqrt(sc);
+    ap.a0 = Math.max(d - b.R, 50); ap.a1 = b.R * m.elev * m.ek + v[1] * Math.sqrt(sc);
     const dt2 = Math.max(-1, Math.min(1, ap.d0[0] * ap.d1[0] + ap.d0[1] * ap.d1[1] + ap.d0[2] * ap.d1[2])); ap.ang = Math.acos(dt2);
     ap.ax[0] = ap.d0[1] * ap.d1[2] - ap.d0[2] * ap.d1[1]; ap.ax[1] = ap.d0[2] * ap.d1[0] - ap.d0[0] * ap.d1[2]; ap.ax[2] = ap.d0[0] * ap.d1[1] - ap.d0[1] * ap.d1[0];
     const l = Math.hypot(ap.ax[0], ap.ax[1], ap.ax[2]); if (l < 1e-6) { ap.ax[0] = 0; ap.ax[1] = 1; ap.ax[2] = 0; ap.ang = l < 1e-6 && dt2 < 0 ? Math.PI : 0; } else { ap.ax[0] /= l; ap.ax[1] /= l; ap.ax[2] /= l; }
@@ -2573,7 +2595,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     const e = smooth(0, 1, ap.t), ea = smooth(0.15, 1, ap.t), alt2 = ap.a0 * Math.pow(ap.a1 / ap.a0, ea) + Math.sin(Math.PI * e) * ap.ang * b.R * 0.25; // arc up and over on long hops
     qaxis(dq, 0, ap.ax[0], ap.ax[1], ap.ax[2], ap.ang * e); qrot(t3, 0, dq, 0, ap.d0[0], ap.d0[1], ap.d0[2]); qrot(t3, 0, bq, q, t3[0], t3[1], t3[2]);
     const ux = t3[0], uy = t3[1], uz = t3[2], r = b.R + alt2; for (let j = 0; j < 3; j++) { abs[j] = pos[o + j] + t3[j] * r; ship.off[j] = abs[j] - pos[ship.ref * 3 + j]; } ship.vel.fill(0);
-    qrot(t3, 0, bq, q, m.dir[0], m.dir[1], m.dir[2]); const rl = b.R * (1 + m.elev * 3.1e-7);
+    qrot(t3, 0, bq, q, m.dir[0], m.dir[1], m.dir[2]); const rl = b.R * (1 + m.elev * m.ek);
     qlook(dq, 0, pos[o] + t3[0] * rl - abs[0], pos[o + 1] + t3[1] * rl - abs[1], pos[o + 2] + t3[2] * rl - abs[2], ux, uy, uz); qslerp(ship.q, 0, dq, 0, 1 - Math.exp(-dt * (1 + 5 * e)));
     if (ap.t >= 1) { ap.on = false; rqRef = -1; banner('ARRIVED - ' + m.name.toUpperCase(), false); chime(false); }
   }
@@ -2581,15 +2603,15 @@ async function createEngine(canvas, systemId, opts = {}) {
     if (dist(m.bi) < sys.list[m.bi].arrive * 1.25) apStart(); else { ap.pend = true; if (!cruise && charge < 0) { charge = 1.2; cruiseV = 0; } } }
   // ---- guided tours ----
   const tr = { k: -1, i: 0, orb: true, lit: 0, up: new Float64Array(3) };
-  function sunOver(lon) { // tours: if it's dark at a stop, move the clock to that place's early afternoon (same day; the clock chip shows it, NOW brings you back)
-    const e = sys.idx.earth; if (e === undefined) return; const o = e * 3, q = e * 4, l = Math.hypot(pos[o], pos[o + 1], pos[o + 2]); tq[0] = -bq[q]; tq[1] = -bq[q + 1]; tq[2] = -bq[q + 2]; tq[3] = bq[q + 3];
+  function sunOver(lon, id = 'earth') { // tours: if it's dark at a stop, move the clock to that place's early afternoon (same day; the clock chip shows it, NOW brings you back)
+    const e = sys.idx[id]; if (e === undefined) return; const o = e * 3, q = e * 4, l = Math.hypot(pos[o], pos[o + 1], pos[o + 2]); tq[0] = -bq[q]; tq[1] = -bq[q + 1]; tq[2] = -bq[q + 2]; tq[3] = bq[q + 3];
     qrot(t3, 0, tq, 0, -pos[o] / l, -pos[o + 1] / l, -pos[o + 2] / l); const ss = Math.atan2(-t3[2], t3[0]), want = lon - 25 * D2R; // the Sun 25 deg west of the stop: about 13:40 solar time
-    jd0 += wrapA(ss - want) / 6.283185307179586; updateOrbits(simT); }
+    jd0 += wrapA(ss - want) / (id === 'earth' ? 6.283185307179586 : sys.list[e].W[1]); updateOrbits(simT); }
   function tourGo() {
     const st = TOURS[tr.k].stops[tr.i]; audioInit(); tr.orb = true;
     if (st.p) { const k = sys.lm.findIndex((m) => m.name === st.p); if (k < 0) return; const m = sys.lm[k], o = m.bi * 3;
-      if (sys.list[m.bi].id === 'earth') { qrot(t3, 0, bq, m.bi * 4, m.dir[0], m.dir[1], m.dir[2]); const l = Math.hypot(pos[o], pos[o + 1], pos[o + 2]);
-        if (-(t3[0] * pos[o] + t3[1] * pos[o + 1] + t3[2] * pos[o + 2]) / l < 0.35) { sunOver(m.lon * D2R); rqRef = -1; flash = 0.4; } }
+      if (sys.list[m.bi].id === 'earth' || sys.list[m.bi].id === 'mars') { qrot(t3, 0, bq, m.bi * 4, m.dir[0], m.dir[1], m.dir[2]); const l = Math.hypot(pos[o], pos[o + 1], pos[o + 2]);
+        if (-(t3[0] * pos[o] + t3[1] * pos[o + 1] + t3[2] * pos[o + 2]) / l < 0.35) { sunOver(m.lon * D2R, sys.list[m.bi].id); rqRef = -1; flash = 0.4; } }
       if (st.city) city.on = true; goPlace(k); }
     else { const i = sys.idx[st.b]; if (i === undefined) return; ap.on = ap.pend = false; setTgt(i); if (dist(i) > sys.list[i].arrive * 1.2 && !cruise && charge < 0) { charge = 1.2; cruiseV = 0; } }
   }
@@ -2782,7 +2804,7 @@ async function createEngine(canvas, systemId, opts = {}) {
       if (inX || inY || inZ || Math.abs(wx) + Math.abs(wy) + Math.abs(wz) > 0.02) tr.orb = false;
       if (bi !== undefined && bi >= 0 && tr.orb && ship.ref === bi && tourArrived()) {
         const o = bi * 3, R0 = sys.list[bi].R; let ax = 0, ay = 1, az = 0, lx = 0, ly = 0, lz = 0, rate = 0.05;
-        if (pk >= 0) { const m = sys.lm[pk]; qrot(t3, 0, bq, bi * 4, m.dir[0], m.dir[1], m.dir[2]); ax = t3[0]; ay = t3[1]; az = t3[2]; const rl = R0 * (1 + m.elev * 3.1e-7); lx = ax * rl; ly = ay * rl; lz = az * rl; rate = 0.1; }
+        if (pk >= 0) { const m = sys.lm[pk]; qrot(t3, 0, bq, bi * 4, m.dir[0], m.dir[1], m.dir[2]); ax = t3[0]; ay = t3[1]; az = t3[2]; const rl = R0 * (1 + m.elev * m.ek); lx = ax * rl; ly = ay * rl; lz = az * rl; rate = 0.1; }
         qaxis(dq, 0, ax, ay, az, rate * dt); qrot(ship.off, 0, dq, 0, ship.off[0], ship.off[1], ship.off[2]); ship.vel.fill(0);
         const d = Math.hypot(ship.off[0], ship.off[1], ship.off[2]);
         qlook(dq, 0, lx - ship.off[0], ly - ship.off[1], lz - ship.off[2], ship.off[0] / d, ship.off[1] / d, ship.off[2] / d); qslerp(ship.q, 0, dq, 0, 1 - Math.exp(-dt * 2.5));
@@ -3130,7 +3152,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     if (!prValid || cruise || wp.on) return; const b = sys.list[prBody], o = prBody * 3, q = prBody * 4, d = dist(prBody), alt = altT;
     tq[0] = -bq[q]; tq[1] = -bq[q + 1]; tq[2] = -bq[q + 2]; tq[3] = bq[q + 3]; qrot(t3, 0, tq, 0, (cam[0] - pos[o]) / d, (cam[1] - pos[o + 1]) / d, (cam[2] - pos[o + 2]) / d);
     let near = -1; for (let k = 0; k < sys.lm.length; k++) { const m = sys.lm[k]; if (m.bi !== prBody || pass.lm[m.name] || !STAMP_K.includes(m.kind)) continue; // close, low, and a few seconds there
-      const gd = Math.acos(Math.max(-1, Math.min(1, t3[0] * m.dir[0] + t3[1] * m.dir[1] + t3[2] * m.dir[2]))) * b.R; const v = VIEW[m.kind] || [0, 0]; if (gd < Math.max(0.0011 * b.R, v[0] * 1.4) && alt < Math.max(0.004 * b.R, v[1] * 1.6 + m.elev * 3.1e-7 * b.R)) { near = k; break; } }
+      const gd = Math.acos(Math.max(-1, Math.min(1, t3[0] * m.dir[0] + t3[1] * m.dir[1] + t3[2] * m.dir[2]))) * b.R; const v = m.view || VIEW[m.kind] || [0, 0]; if (gd < Math.max(0.0011 * b.R, v[0] * 1.4) && alt < Math.max(0.004 * b.R, v[1] * 1.6 + m.elev * m.ek * b.R)) { near = k; break; } }
     if (near !== passNear) { passNear = near; passDwell = 0; } else if (near >= 0) { passDwell += Math.min(0.5, (tn - passLast) / 1000); if (passDwell > 3) { const m = sys.lm[near]; passStamp('lm', m.name); passNear = -1; if (m.name === 'Helsinki' && city.on && city.vis) { pass.realcity = 1; passSave(); passBadges(); } } }
     passLast = tn;
     if (!pass.realcity && city.on && city.vis && alt < 0.002 * b.R) { pass.realcity = 1; passSave(); passBadges(); }
@@ -3151,7 +3173,7 @@ async function createEngine(canvas, systemId, opts = {}) {
       return { ms: (jdNow() - 2440587.5) * 86400000, real: TS === TSR, rate: Math.round(TS * 86400), live: TS === TSR && Math.abs(jdNow() - Date.now() / 86400000 - 2440587.5) < 60 / 86400, lat, lon }; },
     setWhen: (ms) => { jd0 = ms / 86400000 + 2440587.5 - simT * TS; }, // a chosen moment; time keeps flowing at the chosen speed
     setRate: (r) => setRate(r), now: () => { setRate(1); jd0 = Date.now() / 86400000 + 2440587.5 - simT * TS; skyEnd(); evO = null; },
-    g3dToggle: () => { g3d.on = !g3d.on; try { localStorage.setItem('spacetrotter.g3d', g3d.on ? '1' : '0'); } catch (e) { /* private mode */ } }, shadowToggle: () => { shadowsOn = !shadowsOn; try { localStorage.setItem('spacetrotter.shadows', shadowsOn ? '1' : '0'); } catch (e) { /* private mode */ } }, get city() { return { on: city.on, root: !!city.root, tiles: city.nT, verts: city.nV, drawn: city.n, fly: city.fly, err: city.err }; }, get g3d() { return { on: g3d.on, root: !!g3d.root, tiles: g3d.nT, verts: g3d.nV, tex: g3d.texB, vis: g3d.vis, fly: g3d.fly, err: g3d.err, credit: g3d.credit, drawn: city.draws.slice(0, city.n).filter((d) => d.ph).map((d) => [+d.mpp.toFixed(2), +(d.fa ?? 1).toFixed(2)]) }; }, get banner() { return bannerT > 0 ? bannerS : ''; }, get osm() { return { on: osm.on, root: !!osm.root, tiles: osm.nT, verts: osm.nV, vis: osm.vis, fly: osm.fly, err: osm.err, st: osm.st }; }, cityOn: (v) => { city.on = !!v; }, cityToggle: () => { city.on = !city.on; try { localStorage.setItem('spacetrotter.buildings', city.on ? '1' : '0'); } catch (e) { /* ignore */ } },
+    g3dToggle: () => { g3d.on = !g3d.on; try { localStorage.setItem('spacetrotter.g3d', g3d.on ? '1' : '0'); } catch (e) { /* private mode */ } }, shadowToggle: () => { shadowsOn = !shadowsOn; try { localStorage.setItem('spacetrotter.shadows', shadowsOn ? '1' : '0'); } catch (e) { /* private mode */ } }, get city() { return { on: city.on, root: !!city.root, tiles: city.nT, verts: city.nV, drawn: city.n, fly: city.fly, err: city.err }; }, get g3d() { return { on: g3d.on, root: !!g3d.root, tiles: g3d.nT, verts: g3d.nV, tex: g3d.texB, vis: g3d.vis, fly: g3d.fly, err: g3d.err, credit: g3d.credit, hilly: !!g3d.hilly, rise: Math.round(g3d.rise || 0), gap: g3d.gap, drawn: city.draws.slice(0, city.n).filter((d) => d.ph).map((d) => [+d.mpp.toFixed(2), +(d.fa ?? 1).toFixed(2)]) }; }, get banner() { return bannerT > 0 ? bannerS : ''; }, get osm() { return { on: osm.on, root: !!osm.root, tiles: osm.nT, verts: osm.nV, vis: osm.vis, fly: osm.fly, err: osm.err, st: osm.st }; }, cityOn: (v) => { city.on = !!v; }, cityToggle: () => { city.on = !city.on; try { localStorage.setItem('spacetrotter.buildings', city.on ? '1' : '0'); } catch (e) { /* ignore */ } },
     get tileCache() { const o = {}; tmap.forEach((v, k) => { const kd = k >>> 30, z = (k >>> 26) & 15; o[kd + "/" + z] = (o[kd + "/" + z] || 0) + (v >= 0 ? 1 : 0); }); return o; }, // PNG data URL of the next frame
     setTarget: (id) => { if (sys.idx[id] !== undefined) setTgt(sys.idx[id]); },
     act: (code) => { audioInit(); act(code); }, hold: (code, on, t) => { audioInit(); keys[code] = on ? 1 : 0; tc.lt = t || 0; tc.lv = 0; }, slide: (dx, dy, t) => { const k = W / (canvas.clientWidth || W); lookBy(dx * k, dy * k, t); },
@@ -3394,7 +3416,7 @@ function PlaceInfo({ eng, k, onClose }) { // About card for a sight: what it is,
     <div style={{ overflowY: 'auto', padding: '12px 14px 16px' }}>
       {txt && <div style={{ fontSize: 13, lineHeight: 1.5, opacity: 0.92, marginBottom: 12 }}>{txt}</div>}
       <div {...tp(() => { onClose(); eng.goPlace(k); })} style={{ textAlign: 'center', padding: '10px 6px', borderRadius: 10, border: '1px solid ' + C.warn, color: C.warn, cursor: 'pointer', fontSize: 12, letterSpacing: 1, marginBottom: 14 }}>FLY THERE</div>
-      {row('Where', ll)}{row('Height', P.elev ? P.elev.toLocaleString('en-US') + ' m above sea level' : '')}
+      {row('Where', ll)}{row('Height', !P.elev || (P.bid !== 'earth' && P.kc === 's') ? '' : Math.abs(P.elev).toLocaleString('en-US') + ' m ' + (P.elev < 0 ? 'below' : 'above') + (P.bid === 'earth' ? ' sea level' : ' average ground'))}
       {sun && <>{row('Solar time', sun.local)}{row('Sun now', sun.el)}{row('Sunrise', sun.rise)}{row('Sunset', sun.set)}</>}
       {P.kc === 'd' && <div style={{ fontSize: 11, color: C.dim, marginTop: 10, lineHeight: 1.5 }}>Tip: set the clock to night (tap the clock) and look up; constellations show up automatically.</div>}
     </div></div>);
@@ -3797,7 +3819,7 @@ function Overlay({ eng }) {
       {/* controls help */}
       {data && <div {...tap(() => setData(false))} style={{ ...panel, pointerEvents: 'auto', position: 'absolute', zIndex: 7, left: '50%', top: '50%', transform: 'translate(-50%,-50%)', width: 'min(560px, calc(100% - 24px))', maxHeight: 'calc(100% - 40px)', overflowY: 'auto', padding: '14px 18px', fontSize: 12, lineHeight: 1.45 }}>
         <div style={{ display: 'flex', alignItems: 'center', marginBottom: 8 }}><span style={{ flex: 1, color: C.acc, letterSpacing: 2, fontSize: 15 }}>DATA & CREDITS</span><Ico n="close" s={18} /></div>
-        <div style={{ marginBottom: 12, padding: '9px 11px', borderRadius: 10, border: '1px solid rgba(120,200,255,.25)' }}><span style={{ color: C.warn }}>Real numbers, smaller model.</span> Heights, speeds and distances on the screen are the real ones. The model is smaller: every world 5.3 times, and the space between them even more, so a trip takes seconds and not months. Mountains are drawn 2 times higher than they are on Earth and 1.5 times on the Moon and Mars, so you can see them from above.</div>
+        <div style={{ marginBottom: 12, padding: '9px 11px', borderRadius: 10, border: '1px solid rgba(120,200,255,.25)' }}><span style={{ color: C.warn }}>Real numbers, smaller model.</span> Heights, speeds and distances on the screen are the real ones. The model is smaller: every world 5.3 times, and the space between them even more, so a trip takes seconds and not months. Mountains are drawn 2 times higher than they are on Earth and Mars and 1.5 times on the Moon, so you can see them from above.</div>
         <div style={{ color: C.dim, marginBottom: 8 }}>Everything you see is open or public data, streamed while you fly. Thank you to all of these:</div>
         {DATA.map(([w, src, lic]) => <div key={w} style={{ display: 'flex', gap: 10, padding: '5px 0', borderBottom: '1px solid rgba(120,200,255,.08)' }}><span style={{ width: ui.narrow ? 100 : 150, flex: 'none', color: C.dim }}>{w}</span><span style={{ flex: 1 }}>{src}</span><span style={{ color: C.dim, fontSize: 11, flex: 'none', maxWidth: 80, textAlign: 'right' }}>{lic}</span></div>)}
         <div style={{ color: C.dim, marginTop: 10, fontSize: 11 }}>3D tiles are streamed through Cesium ion (community plan). <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" style={{ color: C.acc }}>OpenStreetMap copyright</a> · <a href="https://github.com/Kmatiq/SpaceTrotter" target="_blank" rel="noreferrer" style={{ color: C.acc }}>Source and full list on GitHub</a></div>

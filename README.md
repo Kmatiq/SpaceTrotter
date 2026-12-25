@@ -56,7 +56,7 @@ flipped up/down.
 | Earth imagery | [Sentinel-2 cloudless 2023](https://s2maps.eu), EOX / Copernicus | CC BY-NC-SA 4.0 |
 | Earth terrain | [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen Terrarium) | open data |
 | Night lights | [NASA Black Marble](https://earthdata.nasa.gov/) (GIBS) | NASA, public |
-| Moon / Mars imagery and heights | [NASA Moon Trek](https://trek.nasa.gov/moon/) (LRO) / [Mars Trek](https://trek.nasa.gov/mars/) (Viking, MOLA) | NASA, public |
+| Moon / Mars imagery and heights | [NASA Moon Trek](https://trek.nasa.gov/moon/) (LRO) / [Mars Trek](https://trek.nasa.gov/mars/) (Viking, MOLA); volcano tops from the [MOLA grid](https://pds-geosciences.wustl.edu/missions/mgs/megdr.html) (`public/mars`) | NASA, public |
 | Mercury imagery | [NASA Mercury Trek](https://trek.nasa.gov/mercury/) (MESSENGER MDIS) | NASA, public |
 | Buildings worldwide | [Cesium OSM Buildings](https://cesium.com/platform/cesium-ion/content/cesium-osm-buildings/) via Cesium ion | © OpenStreetMap contributors, ODbL |
 | Photorealistic 3D cities | [Google Photorealistic 3D Tiles](https://developers.google.com/maps/documentation/tile/3d-tiles) via Cesium ion | © Google and data providers |

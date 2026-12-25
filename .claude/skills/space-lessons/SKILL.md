@@ -29,13 +29,13 @@ Good: "You are looking at a volcano as wide as Poland. Its slope is so gentle th
 - Some numbers change: how many moons, how many exoplanets, which missions are active. Look these up again each time and write them so that they age well ("more than 270 moons").
 - Landing sites and craters: check the position on the map picture, not only in a table, because the game puts the player exactly there (`visual-check` can take the picture).
 - Say in the commit message where each new fact comes from.
-- **Numbers on screen are real, the model is not.** Height, speed and distance are shown in true kilometres (`realTo`, `realK`, `fmtD`, `fmtV`), while the worlds in the code are 5.3 times smaller and stand much closer together. Never copy a game metre from the code or from `view().alt` into a text. Mountains are drawn 2 times too high on Earth, 1.5 times on the Moon and Mars; the credits box says so.
+- **Numbers on screen are real, the model is not.** Height, speed and distance are shown in true kilometres (`realTo`, `realK`, `fmtD`, `fmtV`), while the worlds in the code are 5.3 times smaller and stand much closer together. Never copy a game metre from the code or from `view().alt` into a text. Mountains are drawn 2 times too high on Earth and Mars, 1.5 times on the Moon; the credits box says so.
 
 ## Formats (all in `src/SpaceTrotter.jsx`)
 
 | What | Where | Shape |
 | --- | --- | --- |
-| Place | `PLACES` | `Name\|lat\|lon\|kind\|rank\|height in m`, separated by `;`. Kinds: `c` city, `m` mountain, `s` sea, `o` ocean, `x` feature, `l` landing site, `h` world wonder, `n` natural wonder. Rank 1 is seen from furthest away. |
+| Place | `PLACES` | `Name\|lat\|lon\|kind\|rank\|height in m`, separated by `;`. Kinds: `c` city, `m` mountain, `s` sea, `o` ocean, `x` feature, `l` landing site, `h` world wonder, `n` natural wonder. Rank 1 is seen from furthest away. A 7th field `km away,km up` sets the viewing spot for one place (Olympus Mons is 600 km wide and needs one). |
 | Text for a place | `SIGHT` | `'Name': 'text'`, the name exactly as in `PLACES` |
 | Info card | `INFO` | diameter, gravity, day, year, temperature, moons, atmosphere, `'real'` or `'generated'`, text. `''` hides a row. |
 | Tour | `TOURS` | `{ name, desc, stops: [{ p: 'Place', t: 'text' }, { b: 'jupiter', t: 'text' }] }` |
