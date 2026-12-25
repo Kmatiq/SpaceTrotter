@@ -21,6 +21,7 @@ const measure = () => { // runs in the page: buttons that are too small, covered
     if (b.left < -1 || b.top < -1 || b.right > VW + 1 || b.bottom > VH + 1) r.outside.push(`${label(e)} [${[b.left, b.top, b.right, b.bottom].map(Math.round)}]`);
     const h = document.elementFromPoint(Math.min(VW - 1, Math.max(0, b.left + b.width / 2)), Math.min(VH - 1, Math.max(0, b.top + b.height / 2)));
     if (h && h !== e && !e.contains(h) && !h.contains(e) && h.tagName !== 'CANVAS' && h.id !== 'shot') r.covered.push(`${label(e)} by ${label(h)}`); }
+  if (navigator.maxTouchPoints) { const h = document.elementFromPoint(95, VH - 104); if (h && h.tagName !== 'CANVAS' && h.id !== 'root') r.covered.push(`the stick by ${label(h)}`); } // the middle of the stick, drawn in the canvas
   return r; };
 
 (async () => {
@@ -43,10 +44,10 @@ const measure = () => { // runs in the page: buttons that are too small, covered
     await step('controls', async () => { await hit('menu'); await hit(txt(/^Controls/)); }); await step('passport', async () => { await hit('menu'); await hit(txt('Explorer passport')); }); await step('credits', async () => { await hit('menu'); await hit(txt('Data & credits')); });
     await step('about', async () => { await hit('target'); await hit(page.locator('[data-tut="body-mars"] [title="About"]')); }); await step('place', async () => { await type('matterhorn'); await hit(page.locator('[title="About"]').first()); });
     await step('map', async () => { await hit('map'); await wait(900); }, async () => {}, true); await step('map_card', async () => { await js(() => spaceroam.mapSelect('jupiter')); await wait(400); }, async () => {}); await step('galaxy', async () => { await hit('galaxy'); await wait(1800); }, esc, true);
-    await step('tour', async () => { await js(() => spaceroam.tourStart(0)); await wait(2500); }, () => js(() => spaceroam.tourStop()), true); await step('sky', async () => { await js(() => spaceroam.skyTrip(3)); await wait(1500); }, () => js(() => spaceroam.flyTo('earth', 42, 12, 330000, -28, 350)), true);
-    await step('card', async () => { await js(() => spaceroam.setTarget('saturn')); await wait(700); }, null, true);
+    await step('tour', async () => { await js(() => spaceroam.tourStart(0)); await wait(2500); }, async () => {}, true); await step('tour_there', async () => { await js(() => spaceroam.ui.tour || spaceroam.tourStart(0)); await page.waitForFunction(() => spaceroam.ui.tour.arrived, null, { timeout: 60000, polling: 200 }); await wait(300); }, () => js(() => spaceroam.tourStop()), true); await step('sky', async () => { await js(() => spaceroam.skyTrip(3)); await wait(1500); }, () => js(() => spaceroam.flyTo('earth', 42, 12, 330000, -28, 350)), true);
+    await step('card', async () => { await back(); await js(() => spaceroam.setTarget('saturn')); await txt(/^ABOUT/).waitFor({ timeout: 6000 }); }); // it hides by itself after 9 s, so the picture of the game comes first
     fs.writeFileSync(path.join(out, name + '.json'), JSON.stringify({ steps: R, errs }, null, 1));
-    const bad = Object.entries(R).flatMap(([n, r]) => [...(r.FAILED ? [`${n}: FAILED ${r.FAILED}`] : []), ...(r.CLOSE ? [`${n}: does not close`] : []), ...(r.outside || []).map((x) => `${n}: outside the screen: ${x}`), ...(r.small || []).map((x) => `${n}: small: ${x}`), ...(r.tiny || []).map((x) => `${n}: tiny text: ${x}`)]);
+    const bad = Object.entries(R).flatMap(([n, r]) => [...(r.FAILED ? [`${n}: FAILED ${r.FAILED}`] : []), ...(r.CLOSE ? [`${n}: does not close`] : []), ...(/^(main|tour|tour_there|sky|card)$/.test(n) ? (r.covered || []).map((x) => `${n}: COVERED: ${x}`) : []), ...(r.outside || []).map((x) => `${n}: outside the screen: ${x}`), ...(r.small || []).map((x) => `${n}: small: ${x}`), ...(r.tiny || []).map((x) => `${n}: tiny text: ${x}`)]);
     console.log(`== ${name} ${w}x${h}: ${Object.keys(R).length} panels, ${errs.length ? 'ERRORS ' + errs.slice(0, 3).join(' / ') : 'no errors'}`); for (const b of [...new Set(bad)].slice(0, 40)) console.log('  ' + b); await ctx.close(); }
   await br.close();
 })().catch((e) => { console.log('FAILED ' + e.message.split('\n')[0]); process.exit(1); });
