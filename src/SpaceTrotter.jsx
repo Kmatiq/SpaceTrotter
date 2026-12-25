@@ -786,6 +786,7 @@ fn aur(ro:vec3f,rd:vec3f,tmax:f32,L:vec3f,dt:f32)->vec3f{
   let day=smoothstep(-.12,.06,dot(n,L));
   c+=(vec3f(.12,1.,.32)*gr+vec3f(.9,.12,.3)*rr*.45)*a*(1.-day*.92);}
  return c*ds*240.;}
+override HILL:bool=false;// true in the copy of this shader that is used among hills with photo blocks
 @fragment fn fsB(v:VB)->FO{
  let b=BD[v.id].d;let R=b[0].w;let q=qc(b[2]);let rdw=ray(v.p.xy);let rd=qr(q,rdw);
  let ro=qr(q,-b[0].xyz/R);let dn=b[1].x/R;let an=b[1].y/R;let pa=g.mi.w;
@@ -802,12 +803,12 @@ fn aur(ro:vec3f,rd:vec3f,tmax:f32,L:vec3f,dt:f32)->vec3f{
  if(ds>=0.&&bb<0.){tS=c0/(-bb+sqrt(ds));}
  cov=clamp(.5-(bm-1.)/fpc,0.,1.);if(tS<0.&&cov>0.){tS=tc;}
  // terrain heightfield raymarch (real silhouettes close-up)
- let hil=SHB.p.z>.2&&SHB.p.z<.5&&v.id==u32(SHB.p.w);let sink=select(0.,3.1e-5,hil);let gap=select(0.,SHB.p.y,hil);var und=false;// photo blocks on hills: our ground stands a little lower and is only worked out beyond the distance up to which the blocks cover everything
+ let hil=HILL&&SHB.p.z>.2&&SHB.p.z<.5&&v.id==u32(SHB.p.w);let sink=select(0.,3.1e-5,hil);let gap=select(0.,SHB.p.y,hil);var und=false;// photo blocks on hills: our ground stands a little lower and is only worked out beyond the distance up to which the blocks cover everything
  let hm=select(max(b[4].w+b[8].x*.3/max(b[8].y,1.),select(0.,select(.013,.0135,b[12].w>2.5),b[12].w>1.5&&b[12].w<3.5)),0.,gas||(SHB.p.z>.5&&v.id==u32(SHB.p.w)));// map relief bound (Moon / Mars altimetry); none while the photorealistic city covers the ground (our terrain is only its backdrop then)
  if(hm>0.){let ct=(an-hm)*(dn+1.+hm);let d2=bb*bb-ct;
   if(d2>0.){let sq=sqrt(d2);let te=select(ct/(-bb+sq),0.,ct<0.);let tx=-bb+sq;
    if(tx>0.&&hm/(max(te,1e-7)*pa)>.6&&gap<tx){var t=max(te,gap);var hit=true;let fm=max(te*pa,hm*.02);
-    OCM=mix(5.,7.,g.fx.z);var cv=false;var dl=1.;let mapd=b[12].w>.5&&b[12].w<3.5;let lo=select(fm*4.,select(4e-5,9e-6,b[12].w<1.5),mapd);var tp=t;if(gap>te){let p=ro+rd*t;let r=length(p);if(r-1.-hgt(b,p/r,clamp(t*pa*1.5,lo,fm*4.))+sink<0.){cv=true;und=true;var a0=te;var a1=t;for(var j=0;j<6;j++){let m=(a0+a1)*.5;let q=ro+rd*m;let s=length(q);if(s-1.-hgt(b,q/s,clamp(m*pa*1.5,lo,fm*4.))+sink<0.){a1=m;}else{a0=m;}}t=a0;}}/* under the photo: a rough spot is enough, it only shows through hairline cracks */let ns=select(select(select(56,42,gap>0.),select(96,72,gap>0.),g.fx.z>.5),0,und);for(var i=0;i<ns;i++){let p=ro+rd*t;let r=length(p);let fg=select(lo,clamp(t*pa*1.5,lo,fm*4.),mapd);let d=r-1.-hgt(b,p/r,fg)+sink;dl=d;
+    OCM=mix(5.,7.,g.fx.z);var cv=false;var dl=1.;let mapd=b[12].w>.5&&b[12].w<3.5;let lo=select(fm*4.,select(4e-5,9e-6,b[12].w<1.5),mapd);var tp=t;if(HILL&&gap>te){let p=ro+rd*t;let r=length(p);if(r-1.-hgt(b,p/r,clamp(t*pa*1.5,lo,fm*4.))+sink<0.){cv=true;und=true;var a0=te;var a1=t;for(var j=0;j<6;j++){let m=(a0+a1)*.5;let q=ro+rd*m;let s=length(q);if(s-1.-hgt(b,q/s,clamp(m*pa*1.5,lo,fm*4.))+sink<0.){a1=m;}else{a0=m;}}t=a0;}}/* under the photo: a rough spot is enough, it only shows through hairline cracks */let ns=select(select(select(56,42,gap>0.),select(96,72,gap>0.),g.fx.z>.5),0,und);for(var i=0;i<ns;i++){let p=ro+rd*t;let r=length(p);let fg=select(lo,clamp(t*pa*1.5,lo,fm*4.),mapd);let d=r-1.-hgt(b,p/r,fg)+sink;dl=d;
       if(d<t*pa*.35){cv=true;if(d<0.&&mapd){var a0=tp;var a1=t;for(var j=0;j<6;j++){let m=(a0+a1)*.5;let q=ro+rd*m;let s=length(q);if(s-1.-hgt(b,q/s,fg)+sink<0.){a1=m;}else{a0=m;}}t=a0;gE=a1-a0;}else if(d>0.){gE=min(d/max(-dot(rd,p)/r,.2),t*pa);}break;}// went under a ridge: halve back to just above its surface (a point below would lie in its own shadow); gE = the last bit to the exact ground, for the air
       tp=t;let fi=f32(i)/f32(ns);t+=max(d*mix(.55,.95,fi),t*pa*(.5+4.*fi+250.*pow(max(fi-.6,0.),2.)));if(t>tx){hit=false;break;}}
     if(hit&&!cv&&dl>t*pa*select(3.,.6,hil)&&bm>1.){hit=false;}// ran out of steps still clear of the ground: that is sky skimming the horizon, not ground (no false band above the horizon)
@@ -894,7 +895,7 @@ fn haze(b:array<vec4f,16>,ro:vec3f,rd:vec3f,d:f32,L:vec3f,E:vec3f,c:vec3f)->vec3
  let mu=dot(rd,L);let gg=b[11].z;let pR=.0597*(1.+mu*mu);let pM=.0796*(1.-gg*gg)/pow(1.+gg*gg-2.*gg*mu,1.5);return c*T+((bR*dR*pR+bM*dM*pM)*sunT(b,pm,L)+(bR*dR+bM*dM)*msL(b,dot(normalize(pm),L)))*E*3.5*(1.-T)/max(ex,vec3f(1e-6));}
 struct PV{@builtin(position) p:vec4f,@location(0) uv:vec2f,@location(1) w:vec3f,@location(2) @interpolate(flat) sl:u32,@location(3) @interpolate(flat) fa:f32};
 fn photoW(o:vec3f,i:u32)->vec3f{let A=TLB[i*2u];let C=TLB[i*2u+1u];let b=BD[u32(C.w)].d;let R=b[0].w;let n=normalize(A.xyz+o);
- let hc=max(elev(n,2.4e-4).x,0.);let hf=max(elev(n,1.2e-5).x,0.);let h=mix(hc,hf,smoothstep(40.,160.,abs(hf-hc)))*3.1e-7*R;// our terrain doubles real relief: lift the mesh by the real ground height so its streets sit on our ground and buildings keep their height; in mountains by the exact height, or peaks end up far below our own
+ let hc=max(elev(n,2.4e-4).x,0.);var h=hc;if(SHB.p.z<.9){let hf=max(elev(n,1.2e-5).x,0.);h=mix(hc,hf,smoothstep(40.,160.,abs(hf-hc)));}h*=3.1e-7*R;// our terrain doubles real relief: lift the mesh by the real ground height so its streets sit on our ground and buildings keep their height; in mountains by the exact height, or peaks end up far below our own
  return C.xyz+qr(b[2],o+n*(h*.5));}// never below sea level: our sea floor must not pull shore buildings under our water
 @vertex fn vsP(@location(0) o:vec3f,@location(1) uv:vec2f,@builtin(instance_index) i:u32)->PV{let wp=photoW(o,i);return PV(g.vp*vec4f(wp,1.),uv,wp,u32(TLB[i*2u+1u].w),TLB[i*2u].w);}
 @vertex fn vsPH(@location(0) o:vec3f,@location(1) uv:vec2f,@builtin(instance_index) i:u32)->@builtin(position) vec4f{return HMB.m*vec4f(photoW(o,i),1.);}
@@ -1498,6 +1499,8 @@ async function createEngine(canvas, systemId, opts = {}) {
     vertex: { module: mod, entryPoint: vs }, fragment: { module: mod, entryPoint: fs, targets: [{ format, blend }] },
     primitive: { topology: 'triangle-list', cullMode: cull || 'none' },
     depthStencil: depth ? { format: DF, depthWriteEnabled: depth === 2, depthCompare: depth === 3 ? 'always' : 'greater' } : undefined });
+  let hillP = null, hillQ = false; const hillPrep = () => { if (hillQ) return; hillQ = true; // made in the background when photo blocks are first wanted; without it the usual copy draws the hills
+    device.createRenderPipelineAsync({ layout: plS, vertex: { module: mod, entryPoint: 'vsB' }, fragment: { module: mod, entryPoint: 'fsB', constants: { HILL: 1 }, targets: [{ format: HDR, blend: PM }] }, primitive: { topology: 'triangle-list', cullMode: 'front' }, depthStencil: { format: DF, depthWriteEnabled: true, depthCompare: 'greater' } }).then((q) => { hillP = q; }).catch(() => {}); };
   const skyP = pipe('vsF', 'fsSky', HDR, undefined, 3), sdfP = pipe('vsS', 'fsS', HDR, undefined, 2, 'front'),
     bodyP = pipe('vsB', 'fsB', HDR, PM, 2, 'front', plS), tailP = pipe('vsS', 'fsT', HDR, ADD, 1, 'front'),
     postP = pipe('vsF', 'fsPost', fmt, undefined, 0, 0, pl1), hudP = pipe('vsH', 'fsH', fmt, AL, 0);
@@ -1890,7 +1893,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     const ndist = (n) => { if (n.bv) return cityRegionDist(n.bv, la, lo, alt); const b = n.box; if (n.hc === undefined) n.hc = geoOf(b[0], b[1], b[2])[2]; const up = S.photo ? Math.max(0, n.hc) : 0, dx = cE[0] - up * Math.cos(la) * Math.cos(lo) - b[0], dy = cE[1] - up * Math.cos(la) * Math.sin(lo) - b[1], dz = cE[2] - up * sla - b[2]; let s = 0; // photo blocks stand twice as high as in reality: a mountain is nearer than its real height says
       for (let k = 3; k < 12; k += 3) { const L = Math.hypot(b[k], b[k + 1], b[k + 2]) || 1, pr = Math.abs((dx * b[k] + dy * b[k + 1] + dz * b[k + 2]) / L) - L; if (pr > 0) s += pr * pr; } return Math.max(1, Math.sqrt(s)); };
     const mD = S === city ? S.maxD : Math.min(S.maxD, Math.max(6000, 1.15 * Math.sqrt(2 * Math.max(alt, 1) * 6371008.8) + 2000)); // no further than just past the horizon (low down that is only a few km)
-    S.use++; const n0 = city.n, sseK = S.px() / (2 * Math.tan(fov / 2)), hd = Math.atan(Math.hypot(Math.tan(fov / 2) * W / H, Math.tan(fov / 2))), thr = S.sse * (S.k || 1) * (tc.on ? 1.6 : 1);
+    if (S.photo) hillPrep(); S.use++; const n0 = city.n, sseK = S.px() / (2 * Math.tan(fov / 2)), hd = Math.atan(Math.hypot(Math.tan(fov / 2) * W / H, Math.tan(fov / 2))), thr = S.sse * (S.k || 1) * (tc.on ? 1.6 : 1);
     const visible = (n) => { if (!n.ctr) { if (n.box) { const b = n.box, gq = geoOf(b[0], b[1], b[2]), hx = S.photo ? Math.max(0, gq[2]) : 0, rr = R0 + (gq[2] + hx) * KS, cg = Math.cos(gq[0]); n.ctr = [cg * Math.cos(gq[1]) * rr, Math.sin(gq[0]) * rr, -cg * Math.sin(gq[1]) * rr, Math.hypot(Math.hypot(b[3], b[4], b[5]), Math.hypot(b[6], b[7], b[8]), Math.hypot(b[9], b[10], b[11])) * KS + 50 + hx * KS * 0.5]; }
         else { const bv = n.bv, a = (bv[1] + bv[3]) / 2, b = (bv[0] + bv[2]) / 2, ca = Math.cos(a); n.ctr = [ca * Math.cos(b) * R0, Math.sin(a) * R0, -ca * Math.sin(b) * R0, 0.5 * Math.hypot((bv[3] - bv[1]) * R0, (bv[2] - bv[0]) * R0 * ca, (bv[5] - bv[4]) * KS) + 50]; } }
       qrot(t3, 0, bq, q, n.ctr[0], n.ctr[1], n.ctr[2]); const x = pos[o] + t3[0] - cam[0], y = pos[o + 1] + t3[1] - cam[1], z = pos[o + 2] + t3[2] - cam[2], d = Math.hypot(x, y, z), r = n.ctr[3];
@@ -3002,7 +3005,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     if (city.n) { let ph = false; p.setPipeline(cityP); for (let k = 0; k < city.n; k++) { const d = city.draws[k]; if (d.ph) { ph = true; continue; } p.setVertexBuffer(0, d.buf); p.draw(d.n, 1, 0, k); }
       if (ph) { p.setPipeline(photoP); for (let k = 0; k < city.n; k++) { const d = city.draws[k]; if (!d.ph) continue; p.setVertexBuffer(0, d.buf); for (const pt of d.parts) { p.setBindGroup(1, pt.bg); p.draw(pt.count, 1, pt.first, k); } } p.setBindGroup(1, bgS); } }
     if (mdlN.length) { p.setPipeline(mdlP); for (const e of mdlN) { p.setVertexBuffer(0, e.M.buf); for (const pt of e.M.parts) { p.setBindGroup(1, pt.bg); p.draw(pt.count, 1, pt.first, e.slot); } } p.setBindGroup(1, bgS); }
-    p.setPipeline(bodyP); for (let k = 0; k < nb; k++) p.draw(36, 1, 0, order[k]); }
+    p.setPipeline((g3d.vis && g3d.hilly && hillP) || bodyP); for (let k = 0; k < nb; k++) p.draw(36, 1, 0, order[k]); }
     if (nTail) { p.setPipeline(tailP); p.draw(36, nTail, 0, nOpaque); }
     p.end();
     const sc = outT || ctx.getCurrentTexture(); finalAtt.view = sc.createView();
