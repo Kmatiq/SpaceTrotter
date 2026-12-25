@@ -1,0 +1,13 @@
+[
+{"name": "earth_disc", "date": "2026-06-20T14:00:00Z", "body": "earth", "lat": 20, "lon": -20, "alt": 1300000, "pitch": -89},
+{"name": "earth_sunset_limb", "date": "2026-06-20T18:35:00Z", "body": "earth", "lat": 42, "lon": 12, "alt": 80000, "pitch": -14, "head": 300},
+{"name": "moon_disc", "date": "2026-08-22T14:00:00Z", "tele": ["luna", 2.3, 0.5, 0.1]},
+{"name": "mars_disc", "date": "2026-06-01T00:00:00Z", "tele": ["mars", 2.3, 0.6, 0.1]},
+{"name": "jupiter", "tele": ["jupiter", 2.2, 0.5, 0.1]},
+{"name": "io", "tele": ["io", 2.3, 0.6, 0.1]},
+{"name": "europa", "tele": ["europa", 2.3, 0.6, 0.1]},
+{"name": "saturn", "tele": ["saturn", 3.6, 0.7, 0.25]},
+{"name": "neptune", "tele": ["neptune", 2.3, 0.6, 0.1]},
+{"name": "milky_way", "date": "2026-06-20T22:00:00Z", "body": "earth", "lat": 25, "lon": 30, "alt": 80000, "pitch": 12, "head": 180},
+{"name": "space_station", "day": 1, "tele": ["iss", 3.4, 0.7, 0.35]}
+]

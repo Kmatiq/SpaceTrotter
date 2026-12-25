@@ -1,0 +1,10 @@
+[
+{"name": "earth_iss_height", "date": "2026-06-20T11:00:00Z", "body": "earth", "lat": 37, "lon": 14, "alt": 80000, "pitch": -35, "head": 20},
+{"name": "alps", "date": "2026-06-20T08:00:00Z", "body": "earth", "lat": 46.03, "lon": 7.8, "alt": 950, "pitch": -4, "head": 235, "weather": "clear"},
+{"name": "sweden_noon", "date": "2026-06-20T12:00:00Z", "body": "earth", "lat": 61.05, "lon": 14.6, "alt": 300, "pitch": -8, "head": 0},
+{"name": "ocean_low_sun", "date": "2026-06-20T20:20:00Z", "body": "earth", "lat": 28, "lon": -17.6, "alt": 300, "pitch": -2, "head": 293},
+{"name": "moon_hadley", "date": "2026-08-20T00:00:00Z", "body": "luna", "lat": 27.5, "lon": 1.5, "alt": 5000, "pitch": -16, "head": 140, "sun": {"elev": 10, "side": "am"}},
+{"name": "moon_ground", "body": "luna", "lat": 26.1, "lon": 3.55, "alt": 4, "pitch": -4, "head": 130, "sun": {"elev": 14, "side": "am"}},
+{"name": "mars_valles", "body": "mars", "lat": -12.5, "lon": -61, "alt": 6000, "pitch": -18, "head": 255, "sun": {"elev": 25, "side": "am"}},
+{"name": "mars_gale_ground", "body": "mars", "lat": -4.75, "lon": 137.4, "alt": 6, "pitch": -2, "head": 160, "sun": {"elev": 25, "side": "pm"}}
+]

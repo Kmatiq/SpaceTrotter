@@ -1,0 +1,5 @@
+[
+{"name": "ui_desktop", "ui": true, "date": "2026-06-20T14:00:00Z", "body": "earth", "lat": 20, "lon": -20, "alt": 1300000, "pitch": -89, "max": 30},
+{"name": "ui_phone", "ui": "phone", "date": "2026-06-20T14:00:00Z", "body": "earth", "lat": 20, "lon": -20, "alt": 1300000, "pitch": -89, "max": 30},
+{"name": "ui_fold", "ui": "fold", "date": "2026-06-20T14:00:00Z", "body": "earth", "lat": 20, "lon": -20, "alt": 1300000, "pitch": -89, "max": 30}
+]

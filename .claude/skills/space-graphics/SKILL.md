@@ -1,0 +1,74 @@
+---
+name: space-graphics
+description: How to make SpaceTrotter look more real without making it slow - where every part of the renderer lives in src/SpaceTrotter.jsx, how its WGSL shaders and data buffers fit together, the traps that cost hours, what already looks good or fake, and which improvement gives the most "wow" for the least work. Use it for anything about graphics, shaders, WebGPU, WGSL, planets, mountains, clouds, sky, sunset, atmosphere, water, stars, Milky Way, rings, lighting, shadows, anti-aliasing, blur, flicker, popping, frame rate or "make it look better", also when only one small visual thing should change.
+---
+
+# Space graphics
+
+One rule has beaten every clever trick in this project: **everything made from real photos and measurements looks great, everything made from random noise looks fake.** Before writing a noise function, look in the `planet-data` skill for a real picture of the thing.
+
+The second rule: look at the result (`visual-check` skill). Most graphics bugs here were invisible in the code.
+
+## How a frame is made
+
+Everything is in `src/SpaceTrotter.jsx`. The line numbers move, so search for the names. `references/shader-map.md` lists every part, the numbers each shader receives, and which slots are free.
+
+1. `fsSky`: stars, Milky Way, galaxies, constellation lines.
+2. `fsB`: one shader for all round worlds. It shoots a ray at the ball, walks along the ray to find mountains, colours the ground from map tiles, then adds clouds, rings and air.
+3. `fsC` (simple buildings), `fsP` (Google photo cities), `fsS` (ship, stations, rocks and landmark models).
+4. `fsPost`: glow, speed effects, rain, brightness curve (ACES), corners darkened.
+
+The Sun is at the origin of the maths, but all positions sent to the graphics card are relative to the camera. Numbers on the graphics card have only 7 digits, so never add a planet-sized number to a metre-sized one there.
+
+## Traps
+
+- **1:5 world.** Game metres are a fifth of real metres on Earth. Heights in the shaders are in planet radii: one real metre = `1.57e-7` in truth, but mountains are drawn with `3.1e-7` per metre, twice as tall, because flat-looking mountains disappoint.
+- **`//` inside the one-line shader text** swallows the rest of that line. Put comments only at the end of a line.
+- **Shader mistakes do not stop the program.** The picture just stays black. The message is only in the browser console.
+- **`const` before use.** `createEngine` is one long function. A setting that reads something declared further down crashes the whole game at start ("Cannot access … before initialization").
+- **New texture or number in a shader** needs four places: the WGSL declaration, the layout (`bgl0`), the bind group (`bg0`), and the code that fills it. A bind group must be rebuilt when its texture is replaced.
+- **Sharp near, simple far.** Pass the size of one pixel on the ground (`fp`) to every pattern and stop adding detail finer than that. Otherwise the picture crawls and flickers when you fly.
+- **Repeating grain** (a crosshatch on the sea or on Venus) comes from starting every ray at a jittered place with too few steps. Use less jitter from far away or more steps, not blur.
+
+## Numbers from nature
+
+Tune light with measured values first and taste second. Every time these were guessed, something else had to be bent to hide it.
+
+| What | Value |
+| --- | --- |
+| Sunlight above the air (red, green, blue) | `1, 0.96, 0.9`: nearly white. A yellow Sun makes snow cream and deserts orange. |
+| Earth's air, straight up (how much light it scatters away) | `0.046, 0.108, 0.265` |
+| Ozone, straight up (light it swallows) | `0.010, 0.028, 0.001`. Without it, low suns turn green. Up to 1.5 times this looks good, 3 times turns the whole Earth violet. |
+| Light that bounces more than once | must be added, or noon skies turn teal and stars show at midday |
+| How bright things are | fresh snow 0.8, thick cloud 0.75, desert 0.35, Mars 0.2, forest 0.05 to 0.1, Moon 0.12, sea 0.05 |
+| Exposure | cameras in orbit expose for the clouds: about 0.65 of the setting used near the ground. Otherwise clouds become flat white shapes and the sea turns pale. |
+| Shadows on the Moon | almost black and grey, never blue: there is no sky |
+
+When a picture looks wrong, read a few pixels as numbers and compare them with a real photo of the same view. The eye forgives a colour cast much longer than a number does.
+
+## What it costs
+
+The game must stay smooth on a phone. The heavy part is work per pixel: `fsB` fills the whole screen when you fly low.
+
+- Measure before and after with `cost.cjs` from the `visual-check` skill. It compares two versions on the same machine. More than about 1.3 times the old cost needs a good reason, or a switch that only turns it on for strong machines (`g.fx.z` is 1 for high quality and 0 for low).
+- Costs a lot: every extra step along the ground ray or the air ray, a map lookup per step, `atan2`/`tan`/`log` per step, several layers of noise.
+- Costs almost nothing: a ready-made picture (one lookup replaces hundreds of noise calculations), sums done once per frame in JavaScript, anything per corner point instead of per pixel.
+- The game lowers its resolution by itself when it gets slow, so "slow" shows up as "blurry" on weak machines.
+
+## Order of work: most wow for the least effort
+
+1. Real pictures instead of noise: clouds, Jupiter, Io, Europa, Ganymede, Milky Way.
+2. A correct sky: light that bounces more than once, plus ozone. This gives blue noons and pink sunsets, and no stars at noon.
+3. Mountains with their real shape: use the fine height maps for the shape, not only for the shading.
+4. Smooth edges (FXAA) and mipmaps, so that details far away do not flicker.
+5. The same haze on cities as on the ground behind them.
+6. Shadows from mountains when the Sun is low.
+A test version with 1 to 6 is on the branch `ccr-421b84c3-yxzmwq`, for as long as it is not part of `main`. Take code from there instead of starting again.
+
+7. Later, each a bigger job: ground as a real 3D mesh instead of a ray walk (faster and sharper), clouds you can fly through, rocks and small craters near the ground on the Moon and Mars, water with waves, real 3D models for stations and rovers (`blender-models` skill).
+
+## Skip
+
+- Rewriting in another engine. Godot, for example, still exports to the web with the older WebGL 2 only.
+- Ray-traced reflections, film grain, lens dirt, stronger glow. They cost much and do not make a planet look more real.
+- Invented surface detail on worlds that have been photographed. For worlds nobody has photographed well, keep it plain and say so in the info card.
