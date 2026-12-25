@@ -59,9 +59,9 @@ node .claude/skills/visual-check/scripts/tutorial.cjs <address> out/tutorial cov
 
 `fly.cjs` flies with keys, mouse and fingers and checks what players notice first: the ship stops when you let go or leave the game, the same mouse way always turns the view equally far, a resting thumb does nothing, Back closes panels, landing works, and a cruise arrives even when the planet you stand on is in the way. It takes about 3 minutes per screen and says `ok` or `WRONG` for each rule. Run it alone, because a busy machine gives few frames per second and then the numbers mean little.
 
-`tutorial.cjs` plays the whole first-run tutorial and does what each step asks. It tells when a step never ends, when its text covers the thing it talks about, and when a button cannot be reached. Every new player sees the tutorial first, so run it after changes to panels, buttons or controls.
+`tutorial.cjs` plays the whole first-run tutorial and does what each step asks. It tells when a step never ends, when its text covers the thing it talks about, and when a button cannot be reached. Every new player sees the tutorial first, so run it after changes to panels, buttons or controls. After the trip to Mars it often gets no pictures (the checks still work); `tutorial-steps.cjs <address> out/steps cover 8,14,17` takes pictures of single steps from a fresh start.
 
-All three draw nothing while they work, that is why they are quick. They say nothing about real speed or how it feels in the hand: ask the user to try that.
+All three draw nothing while they work, that is why they are quick. If you write another test like this, let every frame wait for the one before (`onSubmittedWorkDone`, see the top of `tutorial.cjs`): without a real screen nothing slows the game down, thousands of frames pile up, and one picture takes a minute. They say nothing about real speed or how it feels in the hand: ask the user to try that.
 
 ## Would Firefox take it?
 
