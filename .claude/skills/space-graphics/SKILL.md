@@ -29,6 +29,7 @@ The Sun is at the origin of the maths, but all positions sent to the graphics ca
 - **New texture or number in a shader** needs four places: the WGSL declaration, the layout (`bgl0`), the bind group (`bg0`), and the code that fills it. A bind group must be rebuilt when its texture is replaced.
 - **Sharp near, simple far.** Pass the size of one pixel on the ground (`fp`) to every pattern and stop adding detail finer than that. Otherwise the picture crawls and flickers when you fly.
 - **Repeating grain** (a crosshatch on the sea or on Venus) comes from starting every ray at a jittered place with too few steps. Use less jitter from far away or more steps, not blur.
+- **Dirty ridges.** Dashes in the sky above far mountains are rays that skimmed along a ridge until their steps ran out: let the last steps grow. A thin dark line along a ridge is the slope just behind it, which faces away from the eye: bend that normal back towards the viewer.
 
 ## Numbers from nature
 

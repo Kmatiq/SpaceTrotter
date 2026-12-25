@@ -804,7 +804,7 @@ fn aur(ro:vec3f,rd:vec3f,tmax:f32,L:vec3f,dt:f32)->vec3f{
    if(tx>0.&&hm/(max(te,1e-7)*pa)>.6){var t=te;var hit=true;let fm=max(te*pa,hm*.02);
     OCM=mix(5.,7.,g.fx.z);var cv=false;var dl=1.;let mapd=b[12].w>.5&&b[12].w<3.5;let lo=select(fm*4.,select(4e-5,9e-6,b[12].w<1.5),mapd);var tp=te;let ns=select(56,96,g.fx.z>.5);for(var i=0;i<ns;i++){let p=ro+rd*t;let r=length(p);let fg=select(lo,clamp(t*pa*1.5,lo,fm*4.),mapd);let d=r-1.-hgt(b,p/r,fg);dl=d;
       if(d<t*pa*.35){cv=true;if(d<0.&&mapd){var a0=tp;var a1=t;for(var j=0;j<6;j++){let m=(a0+a1)*.5;let q=ro+rd*m;let s=length(q);if(s-1.-hgt(b,q/s,fg)<0.){a1=m;}else{a0=m;}}t=a1;}break;}// went under a ridge: halve back to its surface
-      tp=t;let fi=f32(i)/f32(ns);t+=max(d*mix(.55,.95,fi),t*pa*(.5+4.*fi));if(t>tx){hit=false;break;}}
+      tp=t;let fi=f32(i)/f32(ns);t+=max(d*mix(.55,.95,fi),t*pa*(.5+4.*fi+250.*pow(max(fi-.6,0.),2.)));if(t>tx){hit=false;break;}}
     if(hit&&!cv&&dl>t*pa*3.&&bm>1.){hit=false;}// ran out of steps still clear of the ground: that is sky skimming the horizon, not ground (no false band above the horizon)
     tS=select(-1.,t,hit);if(hit){cov=1.;}OCM=16.;}}}
  var acc=vec4f(0.);var tD=1e30;let ringOn=b[13].y>0.;let fpS=max(tS,1e-7)*pa;
@@ -833,6 +833,7 @@ fn aur(ro:vec3f,rd:vec3f,tmax:f32,L:vec3f,dt:f32)->vec3f{
   if(g.fx.z>.5&&b[12].w>.5&&b[12].w<3.5&&fpS<4e-4&&!gas&&hm>0.){let se=dot(n,L);if(se>-.02&&se<.6){sT*=mix(tshad(b,p,L,fpS,select(hm,.0029,b[12].w<1.5)),1.,smoothstep(.45,.6,se)*.8+.2*smoothstep(2e-4,4e-4,fpS));}}
   if(ringOn&&abs(L.y)>1e-4){let tr=-p.y/L.y;if(tr>0.){let rq=p+L*tr;sT*=1.-ringD(b,length(rq.xz),.01)*b[13].z*.9;}}
   if(b[11].w>0.){let ch=b[15].z;sT*=1.-.7*cloud(b,normalize(p+L*(ch/max(dot(n,L),.15))),.01);}
+  let nv0=dot(N,V);if(hm>0.&&spec<=0.&&nv0<.08){N=normalize(N+V*(.08-nv0));}
   let ndl=dot(N,L);let gdl=dot(n,L);
   let day=smoothstep(-.12,.25,gdl);let thin=dot(b[12].xyz,vec3f(1.))<1e-4;// airless: Moon, Mercury...
   let skyC=select(normalize(b[12].xyz+vec3f(1e-4))*.75+vec3f(.25),vec3f(.62,.6,.57),thin);
