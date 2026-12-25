@@ -5,7 +5,7 @@
 Fly your own ship from orbit down to street level: real satellite imagery and terrain, real 3D cities, planets
 where they are today, 900 real stars and other galaxies. No install, no account. It runs on phones too.
 
-**▶ Play: https://kmatiq.github.io/SpaceTrotter/** · [Download as one file](https://kmatiq.github.io/SpaceTrotter/spacetrotter.html) (536 KB, double-click to play)
+**▶ Play: https://kmatiq.github.io/SpaceTrotter/** · [Download as one file](https://kmatiq.github.io/SpaceTrotter/spacetrotter.html) (564 KB, double-click to play)
 
 <p align="center"><img src="docs/media/manhattan_dive.gif" width="49%" alt="Diving from space down to Manhattan as a thunderstorm rolls in"> <img src="docs/media/paris_orbit.gif" width="49%" alt="Flying around the Eiffel Tower in photorealistic 3D at golden hour"></p>
 
@@ -22,9 +22,9 @@ where they are today, 900 real stars and other galaxies. No install, no account.
 
 ## Tiny
 
-The whole game (engine, shaders, UI and data) is **one 544 KB JavaScript file, 204 KB gzipped**. There are no
-textures, models or libraries to download apart from React. Everything you see is either generated on the GPU
-(WebGPU) or streamed as open data while you fly.
+The whole game (engine, shaders, UI and data) is **one 572 KB JavaScript file, 214 KB gzipped**. Everything you see is
+either generated on the GPU (WebGPU) or streamed as open data while you fly. Only two things are stored with the game:
+a star map of the Milky Way (1.7 MB, 0.4 MB on phones) and NASA's space station model (3.3 MB, loaded when you get near).
 
 ## What you can do
 
@@ -61,6 +61,12 @@ left, look on the right.
 | Photorealistic 3D cities | [Google Photorealistic 3D Tiles](https://developers.google.com/maps/documentation/tile/3d-tiles) via Cesium ion | © Google and data providers |
 | Helsinki 3D model and aerial photo | [City of Helsinki](https://kartta.hel.fi) | CC BY 4.0 |
 | Planet positions | NASA/JPL approximate planetary positions (Standish) | public |
+| Clouds (daily photo) | [NASA GIBS / Worldview](https://earthdata.nasa.gov/) (VIIRS on NOAA-20 and NOAA-21) | NASA, public |
+| Milky Way | [NASA's Scientific Visualization Studio, Deep Star Maps 2020](https://svs.gsfc.nasa.gov/4851); Gaia DR2: ESA/Gaia/DPAC | NASA, public |
+| Jupiter | [Cassini map PIA07782](https://photojournal.jpl.nasa.gov/catalog/PIA07782), NASA/JPL/Space Science Institute | NASA, public |
+| Io, Europa, Ganymede | [NASA Trek](https://trek.nasa.gov/) (Galileo, Voyager; USGS) | NASA, public |
+| Moon and Mars close up | JAXA/SELENE Kaguya; [CTX mosaic](https://murray-lab.caltech.edu/CTX/), NASA/JPL/MSSS/Murray Lab | public, credit asked |
+| Space station 3D model | [NASA 3D Resources](https://science.nasa.gov/3d-resources/) | free to use |
 | Big moons, axis tilts | [JPL satellite mean elements](https://ssd.jpl.nasa.gov/sats/elem/), IAU WGCCRE poles | public |
 | Clouds and storms (live, every 3 h, archive from 2021) | [EUMETSAT](https://view.eumetsat.int) geostationary-ring IR 10.8 µm cloud map (Meteosat, GOES, Himawari) | © EUMETSAT |
 | Tropical storm names and tracks | [GDACS](https://www.gdacs.org) (European Commission JRC and UN OCHA), tracks from JTWC and NOAA NHC | GDACS terms of use |

@@ -13,7 +13,7 @@ export const registerStarSystem = (def) => (STAR_SYSTEMS[def.id] = def);
 registerStarSystem({
   id: 'sol', name: 'Sol',
   scale: { radius: 1.2e6, radiusExp: 1, au: 4e9, auExp: 0.55, lightRef: 4e9, lightExp: 0.5 }, // real size ratios, compressed distances
-  star: { id: 'sun', name: 'Sun', fact: 'Holds 99.8% of the Solar System\'s mass.', radius: 109, color: [1, 0.85, 0.66], intensity: 40, corona: 1 },
+  star: { id: 'sun', name: 'Sun', fact: 'Holds 99.8% of the Solar System\'s mass.', radius: 109, color: [0.92, 0.88, 0.825], intensity: 40, corona: 1 },
   spawn: { near: 'earth', dist: 3.2 },
   bodies: [
     { id: 'mercury', name: 'Mercury', fact: 'A day on Mercury lasts longer than its year.', type: 'planet', radius: 0.383, orbit: { au: 0.39, period: 700, inc: 7, phase: 1.1 }, spin: { period: 900, tilt: 0.03 },
@@ -23,7 +23,7 @@ registerStarSystem({
       atmosphere: { height: 0.05, rayleigh: [0.25, 0.2, 0.1], mie: 0.35, g: 0.7 } },
     { id: 'earth', name: 'Earth', fact: 'The only known world with life - and with you.', type: 'planet', radius: 1, orbit: { au: 1, period: 1500, phase: 0.4 }, spin: { period: 600, tilt: 23.4 },
       surface: { c: [[0.07, 0.15, 0.04], [0.33, 0.26, 0.15], [0.004, 0.025, 0.08], [0.85, 0.88, 0.93], 0], ocean: 0.03, scale: 1.7, height: 0.006, mix: 0.35, caps: 0.86, lights: 1, specular: 1, seed: 7, maps: 'earth' },
-      atmosphere: { height: 0.025, rayleigh: [0.058, 0.135, 0.33], mie: 0.025, g: 0.8, clouds: 0.38, cloudHeight: 0.0035, cloudSpeed: 0.02 } },
+      atmosphere: { height: 0.025, rayleigh: [0.046, 0.108, 0.265], mie: 0.025, g: 0.8, clouds: 0.38, cloudHeight: 0.0035, cloudSpeed: 0.02 } },
     { id: 'luna', name: 'Luna', fact: 'Always shows the same face to Earth.', type: 'moon', parent: 'earth', radius: 0.273, orbit: { pr: 14, period: 400, inc: 5, phase: 2 }, spin: { period: 400, tilt: 1.5 },
       surface: { c: [[0.44, 0.43, 0.42], [0.17, 0.17, 0.18], 0, 0, 0], scale: 1.6, height: 0.003, craters: 0.55, craterScale: 8, mix: 1.8, seed: 11, maps: 'moon' } },
     { id: 'iss', name: 'ISS', fact: 'The International Space Station: 109 m wide, 400 km up, crewed since 2000.', type: 'station', parent: 'earth', size: 55, norad: 25544, model: 0 },
@@ -31,30 +31,30 @@ registerStarSystem({
     { id: 'hubble', name: 'Hubble', fact: 'Space telescope since 1990. Its mirror is 2.4 m across.', type: 'station', parent: 'earth', size: 8, norad: 20580, model: 2 },
     { id: 'mars', name: 'Mars', fact: 'Home to Olympus Mons, 2.5x taller than Everest.', type: 'planet', radius: 0.532, orbit: { au: 1.52, period: 2100, inc: 1.8, phase: 4.1 }, spin: { period: 620, tilt: 25 },
       surface: { c: [[0.46, 0.18, 0.07], [0.24, 0.11, 0.06], 0, [0.92, 0.9, 0.86], 0], scale: 2, height: 0.007, craters: 0.35, craterScale: 7, mix: 1.1, caps: 0.9, seed: 5, maps: 'mars' },
-      atmosphere: { height: 0.018, rayleigh: [0.05, 0.03, 0.018], mie: 0.04, g: 0.65 } },
+      atmosphere: { height: 0.018, rayleigh: [0.13, 0.084, 0.047], mie: 0.05, g: 0.65 } },
     { id: 'belt', type: 'belt', inner: 2.2, outer: 3.3, count: 2000, thickness: 0.035, color: [0.36, 0.32, 0.28] },
     { id: 'jupiter', name: 'Jupiter', fact: 'Its Great Red Spot is wider than Earth.', type: 'planet', radius: 11.2, orbit: { au: 5.2, period: 4200, inc: 1.3, phase: 5.3 }, spin: { period: 260, tilt: 3.1 },
-      surface: { gas: 1, c: [[0.82, 0.72, 0.57], [0.52, 0.33, 0.2], 0, [0.93, 0.88, 0.78], [0.72, 0.27, 0.13]], bands: { amt: 1, freq: 19, turb: 2.4, speed: 0.01 }, spot: { lat: -22, lon: 40, size: 0.13, amt: 1 } },
+      surface: { gas: 1, c: [[0.82, 0.72, 0.57], [0.52, 0.33, 0.2], 0, [0.93, 0.88, 0.78], [0.72, 0.27, 0.13]], bands: { amt: 1, freq: 19, turb: 2.4, speed: 0.01 }, spot: { lat: -22, lon: 40, size: 0.13, amt: 1 }, pic: 20 },
       atmosphere: { height: 0.012, rayleigh: [0.03, 0.05, 0.09], mie: 0.02, g: 0.7 } },
     { id: 'io', name: 'Io', fact: 'The most volcanic body in the Solar System.', type: 'moon', parent: 'jupiter', radius: 0.286, orbit: { pr: 4.2, period: 300, phase: 1 }, spin: { period: 300 },
-      surface: { c: [[0.86, 0.78, 0.36], [0.78, 0.55, 0.24], 0, 0, [0.22, 0.1, 0.04]], scale: 2, height: 0.002, accent: -1, mix: 0.8, seed: 2 } },
+      surface: { c: [[0.86, 0.78, 0.36], [0.78, 0.55, 0.24], 0, 0, [0.22, 0.1, 0.04]], scale: 2, height: 0.002, accent: -1, mix: 0.8, seed: 2, maps: 'io' } },
     { id: 'europa', name: 'Europa', fact: 'An ocean of liquid water hides under the ice.', type: 'moon', parent: 'jupiter', radius: 0.245, orbit: { pr: 6.2, period: 480, phase: 3.3 }, spin: { period: 480 },
-      surface: { c: [[0.84, 0.8, 0.72], [0.7, 0.62, 0.5], 0, 0, [0.42, 0.22, 0.1]], scale: 1.5, height: 0.0008, accent: 0.9, craters: 0.05, craterScale: 6, mix: 0.6, seed: 9 } },
+      surface: { c: [[0.84, 0.8, 0.72], [0.7, 0.62, 0.5], 0, 0, [0.42, 0.22, 0.1]], scale: 1.5, height: 0.0008, accent: 0.9, craters: 0.05, craterScale: 6, mix: 0.6, seed: 9, maps: 'europa' } },
     { id: 'ganymede', name: 'Ganymede', fact: 'The largest moon - bigger than Mercury.', type: 'moon', parent: 'jupiter', radius: 0.413, orbit: { pr: 9, period: 760, phase: 5 }, spin: { period: 760 },
-      surface: { c: [[0.52, 0.48, 0.43], [0.3, 0.27, 0.24], 0, 0, [0.62, 0.6, 0.57]], scale: 1.8, height: 0.002, accent: 0.4, craters: 0.4, craterScale: 8, mix: 1.2, seed: 13 } },
+      surface: { c: [[0.52, 0.48, 0.43], [0.3, 0.27, 0.24], 0, 0, [0.62, 0.6, 0.57]], scale: 1.8, height: 0.002, accent: 0.4, craters: 0.4, craterScale: 8, mix: 1.2, seed: 13, maps: 'ganymede' } },
     { id: 'saturn', name: 'Saturn', fact: 'Light enough to float in a giant bathtub.', type: 'planet', radius: 9.45, orbit: { au: 9.5, period: 6000, inc: 2.5, phase: 0.9 }, spin: { period: 280, tilt: 26.7 },
-      surface: { gas: 1, c: [[0.86, 0.77, 0.56], [0.68, 0.56, 0.36], 0, [0.92, 0.86, 0.68], 0], bands: { amt: 0.6, freq: 24, turb: 1.3, speed: 0.008 } },
+      surface: { gas: 1, c: [[0.88, 0.74, 0.46], [0.7, 0.54, 0.29], 0, [0.94, 0.82, 0.55], 0], bands: { amt: 0.6, freq: 24, turb: 1.3, speed: 0.008 } },
       atmosphere: { height: 0.012, rayleigh: [0.04, 0.05, 0.07], mie: 0.03, g: 0.7 },
-      rings: { inner: 1.24, outer: 2.27, opacity: 0.95, color: [0.86, 0.79, 0.66] } },
+      rings: { inner: 1.24, outer: 2.272, opacity: 0.97, color: [0.9, 0.82, 0.7] } },
     { id: 'titan', name: 'Titan', fact: 'Rains liquid methane onto hydrocarbon seas.', type: 'moon', parent: 'saturn', radius: 0.404, orbit: { pr: 9.5, period: 900, inc: 0.3, phase: 2.2 }, spin: { period: 900 },
       surface: { c: [[0.5, 0.36, 0.16], [0.36, 0.26, 0.12], 0, 0, 0], scale: 1.5, height: 0.002, mix: 1, seed: 4 },
       atmosphere: { height: 0.12, rayleigh: [0.3, 0.17, 0.06], mie: 0.6, g: 0.72 } },
     { id: 'uranus', name: 'Uranus', fact: 'Rolls around the Sun tipped on its side.', type: 'planet', radius: 4.0, orbit: { au: 19.2, period: 8000, inc: 0.8, phase: 3.7 }, spin: { period: -340, tilt: 97.8 },
       surface: { gas: 1, c: [[0.6, 0.84, 0.88], [0.52, 0.77, 0.83], 0, [0.7, 0.9, 0.92], 0], bands: { amt: 0.12, freq: 14, turb: 0.8, speed: 0.006 } },
       atmosphere: { height: 0.03, rayleigh: [0.02, 0.05, 0.06], mie: 0.01, g: 0.7 },
-      rings: { inner: 1.65, outer: 2.0, opacity: 0.22, color: [0.6, 0.6, 0.62] } },
+      rings: { inner: 1.63, outer: 2.01, opacity: 0.9, color: [0.3, 0.3, 0.32] } },
     { id: 'neptune', name: 'Neptune', fact: 'Winds here top 2,000 km/h.', type: 'planet', radius: 3.88, orbit: { au: 30, period: 10000, inc: 1.8, phase: 5.9 }, spin: { period: 320, tilt: 28 },
-      surface: { gas: 1, c: [[0.26, 0.44, 0.88], [0.18, 0.32, 0.76], 0, [0.6, 0.75, 0.95], [0.08, 0.13, 0.38]], bands: { amt: 0.35, freq: 12, turb: 1.5, speed: 0.012 }, spot: { lat: -20, lon: 120, size: 0.09, amt: 0.9 } },
+      surface: { gas: 1, c: [[0.47, 0.72, 0.9], [0.4, 0.65, 0.86], 0, [0.62, 0.82, 0.95], [0.3, 0.5, 0.74]], bands: { amt: 0.16, freq: 12, turb: 1.2, speed: 0.012 }, spot: { lat: -20, lon: 120, size: 0.07, amt: 0.4 } },
       atmosphere: { height: 0.03, rayleigh: [0.02, 0.05, 0.1], mie: 0.01, g: 0.7 } },
     { id: 'triton', name: 'Triton', fact: 'Orbits backwards - a captured dwarf planet.', type: 'moon', parent: 'neptune', radius: 0.212, orbit: { pr: 8, period: 600, inc: 157, phase: 1 }, spin: { period: 600 },
       surface: { c: [[0.76, 0.72, 0.69], [0.62, 0.5, 0.45], 0, [0.85, 0.8, 0.78], 0], scale: 1.8, height: 0.0015, craters: 0.15, craterScale: 7, caps: 0.6, mix: 1, seed: 21 } },
@@ -250,16 +250,16 @@ export const INFO = {
     'Earth\'s only natural satellite, probably formed from debris when a Mars-sized body hit the young Earth. Twelve people walked here between 1969 and 1972. Imagery and heights come from NASA\'s Lunar Reconnaissance Orbiter.'],
   mars: ['6,779 km', '3.71 m/s² (0.38 g)', '24 h 37 min', '687 days', '−63 °C on average', '2 (Phobos and Deimos)', '95% carbon dioxide, under 1% of Earth\'s pressure', 'real',
     'A cold desert with the biggest volcano (Olympus Mons) and the longest canyon (Valles Marineris) in the Solar System. Rivers and lakes once flowed here. Imagery is from NASA\'s Viking orbiters, heights from the MOLA laser altimeter.'],
-  jupiter: ['139,820 km', '24.8 m/s² (2.5 g)', '9 h 56 min', '11.9 years', '−110 °C at the cloud tops', '95+', 'Hydrogen and helium', 'generated',
-    'The largest planet: more than twice the mass of all the other planets together. The Great Red Spot is a storm wider than Earth that has raged for at least 190 years. The cloud bands here are generated to look like NASA images.'],
-  io: ['3,643 km', '1.80 m/s² (0.18 g)', '1.8 days (same face to Jupiter)', '1.8 days around Jupiter', '−130 °C, lava up to 1,600 °C', '', 'Very thin sulphur dioxide', 'generated',
-    'The most volcanic body in the Solar System, with over 400 active volcanoes, heated by Jupiter\'s tides. Its position is real (JPL); the surface is an artist\'s impression.'],
-  europa: ['3,122 km', '1.31 m/s² (0.13 g)', '3.6 days (same face to Jupiter)', '3.6 days around Jupiter', '−160 °C', '', 'Trace oxygen', 'generated',
+  jupiter: ['139,820 km', '24.8 m/s² (2.5 g)', '9 h 56 min', '11.9 years', '−110 °C at the cloud tops', '95+', 'Hydrogen and helium', 'real',
+    'The largest planet: more than twice the mass of all the other planets together. The Great Red Spot is a storm wider than Earth that has raged for at least 190 years. The map is from NASA\'s Cassini, which flew past in December 2000.'],
+  io: ['3,643 km', '1.80 m/s² (0.18 g)', '1.8 days (same face to Jupiter)', '1.8 days around Jupiter', '−130 °C, lava up to 1,600 °C', '', 'Very thin sulphur dioxide', 'real',
+    'The most volcanic body in the Solar System, with over 400 active volcanoes, heated by Jupiter\'s tides. Its position is real (JPL); the map comes from NASA\'s Galileo and Voyager.'],
+  europa: ['3,122 km', '1.31 m/s² (0.13 g)', '3.6 days (same face to Jupiter)', '3.6 days around Jupiter', '−160 °C', '', 'Trace oxygen', 'real',
     'An icy shell over a global ocean with about twice the water of Earth\'s oceans. One of the best places to look for life beyond Earth. NASA\'s Europa Clipper arrives in 2030.'],
-  ganymede: ['5,268 km', '1.43 m/s² (0.15 g)', '7.2 days (same face to Jupiter)', '7.2 days around Jupiter', '−163 °C', '', 'Trace oxygen', 'generated',
+  ganymede: ['5,268 km', '1.43 m/s² (0.15 g)', '7.2 days (same face to Jupiter)', '7.2 days around Jupiter', '−163 °C', '', 'Trace oxygen', 'real',
     'The largest moon in the Solar System, bigger than Mercury, and the only moon with its own magnetic field. ESA\'s JUICE probe arrives in 2031.'],
   saturn: ['116,460 km', '10.4 m/s² (1.07 g)', '10 h 33 min', '29.4 years', '−140 °C at the cloud tops', '270+', 'Hydrogen and helium', 'generated',
-    'Less dense than water. Its rings are 280,000 km wide but mostly only about 10 metres thick, made of ice chunks from dust grains to houses. Right now the rings are close to edge-on as seen from Earth.'],
+    'Less dense than water. Its rings are 280,000 km wide but mostly only about 10 metres thick, made of ice chunks from dust grains to houses. Seen from Earth they slowly tip open and shut: edge-on in 2025, wide open around 2032.'],
   titan: ['5,150 km', '1.35 m/s² (0.14 g)', '16 days (same face to Saturn)', '16 days around Saturn', '−179 °C', '', '95% nitrogen, 1.5x Earth\'s pressure', 'generated',
     'The only moon with a thick atmosphere, and the only place besides Earth with liquid seas on its surface: of methane and ethane. ESA\'s Huygens landed here in 2005; NASA\'s Dragonfly drone is due to arrive in 2034.'],
   uranus: ['50,724 km', '8.9 m/s² (0.90 g)', '17 h 14 min, turning backwards', '84 years', '−195 °C', '28+', 'Hydrogen, helium, methane', 'generated',
@@ -306,7 +306,7 @@ export const SIGHT = {
   'Rachmaninoff': 'A 290 km double-ring basin with some of the youngest volcanic plains on Mercury.',
   'Kuiper': 'A 62 km crater, one of the brightest features on Mercury, named after astronomer Gerard Kuiper.',
   'Beethoven': 'A large old impact basin, about 640 km across, flooded with lava.',
-  'Olympus Mons': 'The tallest volcano in the Solar System, about 22 km above the surrounding plains and 600 km wide: it would cover France. Its slopes are so gentle you would hardly notice you are climbing.',
+  'Olympus Mons': 'The tallest volcano in the Solar System, about 22 km above the surrounding plains and 600 km wide: it covers as much ground as Poland. Its slopes are so gentle you would hardly notice you are climbing.',
   'Valles Marineris': 'A canyon system about 4,000 km long and up to 7 km deep, as long as the United States is wide. It formed as the crust cracked when the Tharsis region bulged up.',
   'Gale Crater (Curiosity)': 'NASA\'s Curiosity rover landed here in 2012 and found an ancient lake bed that could once have supported life. It is still climbing the 5 km high Mount Sharp.',
   'Jezero (Perseverance)': 'An old crater lake with a river delta. NASA\'s Perseverance has been collecting rock samples here since 2021, and the small helicopter Ingenuity made 72 flights.',
@@ -361,12 +361,12 @@ export const SIGHT = {
   'Mount Fuji': 'Japan\'s highest mountain, 3,776 m, a nearly perfect volcanic cone. It last erupted in 1707.',
   'Abisko': 'In Swedish Lapland, famous for clear skies under a blue hole in the clouds: one of the best places in the world to see the northern lights.',
   'La Palma Observatory': 'Roque de los Muchachos, 2,400 m up on the Canary Islands, has some of the darkest and steadiest skies in Europe and one of the world\'s largest telescopes.',
-  'Mauna Kea': 'A dormant volcano in Hawaii, 4,207 m, above most of the atmosphere\'s water vapour, home to 13 large telescopes.',
+  'Mauna Kea': 'A dormant volcano in Hawaii, 4,207 m, above most of the atmosphere\'s water vapour, home to about a dozen telescopes.',
   'Atacama Desert': 'The driest non-polar desert on Earth. Its high, clear skies host the giant ALMA and VLT observatories.',
   'Lake Tekapo': 'At the heart of a dark-sky reserve in New Zealand; the Magellanic Clouds and the centre of the Milky Way pass overhead.',
   'Sahara': 'The largest hot desert, about the size of the United States. Only 6,000 years ago it was green, with lakes and grasslands.',
   'Amazon Rainforest': 'The largest rainforest, about 5.5 million km², home to roughly one in ten known species. The river carries a fifth of all the river water flowing into the oceans.',
-  'Himalaya': 'The highest mountains on Earth, still rising as India pushes into Asia, with all 10 of the world\'s highest peaks.',
+  'Himalaya': 'The highest mountains on Earth, still rising as India pushes into Asia, with 9 of the world\'s 10 highest peaks. (K2 stands in the Karakoram, next door.)',
   'The Alps': 'Europe\'s great mountain chain, about 1,200 km long, with 82 peaks over 4,000 m.',
   'Atlantic Ocean': 'The second largest ocean, widening by about 2.5 cm a year along the Mid-Atlantic Ridge, which surfaces in Iceland.',
   'Pacific Ocean': 'The largest ocean, bigger than all the land on Earth together, and home to the deepest point, the Challenger Deep, almost 11 km down.',
@@ -397,7 +397,7 @@ export const TOURS = [
     { p: 'Tycho', t: 'A young, bright crater. Its rays of ejected rock stretch across the whole near side.' }] },
   { name: 'The Red Planet', desc: 'Giant volcanoes, a giant canyon and the rovers.', stops: [
     { b: 'mars', t: 'Mars: half the width of Earth, with a thin carbon-dioxide sky.' },
-    { p: 'Olympus Mons', t: 'The tallest volcano in the Solar System: 22 km high and as wide as France.' },
+    { p: 'Olympus Mons', t: 'The tallest volcano in the Solar System: 22 km high, on a base as big as Poland.' },
     { p: 'Valles Marineris', t: 'A canyon system 4,000 km long and up to 7 km deep. It would span the United States.' },
     { p: 'Gale Crater (Curiosity)', t: 'The Curiosity rover has been exploring this old lake bed since 2012.' },
     { p: 'Jezero (Perseverance)', t: 'An ancient river delta, where Perseverance collects rock samples in search of past life.' }] },
@@ -459,7 +459,7 @@ export const TOURS = [
   { name: 'Grand Tour', desc: 'From the Sun to Neptune in one trip.', stops: [
     { b: 'sun', t: 'The Sun holds 99.8% of the Solar System\'s mass. Its light takes 8 minutes to reach Earth.' },
     { b: 'earth', t: 'Home. The only world known to have life.' },
-    { b: 'jupiter', t: 'The giant: 11 Earths wide. The Great Red Spot is a storm older than the telescope.' },
+    { b: 'jupiter', t: 'The giant: 11 Earths wide. The Great Red Spot is a storm wider than Earth, at least 190 years old.' },
     { b: 'saturn', t: 'The rings are mostly water ice, 280,000 km wide but often only tens of metres thick.' },
     { b: 'neptune', t: 'The outermost planet, with the fastest winds in the Solar System: over 2,000 km/h.' }] },
 ];
@@ -507,7 +507,7 @@ export const LANDMARKS3D = [
 ];
 /* ============================== WGSL (single module, all entry points) ============================== */
 const WGSL = /*wgsl*/`
-struct G{vp:mat4x4f,rt:vec4f,up:vec4f,fw:vec4f,res:vec4f,sun:vec4f,sc:vec4f,mi:vec4f,ss:vec4f,wp:vec4f,fx:vec4f,wv:vec4f,gx:vec4f,hA:vec4f,hE:vec4f,hN:vec4f,hU:vec4f,hT:vec4f,oA:vec4f,oB:vec4f,wA:vec4f,wB:vec4f,wC:vec4f,wD:vec4f};// wA..wD: local weather (centre dir Earth-fixed, weight | cover,rain,snow,storm | up at camera, camera strength | flash)// oA/oB: eclipse casters (Earth, Moon) cam-rel + radius
+struct G{vp:mat4x4f,rt:vec4f,up:vec4f,fw:vec4f,res:vec4f,sun:vec4f,sc:vec4f,mi:vec4f,ss:vec4f,wp:vec4f,fx:vec4f,wv:vec4f,gx:vec4f,hA:vec4f,hE:vec4f,hN:vec4f,hU:vec4f,hT:vec4f,oA:vec4f,oB:vec4f,wA:vec4f,wB:vec4f,wC:vec4f,wD:vec4f,px:vec4f,vd:vec4f};// px: how loaded the real sky / Jupiter / cloud photo are; vd: camera forward etc. wA..wD: local weather (centre dir Earth-fixed, weight | cover,rain,snow,storm | up at camera, camera strength | flash)// oA/oB: eclipse casters (Earth, Moon) cam-rel + radius
 struct Body{d:array<vec4f,16>};
 struct Inst{a:vec4f,q:vec4f,b:vec4f};
 struct Hud{a:vec4f,c:vec4f,b:vec4f};
@@ -523,7 +523,7 @@ struct Hud{a:vec4f,c:vec4f,b:vec4f};
 struct SHU{m:mat4x4f,p:vec4f};// sun shadow map: world (cam-rel) -> light clip; p: on, texel (light units), -, earth slot
 @group(0)@binding(9) var<uniform> SHB:SHU;
 @group(0)@binding(10) var<uniform> HMB:SHU;
-@group(0)@binding(11) var auT:texture_2d<f32>;@group(0)@binding(12) var wxT:texture_2d<f32>;// live clouds: EUMETSAT geostationary-ring IR 10.8um (equirectangular, cold tops bright)
+@group(0)@binding(11) var auT:texture_2d<f32>;@group(0)@binding(12) var wxT:texture_2d<f32>;@group(0)@binding(13) var mwT:texture_2d<f32>;@group(0)@binding(14) var gaT:texture_2d<f32>;@group(0)@binding(15) var vcT:texture_2d<f32>;@group(0)@binding(16) var smr:sampler;// live clouds: EUMETSAT geostationary-ring IR 10.8um (equirectangular, cold tops bright)
 // NOAA Ovation aurora probability (lon x lat, 1 deg)// top-down height map around the ship (building collision)
 @group(1)@binding(4) var shT:texture_depth_2d;
 @group(1)@binding(5) var shS:sampler_comparison;
@@ -619,7 +619,10 @@ fn tsel(kind:u32,uv:vec2f,zd:f32,zm:i32,eq:bool,yo:u32)->vec4f{var z=min(i32(max
   let L=tfind((kind<<30u)|(u32(z)<<26u)|((iy+yo)<<13u)|ix);if(L>=0){return vec4f(f32(L),(t-floor(t))*256.,f32(z));}z-=1;}
  return vec4f(-1.);}
 fn dec(c:vec4f)->f32{return c.r*65280.+c.g*255.+c.b*.99609375-32768.;}// Terrarium RGB -> metres
-fn elev(n:vec3f,fp:f32)->vec2f{let r=tsel(1u,tuv(n,false),log2(6.2832/(256.*fp)),12,false,0u);if(r.x<0.){return vec2f(0.);}
+var<private> eT:vec4f=vec4f(-1.);var<private> eZ:i32=-1;// the last height tile used: corner x, y, tiles across, layer; and its zoom
+fn elev(n:vec3f,fp:f32)->vec2f{let zd=log2(6.2832/(256.*fp));let z=min(i32(max(zd,0.)),12);let uv=tuv(n,false);var r=vec4f(-1.);
+ if(z==eZ){let t=uv*eT.z-eT.xy;if(all(t>=vec2f(0.))&&all(t<vec2f(1.))){r=vec4f(eT.w,t*256.,f32(z));}}
+ if(r.x<0.){r=tsel(1u,uv,zd,12,false,0u);if(r.x<0.){return vec2f(0.);}if(i32(r.w)==z){let s=f32(1u<<u32(z));eT=vec4f(floor(uv*s),s,r.x);eZ=z;}}
  let L=i32(r.x);let q=r.yz-.5;let i=vec2i(floor(q));let f=q-floor(q);let c0=clamp(i,vec2i(0),vec2i(255));let c1=clamp(i+1,vec2i(0),vec2i(255));
  let a=dec(textureLoad(TA,c0,L,0));let bb=dec(textureLoad(TA,vec2i(c1.x,c0.y),L,0));let c=dec(textureLoad(TA,vec2i(c0.x,c1.y),L,0));let d=dec(textureLoad(TA,c1,L,0));
  return vec2f(mix(mix(a,bb,f.x),mix(c,d,f.x),f.y),1.);}
@@ -642,8 +645,13 @@ fn albedo(mm:f32,n:vec3f,fp:f32,pr:vec3f)->vec4f{let eq=mm>1.5;
   if(zd>=13.5&&lo>${(HOR.w*Math.PI/180).toFixed(6)}&&lo<${(HOR.e*Math.PI/180).toFixed(6)}&&la>${(HOR.s*Math.PI/180).toFixed(6)}&&la<${(HOR.n*Math.PI/180).toFixed(6)}){let h=hsel(hrel(pr),zd);
    if(h.x>=0.){let o=textureSampleLevel(TA,smp,clamp(h.yz/256.,vec2f(.002),vec2f(.998)),i32(h.x),0.);if(o.a>.99){return vec4f(pow(o.rgb,vec3f(2.2)),2.);}
     let r=tsel(0u,tuv(n,false),zd,13,false,0u);var c=o.rgb;if(r.x>=0.){c=mix(textureSampleLevel(TA,smp,clamp(r.yz/256.,vec2f(.003),vec2f(.997)),i32(r.x),0.).rgb,o.rgb,o.a);}return vec4f(pow(c,vec3f(2.2)),1.+o.a);}}}
- let me=mm>3.5;let r=tsel(select(0u,select(select(2u,3u,mm>2.5),2u,me),eq),tuv(n,eq),log2(select(6.2832,3.1416,eq)/(256.*fp)),select(13,select(8,7,mm>2.5),eq),eq,select(0u,2048u,me));
- if(r.x<0.){return vec4f(0.);}let c=textureSampleLevel(TA,smp,clamp(r.yz/256.,vec2f(.003),vec2f(.997)),i32(r.x),0.).rgb;return vec4f(pow(c,vec3f(2.2)),1.);}
+ let me=mm>3.5;let r=tsel(select(0u,select(select(2u,3u,mm>2.5),2u,me),eq),tuv(n,eq),log2(select(6.2832*sqrt(max(1.-n.y*n.y,.01)),3.1416,eq)/(256.*fp))+.5,select(13,select(8,7,mm>2.5),eq),eq,select(0u,u32(2048.5+256.*(mm-4.)),me));
+ if(r.x<0.){return vec4f(0.);}var c=pow(textureSampleLevel(TA,smp,clamp(r.yz/256.,vec2f(.003),vec2f(.997)),i32(r.x),0.).rgb,vec3f(2.2));
+  if(mm>1.5&&mm<3.5){let ms=mm>2.5;let zc=select(8.,7.,ms);let zw=log2(3.1416/(256.*fp))+.5;if(zw>zc){let kd=select(2u,3u,ms);let uv=tuv(n,true);let f=tsel(kd,uv,zw,select(10,12,ms),true,0u);if(f.w>zc+.5){// sharper grey photo on top (Kaguya, CTX); its colour comes from the older map
+    let s=textureSampleLevel(TA,smp,clamp(f.yz/256.,vec2f(.003),vec2f(.997)),i32(f.x),0.).r;let k=clamp(zw-zc,0.,1.);
+    if(ms){let lw=tsel(kd,uv,5.,5,true,0u);var bc=c;if(lw.x>=0.){bc=mix(c,pow(textureSampleLevel(TA,smp,clamp(lw.yz/256.,vec2f(.003),vec2f(.997)),i32(lw.x),0.).rgb,vec3f(2.2)),.75);}c=mix(c,bc*clamp(1.+(s-.51)*2.3,.45,1.7),k);}
+    else{c=mix(c,vec3f(pow(min(s*1.28,1.),2.2)),k);}}}}
+  return vec4f(c,1.);}
 // colour-shaded altimetry (LOLA / MOLA): hue runs blue (low) -> cyan -> green -> yellow -> red / white (high); hillshading only changes brightness
 fn d16(c:vec4f)->f32{return (c.r*65280.+c.g*255.)/65535.;}// relief tiles: height pre-decoded on the CPU
 fn relief(n:vec3f,fp:f32,ms:bool)->vec2f{let r=tsel(select(2u,3u,ms),tuv(n,true),log2(3.1416/(256.*fp)),5,true,4096u);if(r.x<0.){return vec2f(0.);}
@@ -652,7 +660,7 @@ fn relief(n:vec3f,fp:f32,ms:bool)->vec2f{let r=tsel(select(2u,3u,ms),tuv(n,true)
  return vec2f(mix(mix(a,bb,f.x),mix(c,d,f.x),f.y),1.);}
 fn terrMap(b:array<vec4f,16>,n:vec3f,fp:f32)->TR{
  let s=b[5].w*90.;let dt=fbm(n*s+vec3f(b[8].w),max(lod(fp,s)-1.,0.),.5);let da=b[4].w*.04;
- if(b[12].w>3.5){if(tsel(2u,tuv(n,true),0.,0,true,2048u).x<0.){return TR(0.,vec3f(0.),0.,0.,0.);}return TR(dt.x*da*.4,dt.yzw*s*da*.4,.5,0.,1.);}// Mercury: MESSENGER photo (shading is in the photo), fine procedural grain only
+ if(b[12].w>3.5){if(tsel(2u,tuv(n,true),0.,0,true,u32(2048.5+256.*(b[12].w-4.))).x<0.){return TR(0.,vec3f(0.),0.,0.,0.);}return TR(dt.x*da*.4,dt.yzw*s*da*.4,.5,0.,1.);}// Mercury: MESSENGER photo (shading is in the photo), fine procedural grain only
  if(b[12].w>1.5){let ms=b[12].w>2.5;if(tsel(select(2u,3u,ms),tuv(n,true),0.,0,true,0u).x<0.){return TR(0.,vec3f(0.),0.,0.,0.);}
   let e=relief(n,fp,ms);if(e.y<.5){return TR(dt.x*da,dt.yzw*s*da,1.,0.,1.);}// Moon / Mars: photo + real altimetry relief (+ fine procedural detail)
   let lo=select(-9100.,-8200.,ms);let hi=select(10700.,21200.,ms);let K=select(8.6e-7,4.4e-7,ms);// metres -> R (x1.5 relief)
@@ -660,10 +668,10 @@ fn terrMap(b:array<vec4f,16>,n:vec3f,fp:f32)->TR{
   let h0=(lo+e.x*(hi-lo))*K;let hx=(lo+relief(normalize(n+t1*ep),fp,ms).x*(hi-lo))*K;let hy=(lo+relief(normalize(n+t2*ep),fp,ms).x*(hi-lo))*K;
   return TR(h0+dt.x*da,(t1*(hx-h0)+t2*(hy-h0))/ep+dt.yzw*s*da,e.x,0.,1.);}
  let e=elev(n,fp);if(e.y<.5){return TR(0.,vec3f(0.),0.,0.,0.);}
- let a=abs(n.y)<.9;let t1=normalize(cross(n,select(vec3f(1.,0.,0.),vec3f(0.,1.,0.),a)));let t2=cross(n,t1);let ep=max(fp,2e-5);
+ let a=abs(n.y)<.9;let t1=normalize(cross(n,select(vec3f(1.,0.,0.),vec3f(0.,1.,0.),a)));let t2=cross(n,t1);let ep=max(fp,7e-6);
  let n1=normalize(n+t1*ep);let n2=normalize(n+t2*ep);let ex=elev(n1,fp).x;let ey=elev(n2,fp).x;const EK=3.1e-7;// metres -> R (x2 relief)
- let ld=smoothstep(120.,1500.,e.x);
- return TR(max(e.x,0.)*EK+ld*dt.x*da,(t1*(max(ex,0.)-max(e.x,0.))+t2*(max(ey,0.)-max(e.x,0.)))/ep*EK+ld*dt.yzw*s*da,e.x*.001,0.,1.);}
+ let gk=smoothstep(8e-6,1e-6,fp)*smoothstep(1.,30.,e.x)*smoothstep(.004,.02,length(vec2f(ex-e.x,ey-e.x))/ep*EK);var gg=vec3f(0.);if(gk>0.){gg=fbm(n*6e4,clamp(log2(.5/(fp*6e4))+1.,1.,6.),.55).yzw*.16*gk;}// finer than the height map: a little roughness in the light only
+ return TR(max(e.x,0.)*EK,(t1*(max(ex,0.)-max(e.x,0.))+t2*(max(ey,0.)-max(e.x,0.)))/ep*EK+gg,e.x*.001,0.,1.);}
 fn terr(b:array<vec4f,16>,n:vec3f,fp:f32)->TR{
  if(b[12].w>.5){let r=terrMap(b,n,fp);if(r.m>.5){return r;}}
  let s=b[5].w;let sd=vec3f(b[8].w);
@@ -672,41 +680,64 @@ fn terr(b:array<vec4f,16>,n:vec3f,fp:f32)->TR{
  h*=b[4].w;gr*=b[4].w;var cr=0.;
  if(b[8].x>0.){let cs=b[8].y;let c=crats(n*cs+sd*1.3,clamp(log2(.5/(fp*cs))/1.26,0.,5.));h+=b[8].x*c.x/cs;gr+=b[8].x*c.yzw;cr=c.x;}
  return TR(h,gr,f.x,cr,0.);}
+// ground height only, for marching rays and for the feet of buildings (no slopes, no grain: about a third of the cost of terr)
+fn hgt(b:array<vec4f,16>,n:vec3f,fp:f32)->f32{if(abs(b[12].w-1.)<.1){let e=elev(n,fp);if(e.y>.5){return max(e.x,0.)*3.1e-7;}}return terr(b,n,fp).h;}
+// long shadows of mountains and crater rims when the Sun is low
+fn tshad(b:array<vec4f,16>,p:vec3f,L:vec3f,fp:f32,hm:f32)->f32{var t=max(fp*5.,2e-5);var s=1.;OCM=3.;for(var i=0;i<16;i++){let q=p+L*t;let r=length(q);if(r>1.+hm){break;}let h=r-1.-hgt(b,q/r,max(fp*2.,t*.03));s=min(s,h/(t*.022));if(s<-1.){break;}t+=max(h*.6,t*.22);}OCM=16.;return smoothstep(-1.,1.,s);}
 fn wxS(n:vec3f)->vec3f{// live IR: (brightness, data weight, clear-sky brightness nearby)
  let t=textureSampleLevel(wxT,smp,vec2f(atan2(-n.z,n.x)/6.2832+.5,.5-asin(clamp(n.y,-1.,1.))/3.14159),0.);let v=t.r;
  return vec3f(v,smoothstep(.03,.08,v)*smoothstep(.94,.87,abs(n.y)),t.g);}// past 60-70 deg frozen ground and ice sheets look like cloud in infrared
 fn lwk(b:array<vec4f,16>,n:vec3f)->f32{if(g.wA.w<=0.||abs(b[12].w-1.)>.1){return 0.;}return smoothstep(.987,.995,dot(n,g.wA.xyz))*g.wA.w;}// the weather you picked, over one region (an overcast deck reaches the horizon)
+fn vph(n:vec3f,l:f32)->vec2f{return textureSampleLevel(vcT,smr,vec2f(atan2(-n.z,n.x)/6.2832+.5,.5-asin(clamp(n.y,-1.,1.))/3.14159),l).rg;}
 fn storm(b:array<vec4f,16>,n:vec3f)->f32{var s=0.;if(b[15].y>0.){let w=wxS(n);s=smoothstep(.65,.78,w.x)*w.y*b[15].y*smoothstep(.8,.7,abs(n.y));}return mix(s,g.wB.w,lwk(b,n));}// deep convection: the coldest, highest cloud tops
 fn cloud(b:array<vec4f,16>,n:vec3f,fp:f32)->f32{
  let td=b[15].w;let p=ry(n,td*.05);let w=fbm(p*3.+vec3f(td*.11,0.,td*.07),4.,.5);// clouds drift and change with game time (days), not wall time
  let f=fbm(p*7.+w.yzw*.04+vec3f(w.x*.6)+vec3f(0.,td*.23,0.),min(lod(fp,7.),mix(8.,11.,g.fx.z)),.56).x;let th=.3-b[11].w*.55;
  let a=smoothstep(th,th+.35,f)*smoothstep(th-.15,th+.6,f);var r=a;
- if(b[15].y>0.){let s=wxS(normalize(n+vn(n*350.).yzw*.0012));let cv=max(smoothstep(.03,.11,s.x-s.z),smoothstep(.46,.62,s.x));r=mix(a,clamp(cv*1.3-.12+(a-.5)*.45,0.,1.),s.y*b[15].y);}// cloud = colder than this spot's clear sky on the last days, or simply very cold; a little warp hides the 20 km pixels
+ if(b[15].y>0.){let s=wxS(normalize(n+vn(n*350.).yzw*.0012));let cv=max(smoothstep(.03,.11,s.x-s.z),smoothstep(.46,.62,s.x));r=mix(a,clamp(cv*1.3-.12+(a-.5)*.45,0.,1.),s.y*b[15].y);}
+  if(g.px.z>0.&&abs(b[12].w-1.)<.1){let nr=smoothstep(.0022,.0002,fp);let s=vph(normalize(n+(vn(n*700.).yzw*.00026+vn(n*1900.).yzw*.0001)*nr),clamp(log2(fp*651.9)-.4,0.,7.));let v=clamp(s.x+(f*.9+.05)*nr*(.15+2.4*s.x*(1.-s.x)),0.,1.);r=mix(r,v,s.y*g.px.z);}// cloud = colder than this spot's clear sky on the last days, or simply very cold; a little warp hides the 20 km pixels
  let k=lwk(b,n);if(k>0.){r=mix(r,clamp(g.wB.x*1.4-.2+(a-.5)*.5,0.,1.),k);}return r;}// real cloud cover from the satellites; the noise only adds the fine detail
+fn rln(x:f32,c:f32,w:f32,f:f32)->f32{let s=max(w,f);let q=(x-c)/(s*.6);return w/s*exp(-q*q);}// a line or gap of width w, softened when thinner than a pixel
 fn ringD(b:array<vec4f,16>,r:f32,fp:f32)->f32{
+ if(abs(b[13].x-1.24)<.001){let q=r*60.27;let f=fp*60.27;if(q<74.6||q>136.9){return 0.;}// Saturn, in thousand km
+  let n=vn(vec3f(q*1.7,.5,.5)).x*.5*clamp(1.-1.7*f,0.,1.)+vn(vec3f(q*7.,1.5,.5)).x*.4*clamp(1.-7.*f,0.,1.)+vn(vec3f(q*31.,2.5,.5)).x*.35*clamp(1.-31.*f,0.,1.);let e=max(f,.05);
+  var d=mix(.12+.07*n+.06*smoothstep(84.,91.,q),mix(.7,.95,smoothstep(97.,104.5,q))+n*mix(.24,.08,smoothstep(100.,106.,q)),smoothstep(92.-e,92.+e,q));
+  d=mix(d,.13+.08*n,smoothstep(117.6-e,117.6+e,q));d=mix(d,mix(.64,.52,smoothstep(122.,130.,q))+.07*n,smoothstep(122.1-e,122.1+e,q));
+  return clamp(d*(1.-rln(q,133.59,.33,f))*(1.-rln(q,117.9,.35,f))*smoothstep(74.6,75.2,q)*smoothstep(136.8+e,136.8-e,q),0.,1.);}
+ if(abs(b[13].x-1.63)<.001){let f=max(fp,.0004);return clamp(rln(r,2.001,.0025,f)+.5*(rln(r,1.637,.0004,f)+rln(r,1.652,.0004,f)+rln(r,1.666,.0004,f)+rln(r,1.75,.0005,f)+rln(r,1.786,.0005,f)+rln(r,1.845,.0004,f)+rln(r,1.863,.0004,f)+rln(r,1.89,.0004,f)),0.,1.);}// Uranus: nine narrow rings
  let w=b[13].y-b[13].x;let x=(r-b[13].x)/w;if(x<0.||x>1.){return 0.;}let px=fp/w;
  var d=.55+.2*sin(x*31.+1.)*clamp(1.-31.*px,0.,1.)+.15*sin(x*87.+2.)*clamp(1.-87.*px,0.,1.)+.1*sin(x*213.)*clamp(1.-213.*px,0.,1.)+.12*vn(vec3f(x*700.,.5,.5)).x*clamp(1.-700.*px,0.,1.);
  d*=smoothstep(0.,.04,x)*smoothstep(1.,.97,x)*mix(.22,1.,smoothstep(.12,.3,x));
  d*=mix(.04,1.,smoothstep(.012,.025,abs(x-.63)))*mix(.15,1.,smoothstep(.002,.006,abs(x-.9)));
  return clamp(d,0.,1.);}
 // optical depth toward the sun (rayleigh, mie) + planet shadow factor
-fn odL(p:vec3f,L:vec3f,top:f32,hr:f32,hm:f32)->vec3f{
- let t=isph(p,L,top).y;let ds=t*.25;var o=vec2f(0.);
- for(var i=0;i<4;i++){let q=p+L*(ds*(f32(i)+.5));o+=exp(-max(length(q)-1.,0.)/vec2f(hr,hm));}
+fn ozo(h:f32,H:f32)->f32{return max(1.-abs(h-.5*H)/(.3*H),0.);}// ozone layer: swallows green and orange light, so low suns turn pink and twilight stays blue
+fn ozB(b:array<vec4f,16>)->vec3f{return select(vec3f(0.),vec3f(.0145,.0425,.002)/(.3*b[11].x),b[12].z>.25);}
+fn msL(b:array<vec4f,16>,m:f32)->vec3f{let s=clamp(m*.893+.107,0.,1.);return (.036+.046*sqrt(b[12].xyz+b[11].y))*select(s,s*(.25+6.25*s),s<.12);}// light that has bounced more than once, by the Sun's height (fitted to Hillaire's table)
+fn odL(p:vec3f,L:vec3f,top:f32,hr:f32,hm:f32)->vec4f{
+ let t=isph(p,L,top).y;let ds=t*.25;var o=vec2f(0.);var z=0.;
+ for(var i=0;i<4;i++){let q=p+L*(ds*(f32(i)+.5));let h=max(length(q)-1.,0.);o+=exp(-h/vec2f(hr,hm));z+=ozo(h,top-1.);}
  let bl=dot(p,L);let sh=select(1.,smoothstep(.985,1.01,length(p-L*bl)),bl<0.);
- return vec3f(o*ds,sh);}
+ return vec4f(o*ds,z*ds,sh);}
 fn sunT(b:array<vec4f,16>,p:vec3f,L:vec3f)->vec3f{
  let H=b[11].x;if(H<=0.){let bl=dot(p,L);return vec3f(select(1.,smoothstep(.985,1.01,length(p-L*bl)),bl<0.));}
- let hr=H*.18;let hm=H*.07;let o=odL(p,L,1.+H,hr,hm);return exp(-(b[12].xyz/hr*o.x+b[11].y/hm*1.1*o.y))*o.z;}
+ let hr=H*.18;let hm=H*.07;let o=odL(p,L,1.+H,hr,hm);return exp(-(b[12].xyz/hr*o.x+b[11].y/hm*1.1*o.y+ozB(b)*o.z))*o.w;}
 struct AT{c:vec3f,t:vec3f};
 fn atmo(b:array<vec4f,16>,ro:vec3f,rd:vec3f,t0:f32,t1:f32,L:vec3f,dt:f32,E:vec3f)->AT{
  let H=b[11].x;let hr=H*.18;let hm=H*.07;let bR=b[12].xyz/hr;let bM=b[11].y/hm;
- let N=i32(mix(7.,12.,g.fx.z));let ds=(t1-t0)/f32(N);var od=vec2f(0.);var sR=vec3f(0.);var sM=vec3f(0.);
- for(var i=0;i<N;i++){let p=ro+rd*(t0+ds*(f32(i)+dt));let d=exp(-max(length(p)-1.,0.)/vec2f(hr,hm))*ds;od+=d*.5;
-  let l=odL(p,L,1.+H,hr,hm);let T=exp(-(bR*(od.x+l.x)+bM*1.1*(od.y+l.y)))*l.z;od+=d*.5;sR+=T*d.x;sM+=T*d.y;}
+ let N=i32(mix(7.,12.,g.fx.z));let ds=(t1-t0)/f32(N);var od=vec2f(0.);var oz=0.;var sR=vec3f(0.);var sM=vec3f(0.);var sS=vec3f(0.);let bO=ozB(b);
+ let ins=t0<1e-6;for(var i=0;i<N;i++){let x=(f32(i)+dt)/f32(N);let p=ro+rd*(t0+(t1-t0)*select(x,x*x,ins));let w=ds*select(1.,2.*x,ins);let r=length(p);let h=max(r-1.,0.);let d=exp(-h/vec2f(hr,hm))*w;let z=ozo(h,H)*w*.5;od+=d*.5;oz+=z;
+  let l=odL(p,L,1.+H,hr,hm);let Tv=exp(-(bR*od.x+bM*1.1*od.y+bO*oz));let T=Tv*exp(-(bR*l.x+bM*1.1*l.y+bO*l.z))*l.w;od+=d*.5;oz+=z;sR+=T*d.x;sM+=T*d.y;sS+=Tv*(bR*d.x+bM*d.y)*msL(b,dot(p,L)/r);}
  let mu=dot(rd,L);let gg=b[11].z;let pR=.0597*(1.+mu*mu);let pM=.0796*(1.-gg*gg)/pow(1.+gg*gg-2.*gg*mu,1.5);
- return AT((sR*bR*pR+sM*bM*pM)*E*3.5,exp(-(bR*od.x+bM*1.1*od.y)));}
+ return AT((sR*bR*pR+sM*bM*pM+sS)*E*3.5,exp(-(bR*od.x+bM*1.1*od.y+bO*oz)));}
+fn jet(la:f32)->f32{let a=abs(la);return exp(-la*la*60.)+.5*cos((a-.41)*26.)*smoothstep(.15,.3,a)*smoothstep(1.25,.8,a);}// Jupiter's winds: fast eastward at the equator, then alternating jets
+fn gasMap(n:vec3f,fp:f32)->vec3f{let la=asin(clamp(n.y,-1.,1.));let lo=atan2(-n.z,n.x);let T=g.mi.x*.04;let f0=fract(T);let f1=fract(T+.5);let w=abs(1.-2.*f0);let v=jet(la)*.012;
+ let k=smoothstep(.004,.0006,fp);var wp=vec2f(0.);var gr=0.;if(k>0.){let q=fbm(n*vec3f(38.,120.,38.)+vec3f(g.mi.x*.01,0.,0.),clamp(log2(.5/(fp*120.))+1.,1.,8.),.55);wp=vec2f(q.y,q.w)*.00002*k;gr=q.x*k;}// closer than the photo's own pixels: fine cloud detail
+ let l=clamp(log2(fp*651.9)-.35,0.,8.);let a=textureSampleLevel(gaT,smr,vec2f((lo+v*(f0-.5)+wp.x)/6.2832+.5,.5-(la+wp.y)/3.14159),l).rgb;let c=textureSampleLevel(gaT,smr,vec2f((lo+v*(f1-.5)+wp.x)/6.2832+.5,.5-(la+wp.y)/3.14159),l).rgb;
+ let m=pow(mix(a,c,w),vec3f(2.2));return mix(vec3f(dot(m,vec3f(.3,.55,.15))),m,1.42)*vec3f(1.1,1.,.88)*.41*(1.+gr*.35);}
 fn gasCol(b:array<vec4f,16>,n:vec3f,fp:f32)->vec3f{
+ if(b[12].w>19.5&&g.px.y>0.){let m=gasMap(n,fp);if(g.px.y>=1.){return m;}return mix(gasNoise(b,n,fp),m,g.px.y);}return gasNoise(b,n,fp);}
+fn gasNoise(b:array<vec4f,16>,n:vec3f,fp:f32)->vec3f{
  let lat=n.y;let t=g.mi.x*b[15].x;let p=ry(n,t*(1.+.25*sin(lat*11.)));
  let w=fbm(p*vec3f(3.,9.,3.)+vec3f(0.,0.,t*.3),lod(fp,9.),.55);
  let bf=b[9].y;let bd=sin(lat*bf+b[9].z*w.x);let bd2=sin(lat*bf*2.7+1.3+b[9].z*1.6*w.x);
@@ -756,7 +787,7 @@ fn aur(ro:vec3f,rd:vec3f,tmax:f32,L:vec3f,dt:f32)->vec3f{
  let ro=qr(q,-b[0].xyz/R);let dn=b[1].x/R;let an=b[1].y/R;let pa=g.mi.w;
  if(b[1].w>1.5){return star(b,ro,rd,rdw,dn,an,pa);}
  let L=normalize(qr(q,g.sun.xyz-b[0].xyz));let E=g.sc.rgb*b[1].z*2.;let V=-rd;
- let dt=fract(52.98*fract(dot(v.p.xy,vec2f(.0671,.00584))));
+ let dt=mix(.5,fract(52.98*fract(dot(v.p.xy,vec2f(.0671,.00584)))),smoothstep(.35,.03,an)*.3+.06);
  let bb=dot(ro,rd);let tc=max(-bb,0.);let bm=length(ro+rd*tc);let fpc=max(tc,1e-7)*pa;
  let gas=b[1].w>.5;
  // distant body: sub-pixel disc
@@ -771,51 +802,58 @@ fn aur(ro:vec3f,rd:vec3f,tmax:f32,L:vec3f,dt:f32)->vec3f{
  if(hm>0.){let ct=(an-hm)*(dn+1.+hm);let d2=bb*bb-ct;
   if(d2>0.){let sq=sqrt(d2);let te=select(ct/(-bb+sq),0.,ct<0.);let tx=-bb+sq;
    if(tx>0.&&hm/(max(te,1e-7)*pa)>.6){var t=te;var hit=true;let fm=max(te*pa,hm*.02);
-    OCM=mix(5.,7.,g.fx.z);var cv=false;var dl=1.;for(var i=0;i<72;i++){let p=ro+rd*t;let r=length(p);let d=r-1.-terr(b,p/r,fm*4.).h;dl=d;if(d<t*pa*.35){cv=true;break;}t+=d*.55;if(t>tx){hit=false;break;}}
-    if(hit&&!cv&&dl>t*pa*3.){hit=false;}// ran out of steps still clear of the ground: that is sky skimming the horizon, not ground (no false band above the horizon)
+    OCM=mix(5.,7.,g.fx.z);var cv=false;var dl=1.;let mapd=b[12].w>.5&&b[12].w<3.5;let lo=select(fm*4.,select(4e-5,9e-6,b[12].w<1.5),mapd);var tp=te;let ns=select(56,96,g.fx.z>.5);for(var i=0;i<ns;i++){let p=ro+rd*t;let r=length(p);let fg=select(lo,clamp(t*pa*1.5,lo,fm*4.),mapd);let d=r-1.-hgt(b,p/r,fg);dl=d;
+      if(d<t*pa*.35){cv=true;if(d<0.&&mapd){var a0=tp;var a1=t;for(var j=0;j<6;j++){let m=(a0+a1)*.5;let q=ro+rd*m;let s=length(q);if(s-1.-hgt(b,q/s,fg)<0.){a1=m;}else{a0=m;}}t=a1;}break;}// went under a ridge: halve back to its surface
+      tp=t;let fi=f32(i)/f32(ns);t+=max(d*mix(.55,.95,fi),t*pa*(.5+4.*fi));if(t>tx){hit=false;break;}}
+    if(hit&&!cv&&dl>t*pa*3.&&bm>1.){hit=false;}// ran out of steps still clear of the ground: that is sky skimming the horizon, not ground (no false band above the horizon)
     tS=select(-1.,t,hit);if(hit){cov=1.;}OCM=16.;}}}
  var acc=vec4f(0.);var tD=1e30;let ringOn=b[13].y>0.;let fpS=max(tS,1e-7)*pa;
  // ---- surface ----
  if(tS>0.){let p=ro+rd*tS;let n=normalize(p);var N=n;var col:vec3f;var spec=0.;var em=vec3f(0.);var rough=.3;
   if(gas){col=gasCol(b,n,fpS);}else{
-   let T=terr(b,n,fpS);N=normalize(n-(T.n-dot(T.n,n)*n));let mm=b[12].w;
+   var T=terr(b,n,fpS);let mm=b[12].w;if(mm>1.5&&mm<2.5&&fpS<4e-5){let cs=1.16e4;let c=crats(n*cs,clamp(log2(.5/(fpS*cs))/1.26,0.,5.));T.n+=c.yzw*.34*smoothstep(4e-5,1e-5,fpS);}N=normalize(n-(T.n-dot(T.n,n)*n));
    let m=fbm(n*b[5].w*1.1+vec3f(5.1),5.,.5).x;let ol=select(b[3].w,0.,T.m>.5&&mm<1.5);let hr=T.h/max(b[4].w,1e-6);
    var wat=ol>-5.&&T.f<ol;var A=vec4f(0.);if(mm>.5){A=albedo(mm,n,fpS,g.hA.xyz+rd*tS);}
-   if(A.w>.5){if(T.m<.5){wat=A.b>A.r*1.2&&A.b>A.g*.85&&dot(A.rgb,vec3f(.3,.6,.1))<.07;N=n;}let gs=b[5].w*3000.;let go=clamp(lod(fpS,gs),0.,7.);col=select(mix(vec3f(dot(A.rgb,vec3f(.3,.55,.15))),A.rgb,1.25)*.85,A.rgb*select(1.7,1.25,mm>2.5),mm>1.5)*(1.+.45*fbm(n*gs,go,.55).x*min(go*.5,1.)*select(1.,.1,A.w>1.9));// ground grain where the photo runs out of pixels
-   if(wat&&mm<1.5){spec=b[14].w;}else{wat=false;}}
+   if(A.w>.5){if(T.m<.5){wat=A.b>A.r*1.2&&A.b>A.g*.85&&dot(A.rgb,vec3f(.3,.6,.1))<.07;N=n;}else if(mm<1.5){let land=A.g>A.b*1.2||A.r>A.b*1.15;let lake=A.b>A.g*.9&&A.b>A.r*1.15&&dot(A.rgb,vec3f(.3,.6,.1))<.03&&dot(T.n,T.n)<5e-2;wat=T.f<-.012||(T.f<=.0005&&!land)||lake;}let gs=b[5].w*3000.;let go=clamp(lod(fpS,gs),0.,7.);col=select(mix(vec3f(dot(A.rgb,vec3f(.3,.55,.15))),A.rgb,mix(1.12,.72,smoothstep(2e-5,8e-4,fpS)))*mix(.85,.8,smoothstep(2e-5,8e-4,fpS)),A.rgb*select(select(vec3f(2.5),mix(vec3f(.86,1.,.73),vec3f(1.04,.94,.6),smoothstep(5e-5,8e-4,fpS)),mm>2.5),vec3f(1.1),mm>4.5),mm>1.5)*(1.+.45*fbm(n*gs,go,.55).x*min(go*.5,1.)*select(1.,.1,A.w>1.9));// ground grain where the photo runs out of pixels
+   if(wat&&mm<1.5){spec=b[14].w;}else{wat=false;}
+   if(mm<1.5&&!wat){col*=mix(vec3f(1.),vec3f(.92,1.04,.9),smoothstep(5e-5,6e-4,fpS));}
+   if(mm>2.5&&mm<3.5){let sl=length(T.n);let k=smoothstep(.3,1.1,sl)*smoothstep(5e-4,1e-4,fpS);if(k>.001){let g0=max(dot(col,vec3f(.3,.55,.15)),.01);let st=vn(vec3f(T.h*1.3e4,1.5,.5)).x*.5+vn(vec3f(T.h*4.1e4,2.5,.5)).x*.4*clamp(1.6-fpS*4.1e4,0.,1.);let ro2=fbm(p*2.6e4,clamp(log2(.5/(fpS*2.6e4))+1.,1.,5.),.55).x;col=mix(col,vec3f(1.32,.93,.66)*g0,k*.35)*mix(1.,clamp(.115/g0,.35,1.5),k*.85)*(1.+(st*.3+ro2*.45)*k);}}
+   if(mm<1.5&&!wat&&T.m>.5){col=mix(col,pow(max(col,vec3f(0.)),vec3f(.86))*.92,smoothstep(8e-5,1e-5,fpS));let sl=length(T.n);if(sl>.45&&fpS<6e-5){let k=smoothstep(.45,1.5,sl)*smoothstep(6e-5,2e-5,fpS);let f=fbm(p*8e4,clamp(log2(.5/(fpS*8e4))+1.,1.,5.),.55).x;let g0=dot(col,vec3f(.3,.55,.15));col=mix(col,g0*vec3f(1.04,1.,.95),k*.45)*(1.+f*1.1*k);}}}
    else if(wat){col=b[5].xyz*mix(1.,.45,smoothstep(0.,.25,ol-T.f));spec=b[14].w;}
    else{col=mix(b[3].xyz,b[4].xyz,smoothstep(-.12,.12,m*b[8].z+hr*.22-.1))*(1.+T.c*1.5);
     if(ol>-5.){col=mix(col,b[6].xyz,smoothstep(.55,.75,hr)*.8);col=mix(b[4].xyz*1.1,col,smoothstep(0.,.03,T.f-ol));}}
    if(wat){let tt=g.mi.x;var wv=vn(n*6000.+vec3f(tt*.5)).yzw*.004;wv+=vn(n*1.5e5+vec3f(tt*1.3,tt*.7,0.)).yzw*.003*(1.-smoothstep(1e-6,4e-5,fpS));wv+=vn(n*6e5+vec3f(0.,tt*2.1,tt*1.6)).yzw*.002*(1.-smoothstep(3e-7,1e-5,fpS));N=normalize(n+wv-dot(wv,n)*n);rough=clamp(.07+fpS*3e3,.07,.5);}
    let cl=b[6].w;if(cl<1.5&&A.w<.5){let k=smoothstep(cl,cl+.03,abs(n.y)+m*.06);col=mix(col,b[6].xyz,k);spec*=1.-k;}
    let aa=b[7].w;
-   if(aa>0.){let r1=1.-abs(vn(n*b[5].w*5.+vec3f(3.3)).x);let r2=1.-abs(vn(n*b[5].w*17.+vec3f(1.1)).x);col=mix(col,b[7].xyz,clamp(aa*(pow(r1,40.)+.6*pow(r2,70.)+.25*smoothstep(.3,.7,m)),0.,1.));}
-   if(aa<0.){let f=fbm(n*b[5].w*3.+vec3f(9.),5.,.55).x;col=mix(col,b[7].xyz,smoothstep(.18,.38,f)*min(-aa,1.));em+=vec3f(1.,.32,.05)*smoothstep(.46,.56,f)*3.*-aa;}
+   if(aa>0.&&A.w<.5){let r1=1.-abs(vn(n*b[5].w*5.+vec3f(3.3)).x);let r2=1.-abs(vn(n*b[5].w*17.+vec3f(1.1)).x);col=mix(col,b[7].xyz,clamp(aa*(pow(r1,40.)+.6*pow(r2,70.)+.25*smoothstep(.3,.7,m)),0.,1.));}
+   if(aa<0.&&A.w<.5){let f=fbm(n*b[5].w*3.+vec3f(9.),5.,.55).x;col=mix(col,b[7].xyz,smoothstep(.18,.38,f)*min(-aa,1.));em+=vec3f(1.,.32,.05)*smoothstep(.46,.56,f)*3.*-aa;}
    if(b[10].w>0.&&!wat&&mm>.5&&mm<1.5){let nl=nlight(n,fpS);if(nl>=0.){let nt=smoothstep(.08,-.18,dot(n,L));let zd=log2(6.2832/(256.*fpS));let k=smoothstep(7.5,11.,zd);let lu=dot(A.rgb,vec3f(.3,.55,.15));let sat=max(A.r,max(A.g,A.b))-min(A.r,min(A.g,A.b));let urb=smoothstep(.03,.12,lu)*smoothstep(.1,.03,sat);let LS=select(2.4e5,1.2e6,zd>15.);let pc=n*LS;let ci=floor(pc);let fr=pc-ci;let hh=hu(vec3i(ci));let lp=vec3f(f32(hh&255u),f32((hh>>8u)&255u),f32((hh>>16u)&255u))*(1./255.);let px=fpS*LS;let pt=smoothstep(.2+px*.5,0.,length(fr-lp))*step(.5,f32(hh>>24u)*(1./255.));let sp=mix(pt*2.5,.15,smoothstep(.25,.9,px));em+=vec3f(1.,.66,.33)*pow(nl,1.3)*mix(1.,(.05+2.6*urb)*(.06+1.5*sp),k*select(0.,1.,A.w>.5))*b[10].w*.17*mix(2.5,1.,smoothstep(4.,8.,zd))*nt;}}
    if(b[10].w>0.&&!wat&&!(mm>.5&&mm<1.5&&nlight(n,fpS)>=0.)){let ci=fbm(n*70.,6.,.6).x;em+=vec3f(1.,.62,.28)*smoothstep(.3,.6,ci)*smoothstep(-.05,.3,select(m,.3,A.w>.5))*b[10].w*.06*smoothstep(.08,-.18,dot(n,L))*select(smoothstep(.03,.1,T.f-ol),1.,A.w>.5);}}
   var sT=sunT(b,p,L)*ecl(b[0].xyz+qr(b[2],p*R));if(SHB.p.x>.5&&v.id==u32(SHB.p.w)){sT*=shad(b[0].xyz+qr(b[2],p*R+n*SHB.p.y*1.5));}
+  if(g.fx.z>.5&&b[12].w>.5&&b[12].w<3.5&&fpS<4e-4&&!gas&&hm>0.){let se=dot(n,L);if(se>-.02&&se<.6){sT*=mix(tshad(b,p,L,fpS,select(hm,.0029,b[12].w<1.5)),1.,smoothstep(.45,.6,se)*.8+.2*smoothstep(2e-4,4e-4,fpS));}}
   if(ringOn&&abs(L.y)>1e-4){let tr=-p.y/L.y;if(tr>0.){let rq=p+L*tr;sT*=1.-ringD(b,length(rq.xz),.01)*b[13].z*.9;}}
   if(b[11].w>0.){let ch=b[15].z;sT*=1.-.7*cloud(b,normalize(p+L*(ch/max(dot(n,L),.15))),.01);}
   let ndl=dot(N,L);let gdl=dot(n,L);
   let day=smoothstep(-.12,.25,gdl);let thin=dot(b[12].xyz,vec3f(1.))<1e-4;// airless: Moon, Mercury...
-  let skyC=select(normalize(b[12].xyz+vec3f(1e-4))*.75+vec3f(.25),vec3f(.55,.6,.7),thin);
-  let hemi=mix(vec3f(.04,.05,.07),skyC,.5+.5*dot(N,n))*select(.09,.085,thin);// hemisphere fill: sky from above, dim bounce from below (keeps shadows readable)
-  let Lr=normalize(n*.55-(L-n*gdl));let rim=max(dot(N,Lr),0.)*select(.05,.06,thin);// soft cool fill from the side away from the Sun
+  let skyC=select(normalize(b[12].xyz+vec3f(1e-4))*.75+vec3f(.25),vec3f(.62,.6,.57),thin);
+  let hemi=mix(vec3f(.04,.05,.07),skyC,.5+.5*dot(N,n))*select(.09,.05,thin);// hemisphere fill: sky from above, dim bounce from below (keeps shadows readable)
+  let Lr=normalize(n*.55-(L-n*gdl));let rim=max(dot(N,Lr),0.)*select(.05,.025,thin);// soft cool fill from the side away from the Sun
   var c=col*E*max(ndl,0.)*smoothstep(-.03,.08,gdl)*sT+col*E*(.0025+b[12].xyz*.3*smoothstep(-.2,.3,gdl))+col*E*(hemi+vec3f(.55,.7,1.)*rim)*day;
   if(spec>0.){let Hh=normalize(L+V);let nh=max(dot(N,Hh),0.);let a2=rough*rough*rough*rough;let dd=nh*nh*(a2-1.)+1.;
    let F=.02+.98*pow(1.-max(dot(V,Hh),0.),5.);c+=E*sT*spec*a2/(PI*dd*dd)*F*.25*max(ndl,0.)/max(dot(N,V),.15);
-   let Rr=reflect(rd,N);let el=clamp(dot(Rr,n),0.,1.);let skyR=E*skyC*mix(.15,.05,sqrt(el))*day+E*.0012;let Fw=.02+.98*pow(1.-max(dot(normalize(n+N),V),0.),5.);c=mix(c,skyR,clamp(Fw,0.,1.)*.85)+E*vec3f(.003,.011,.016)*day*sT*(1.-Fw);}// water mirrors the sky, more at grazing angles
+   let Rr=reflect(rd,N);let el=clamp(dot(Rr,n),0.,1.);let skyR=E*mix(vec3f(.30,.34,.38),vec3f(.03,.06,.12),sqrt(el))*day*mix(vec3f(1.),(sT+vec3f(.02,.012,.012))/(max(sT.r,max(sT.g,sT.b))+.02),.8*(1.-smoothstep(0.,.35,gdl)))+E*.0012;let Fw=.02+.98*pow(1.-max(dot(normalize(n+N),V),0.),5.);c=mix(c,skyR,clamp(Fw,0.,1.)*.85)+E*vec3f(.003,.011,.016)*day*sT*(1.-Fw);}// water mirrors the sky, more at grazing angles
   acc=vec4f(c+em,1.)*cov;tD=tS;}
  // ---- clouds ----
  if(b[11].w>0.){let ch=b[15].z;let cc=(an-ch)*(dn+1.+ch);let dd=bb*bb-cc;
   if(dd>0.){let sq=sqrt(dd);let t=select(select(cc/(-bb+sq),1e30,bb>0.),-bb+sq,cc<0.);
-   if(t<1e29&&t>0.&&(tS<0.||t<tS)){let pc=ro+rd*t;let nc=normalize(pc);let st=storm(b,nc);var a=max(cloud(b,nc,t*pa)*.9,st*.97);
-    let rel=1.;let dk=max(st,lwk(b,nc)*g.wB.y*.7);let thk=select(mix(1.,1.15+st*.2,a),mix(1.,.5-dk*.3,a*a),an<ch);// thick clouds: bright tops from above, grey bellies from below; storms darker still
+   if(t<1e29&&t>0.&&(tS<0.||t<tS)){let pc=ro+rd*t;let nc=normalize(pc);let st=storm(b,nc);let pv=select(0.,g.px.z*vph(nc,2.).y,g.px.z>0.);var a=max(cloud(b,nc,t*pa)*mix(.9,.97,pv),st*.97*(1.-pv));
+    var rel=1.;if(pv>0.&&an>ch){let nl0=dot(nc,L);let tl=L-nc*nl0;let ln=length(tl);if(ln>.05){let e=.0022+.004*(1.-max(nl0,0.));let lv=clamp(log2(t*pa*651.9)-.4,.6,7.);let h0=vph(nc,lv).x;let h1=vph(normalize(nc+tl/ln*e),lv).x;rel=mix(1.,clamp(1.+(h0-h1)*1.3*ln,.45,1.35),pv);}}// tops facing the Sun are brighter, the far side falls into shade
+     let dk=max(st,lwk(b,nc)*g.wB.y*.7);let thk=select(mix(1.,1.15+st*.2,a),mix(1.,.5-dk*.3,a*a),an<ch);// thick clouds: bright tops from above, grey bellies from below; storms darker still
     a=1.-pow(1.-a,1./max(abs(dot(nc,rd)),.4));let nl=dot(nc,L);
     var lt=vec3f(0.);if(st>.05&&g.wD.w<.99){let cp=nc*90.;let ci=floor(cp);let h=hu(vec3i(ci)+vec3i(0,0,i32(floor(g.mi.x*9.))*7919));let lp=vec3f(f32(h&255u),f32((h>>8u)&255u),f32((h>>16u)&255u))*(1./255.);
      let ld=length(cp-ci-.5-(lp-.5)*.12)*2.;lt=vec3f(.75,.8,1.)*(exp(-ld*ld*9.)*1.6+(1.-smoothstep(.4,1.,ld))*.25)*step(f32(h>>24u)*(1./255.),.02*st*(1.-g.wD.w));}// lightning: storm cells flicker, seen best on the night side
     lt+=vec3f(.7,.75,1.)*g.wD.x*lwk(b,nc)*select(0.,.6,an<ch);// a flash lights the cloud deck from below
-    let cc2=vec3f(1.)*E*(max(nl,0.)*.9*rel*thk+.1*smoothstep(-.2,.2,nl))*sunT(b,pc,L)*ecl(b[0].xyz+qr(b[2],pc*R))+E*.01+lt;
+    let cc2=mix(vec3f(1.),vec3f(.86,.93,1.04),pv)*E*(max(nl,0.)*.9*rel*thk+.1*smoothstep(-.2,.2,nl))*sunT(b,pc,L)*ecl(b[0].xyz+qr(b[2],pc*R))+E*(vec3f(.05,.062,.08)*smoothstep(-.15,.3,nl)+.004)+lt;
     acc=vec4f(cc2*a,a)+(1.-a)*acc;tD=min(tD,t);}}}
  // ---- rings ----
  var rC=vec4f(0.);var tR=-1.;
@@ -823,12 +861,12 @@ fn aur(ro:vec3f,rd:vec3f,tmax:f32,L:vec3f,dt:f32)->vec3f{
   if(tR>0.&&(tS<0.||tR<tS)){let pr=ro+rd*tR;let x=length(pr.xz);let d=ringD(b,x,tR*pa/max(abs(rd.y),.05))*b[13].z;
    if(d>.001){let bl=dot(pr,L);let sh=select(1.,smoothstep(.97,1.01,length(pr-L*bl)),bl<0.);
     let lit=L.y*ro.y>0.;let il=select((1.-d)*.6+.08,1.,lit)*(.25+.75*sqrt(abs(L.y)));
-    let rc=b[14].xyz*(.75+.5*vn(vec3f(x*37.,.5,.5)).x);rC=vec4f(rc*E*il*sh*(.8+.5*pow(max(dot(rd,L),0.),6.))*d,d);}}}
+    let rc=b[14].xyz*(.92+.16*vn(vec3f(x*37.,.5,.5)).x);rC=vec4f(rc*E*il*sh*(.8+.5*pow(max(dot(rd,L),0.),6.))*d,d);}}}
  // ---- atmosphere + composition ----
  let H=b[11].x;var tA=vec2f(1e30,-1e30);if(H>0.){tA=isph(ro,rd,1.+H);}
  let atm=tA.y>0.&&tA.x<tA.y;let t0=max(tA.x,0.);let t1=select(tA.y,min(tA.y,tS),tS>0.);
  if(rC.a>0.&&atm&&tR>(t0+t1)*.5){acc=rC+(1.-rC.a)*acc;rC=vec4f(0.);tD=min(tD,tR);}
- if(atm&&t1>t0){let A0=atmo(b,ro,rd,t0,t1,L,dt,E);let A=AT(A0.c*ecl(b[0].xyz+qr(b[2],(ro+rd*(t0+t1)*.5)*R)),A0.t);let veil=clamp(dot(A.c,vec3f(.3,.5,.2))*5.,0.,1.);acc=vec4f(A.c+A.t*acc.rgb,1.-(1.-acc.a)*dot(A.t,vec3f(.3333))*(1.-veil));if(t0>1e-6){tD=min(tD,t0);}}// daylit sky drowns out the stars; inside the air the depth stays at the ground, so buildings in front are not hidden
+ if(atm&&t1>t0){let A0=atmo(b,ro,rd,t0,t1,L,dt,E);let A=AT(A0.c*ecl(b[0].xyz+qr(b[2],(ro+rd*(t0+t1)*.5)*R)),A0.t);let veil=clamp(dot(A.c,vec3f(.3,.5,.2))*22.,0.,1.);acc=vec4f(A.c+A.t*acc.rgb,1.-(1.-acc.a)*dot(A.t,vec3f(.3333))*(1.-veil));if(t0>1e-6){tD=min(tD,t0);}}// daylit sky drowns out the stars; inside the air the depth stays at the ground, so buildings in front are not hidden
  if(b[10].w>0.){acc=vec4f(acc.rgb+aur(ro,rd,select(1e9,tS,tS>0.),L,dt)*AUK,acc.a);}
  if(rC.a>0.){acc=rC+(1.-rC.a)*acc;tD=min(tD,tR);}
  if(acc.a<.002&&max(acc.r,max(acc.g,acc.b))<.0004){discard;}
@@ -839,12 +877,15 @@ fn aur(ro:vec3f,rd:vec3f,tmax:f32,L:vec3f,dt:f32)->vec3f{
 struct CV{@builtin(position) p:vec4f,@location(0) n:vec3f,@location(1) u:vec3f,@location(2) q:vec4f,@location(3) @interpolate(flat) c:vec4f,@location(4) @interpolate(flat) L:vec3f,@location(5) @interpolate(flat) E:vec3f,@location(6) w:vec3f,@location(7) @interpolate(flat) sl:u32};
 fn cityW(o:vec3f,hr:f32,bo:vec3f,i:u32)->vec3f{let A=TLB[i*2u];let C=TLB[i*2u+1u];let b=BD[u32(C.w)].d;let R=b[0].w;let n=normalize(A.xyz+o);
  let hm=max(b[4].w+b[8].x*.3/max(b[8].y,1.),select(0.,select(.013,.017,b[12].w>2.5),b[12].w>1.5&&b[12].w<3.5));
- OCM=mix(5.,7.,g.fx.z);let h=terr(b,normalize(A.xyz+o+bo),hm*.08).h*R;return C.xyz+qr(b[2],o+n*(h+hr));}
+ OCM=mix(5.,7.,g.fx.z);let h=hgt(b,normalize(A.xyz+o+bo),select(hm*.08,9e-6,b[12].w<1.5))*R;return C.xyz+qr(b[2],o+n*(h+hr));}
 @vertex fn vsCH(@location(0) o:vec3f,@location(1) hr:f32,@location(4) bo:vec4f,@builtin(instance_index) i:u32)->@builtin(position) vec4f{return HMB.m*vec4f(cityW(o,hr,bo.xyz,i),1.);}
 @vertex fn vsCS(@location(0) o:vec3f,@location(1) hr:f32,@location(4) bo:vec4f,@builtin(instance_index) i:u32)->@builtin(position) vec4f{return SHB.m*vec4f(cityW(o,hr,bo.xyz,i),1.);}
 fn shad(w:vec3f)->f32{if(SHB.p.x<.5||g.wC.w*g.wB.x>.98){return 1.;}let c=SHB.m*vec4f(w,1.);let uv=c.xy*vec2f(.5,-.5)+.5;let e=max(abs(c.x),abs(c.y));if(e>=1.||c.z<=0.||c.z>=1.){return 1.;}
  let tx=1./2048.;var s=0.;for(var y=-1;y<=1;y++){for(var x=-1;x<=1;x++){s+=textureSampleCompareLevel(shT,shS,uv+vec2f(f32(x),f32(y))*tx,c.z-.0004);}}
  return mix(mix(s/9.,1.,smoothstep(.85,1.,e)),1.,g.wC.w*g.wB.x);}// overcast: no hard sun shadows
+fn haze(b:array<vec4f,16>,ro:vec3f,rd:vec3f,d:f32,L:vec3f,E:vec3f,c:vec3f)->vec3f{let H=b[11].x;if(H<=0.){return c;}let hr=H*.18;let hm=H*.07;let h0=max(length(ro)-1.,0.);let h1=max(length(ro+rd*d)-1.,0.);let pm=ro+rd*d*.5;let h2=max(length(pm)-1.,0.);
+ let dR=(exp(-h0/hr)+4.*exp(-h2/hr)+exp(-h1/hr))/6.;let dM=(exp(-h0/hm)+4.*exp(-h2/hm)+exp(-h1/hm))/6.;let bR=b[12].xyz/hr;let bM=b[11].y/hm;let ex=bR*dR+bM*1.1*dM;let T=exp(-ex*d);
+ let mu=dot(rd,L);let gg=b[11].z;let pR=.0597*(1.+mu*mu);let pM=.0796*(1.-gg*gg)/pow(1.+gg*gg-2.*gg*mu,1.5);return c*T+((bR*dR*pR+bM*dM*pM)*sunT(b,pm,L)+(bR*dR+bM*dM)*msL(b,dot(normalize(pm),L)))*E*3.5*(1.-T)/max(ex,vec3f(1e-6));}
 struct PV{@builtin(position) p:vec4f,@location(0) uv:vec2f,@location(1) w:vec3f,@location(2) @interpolate(flat) sl:u32,@location(3) @interpolate(flat) fa:f32};
 fn photoW(o:vec3f,i:u32)->vec3f{let A=TLB[i*2u];let C=TLB[i*2u+1u];let b=BD[u32(C.w)].d;let R=b[0].w;let n=normalize(A.xyz+o);
  let hm=max(b[4].w+b[8].x*.3/max(b[8].y,1.),select(0.,select(.013,.017,b[12].w>2.5),b[12].w>1.5&&b[12].w<3.5));OCM=mix(5.,7.,g.fx.z);let h=terr(b,n,hm*.08).h*R;// our terrain doubles real relief: lift the mesh by the real ground height so its streets sit on our ground and buildings keep their height
@@ -857,7 +898,7 @@ fn photoW(o:vec3f,i:u32)->vec3f{let A=TLB[i*2u];let C=TLB[i*2u+1u];let b=BD[u32(
  let up=normalize(qr(q,v.w-b[0].xyz));let L=normalize(qr(q,g.sun.xyz-b[0].xyz));let gdl=dot(up,L);let E=g.sc.rgb*b[1].z*2.;let day=smoothstep(-.12,.25,gdl);
  let skyC=normalize(b[12].xyz+vec3f(1e-4))*.75+vec3f(.25);// the photo already holds its light and shade: scale it by the sunlight that reaches it
  var col=al*E*(.95*smoothstep(-.04,.22,gdl)*sunT(b,up,L)+.03*day+.002);
- return vec4f(col,1.);}
+  let dl=length(v.w);return vec4f(haze(b,qr(q,-b[0].xyz)/R,qr(q,v.w/dl),dl/R,L,E,col),1.);}
 @vertex fn vsC(@location(0) o:vec3f,@location(1) hr:f32,@location(2) nr:vec4f,@location(3) cl:vec4f,@location(4) bo:vec4f,@builtin(instance_index) i:u32)->CV{
  let A=TLB[i*2u];let C=TLB[i*2u+1u];let sl=u32(C.w);let b=BD[sl].d;let n=normalize(A.xyz+o);
  let wp=cityW(o,hr,bo.xyz,i);let L=normalize(qr(qc(b[2]),g.sun.xyz-b[0].xyz));
@@ -897,8 +938,7 @@ fn photoW(o:vec3f,i:u32)->vec3f{let A=TLB[i*2u];let C=TLB[i*2u+1u];let b=BD[u32(
  let gdl=dot(up,L);let ndl=max(dot(N,L),0.);let sT=sunT(b,up,L)*shad(v.w+qr(b[2],N)*SHB.p.y*2.);
  let skyC=normalize(b[12].xyz+vec3f(1e-4))*.75+vec3f(.25);let hemi=mix(vec3f(.04,.05,.07),skyC,.5+.5*ud)*.09;let day=smoothstep(-.12,.25,gdl);
  var col=al*E*ndl*smoothstep(-.03,.08,gdl)*sT+al*E*(.0025*mix(.3,1.,day)+b[12].xyz*.3*smoothstep(-.2,.3,gdl))+al*E*hemi*day*1.5+em;
- let d=length(v.w);let f=1.-exp(-d/(R*.02));col=mix(col,E*skyC*.05*day,f*.8);
- return vec4f(col,1.);}
+ let d=length(v.w);let qv=qc(b[2]);return vec4f(haze(b,qr(qv,-b[0].xyz)/R,qr(qv,v.w/d),d/R,L,E,col),1.);}
 // ================= SDF UBER-SHADER (stations, asteroids, comets, ship) =================
 // Inst: a=center(cam-rel m),halfSize | q=orientation | b=type(0 rock,1 station,2 comet,3 ship,4 tail),seed,light,param
 struct VS{@builtin(position) p:vec4f,@location(0) @interpolate(flat) id:u32,@location(1) @interpolate(flat) im:f32};
@@ -976,6 +1016,12 @@ fn slab(ro:vec3f,rd:vec3f)->vec2f{let iv=1./rd;let a=(-1.-ro)*iv;let c=(1.-ro)*i
  let nl=max(dot(n,L),0.);let hh=normalize(L+V);
  let c=al*E*nl*sh+al*E*.012*(.6+.4*n.y)+E*sh*sp*pow(max(dot(n,hh),0.),60.)*nl*.5+em;
  return FO(vec4f(c,1.),zdep(t*sc,rdw));}
+struct MV{@builtin(position) p:vec4f,@location(0) uv:vec2f,@location(1) n:vec3f,@location(2) w:vec3f,@location(3) @interpolate(flat) i:u32};
+@vertex fn vsM(@location(0) o:vec3f,@location(1) n:vec4f,@location(2) uv:vec2f,@builtin(instance_index) i:u32)->MV{let s=IN[i];let w=s.a.xyz+qr(s.q,o);return MV(g.vp*vec4f(w,1.),uv,qr(s.q,n.xyz),w,i);}
+@fragment fn fsM(v:MV)->@location(0) vec4f{let s=IN[v.i];let al=pow(textureSample(phT,phS,v.uv).rgb,vec3f(.76));let V=-normalize(v.w);var N=normalize(v.n);if(dot(N,V)<0.){N=-N;}let L=normalize(g.sun.xyz-v.w);let E=g.sc.rgb*s.b.z*2.;let nl=max(dot(N,L),0.);let H=normalize(L+V);
+ var c=al*E*nl*.92+E*(.05+.25*pow(1.-max(dot(N,V),0.),4.))*pow(max(dot(N,H),0.),70.)*nl*1.6+al*E*.01;
+ if(g.oA.w>0.){let ev=g.oA.xyz-v.w;let ed=length(ev);if(ed<g.oA.w*3.){let up=-ev/ed;let k=(g.oA.w/ed)*(g.oA.w/ed);let day=smoothstep(-.15,.6,dot(up,normalize(g.sun.xyz-g.oA.xyz)));c+=al*g.sc.rgb*vec3f(.5,.66,.9)*.42*k*day*(.5-.5*dot(N,up));}}// blue-white light from the sunlit Earth below
+ return vec4f(c,1.);}
 // comet tail: additive volumetric in the same instanced-box framework (local +z = anti-sun)
 @fragment fn fsT(v:VS)->@location(0) vec4f{
  let s=IN[v.id];let rdw=ray(v.p.xy);let qi=qc(s.q);let ro=qr(qi,-s.a.xyz)/s.a.w;let rd=qr(qi,rdw);
@@ -998,7 +1044,9 @@ fn slab(ro:vec3f,rd:vec3f)->vec2f{let iv=1./rd;let a=(-1.-ro)*iv;let c=(1.-ro)*i
  let ns=fbm(rd*3.,7.,.55);let du=fbm(rd*7.+vec3f(2.),6.,.55).x;
  var c=(vec3f(.42,.45,.6)*band*(.6+ns.x*.8)+vec3f(.9,.7,.45)*core*band*1.5)*.012*(1.-smoothstep(-.05,.25,du)*band*.85);
  c+=vec3f(.5,.15,.25)*smoothstep(.15,.6,fbm(rd*2.2+vec3f(7.),5.,.5).x)*.0025+vec3f(.1,.25,.5)*smoothstep(.2,.6,fbm(rd*1.7+vec3f(3.),5.,.5).x)*.002;
- let a=abs(rd);var mi=2u;var uv=rd.xy/a.z;
+ if(g.px.x>0.){let e=vec3f(rd.x,-rd.y*.39779-rd.z*.91748,rd.y*.91748-rd.z*.39779);// game (ecliptic) -> equatorial
+   let t=pow(textureSampleLevel(mwT,smr,vec2f(.5-atan2(e.y,e.x)/6.2832,.5-asin(clamp(e.z,-1.,1.))/3.14159),log2(max(g.mi.w*651.9,1.))).rgb,vec3f(2.2));c=mix(c,max(t-vec3f(.006),vec3f(0.))*.085,g.px.x);}
+  let a=abs(rd);var mi=2u;var uv=rd.xy/a.z;
  if(a.x>=a.y&&a.x>=a.z){mi=0u;uv=rd.yz/a.x;}else if(a.y>=a.z){mi=1u;uv=rd.xz/a.y;}
  let fc=i32(mi)+select(0,3,rd[mi]<0.);
  let pu=g.mi.w*(1.+.7*dot(uv,uv));
@@ -1061,10 +1109,18 @@ fn ssao(p:vec2i,mx:vec2i)->f32{let d0=textureLoad(dep,p,0);if(d0<=0.){return 1.;
      else{let hw=max(.0009/(1.+fl*.5),px*.6);rs+=smoothstep(hw,0.,abs(ax))*smoothstep(-.002,.01,ay)*smoothstep(.06,.015,ay)*(.3+fl*.15);}}}
    rsA=clamp(rs*k*smoothstep(.97,.75,abs(el)),0.,1.)*select(.22,.8,sn);}
   c+=vec3f(.8,.85,1.)*g.wD.x*k*.12/max(g.mi.z,1e-3);}// lightning lights up everything
- c*=g.mi.z;c=clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),vec3f(0.),vec3f(1.));
+ c*=g.mi.z*g.vd.rgb;c=clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),vec3f(0.),vec3f(1.));
  if(rsA>0.){c=mix(c,vec3f(.62,.66,.72)*(.3+.7*g.wD.z),rsA);}// rain and snow drawn on the final image: visible by day and night
  let uv=f.xy*g.res.zw-.5;c*=1.-dot(uv,uv)*.35;
  c=pow(c,vec3f(1./2.2))+(hf(vec3i(ip,7))-.5)/255.;return vec4f(c,1.);}
+@group(1)@binding(8) var ldT:texture_2d<f32>;
+fn lu(c:vec3f)->f32{return dot(c,vec3f(.299,.587,.114));}
+@fragment fn fsAA(@builtin(position) f:vec4f)->@location(0) vec4f{let mx=vec2i(g.res.xy)-1;let p=vec2i(f.xy);let c=textureLoad(ldT,p,0).rgb;
+ let hw=max(max(textureLoad(dep,clamp(p+vec2i(1,0),vec2i(0),mx),0),textureLoad(dep,clamp(p-vec2i(1,0),vec2i(0),mx),0)),max(textureLoad(dep,clamp(p+vec2i(0,1),vec2i(0),mx),0),textureLoad(dep,clamp(p-vec2i(0,1),vec2i(0),mx),0)));if(hw<=0.&&textureLoad(dep,p,0)<=0.){return vec4f(c,1.);}// open sky: leave the stars alone
+ let m=lu(c);let a=lu(textureLoad(ldT,clamp(p+vec2i(-1,-1),vec2i(0),mx),0).rgb);let b=lu(textureLoad(ldT,clamp(p+vec2i(1,-1),vec2i(0),mx),0).rgb);let d=lu(textureLoad(ldT,clamp(p+vec2i(-1,1),vec2i(0),mx),0).rgb);let e=lu(textureLoad(ldT,clamp(p+vec2i(1,1),vec2i(0),mx),0).rgb);
+ let lo=min(m,min(min(a,b),min(d,e)));let hi=max(m,max(max(a,b),max(d,e)));if(hi-lo<max(.035,hi*.1)){return vec4f(c,1.);}
+ var dr=vec2f(-((a+b)-(d+e)),(a+d)-(b+e));let rm=1./(min(abs(dr.x),abs(dr.y))+max((a+b+d+e)*.03,.0078));dr=clamp(dr*rm,vec2f(-6.),vec2f(6.))*g.res.zw;let uv=f.xy*g.res.zw;
+ let A=.5*(textureSampleLevel(ldT,smp,uv+dr*(1./3.-.5),0.).rgb+textureSampleLevel(ldT,smp,uv+dr*(2./3.-.5),0.).rgb);let B=A*.5+.25*(textureSampleLevel(ldT,smp,uv-dr*.5,0.).rgb+textureSampleLevel(ldT,smp,uv+dr*.5,0.).rgb);let l=lu(B);return vec4f(select(B,A,l<lo||l>hi),1.);}
 // ================= HUD: instanced AA segments + glyphs =================
 struct VH{@builtin(position) p:vec4f,@location(0) uv:vec2f,@location(1) c:vec4f,@location(2) @interpolate(flat) k:vec3f};
 @vertex fn vsH(@builtin(vertex_index) v:u32,@builtin(instance_index) i:u32)->VH{
@@ -1196,7 +1252,7 @@ function packStatic(F, slot, b, sys) { // writes static uber-shader parameters f
   const bd = s.bands || {}, sp = s.spot || {};
   F.set([s.craters || 0, s.craterScale || 8, s.mix || 0.8, s.seed || 1, bd.amt || 0, bd.freq || 10, bd.turb || 1, sp.amt || 0,
     sp.lat || 0, sp.lon || 0, sp.size || 0.1, s.lights || 0, at.height || 0, at.mie || 0, at.g || 0.75, at.clouds || 0], o + 32);
-  set(12, at.rayleigh || [0, 0, 0], s.maps === 'earth' ? 1 : s.maps === 'moon' ? 2 : s.maps === 'mars' ? 3 : s.maps === 'mercury' ? 4 : 0); // streamed real maps
+  set(12, at.rayleigh || [0, 0, 0], s.pic || ({ earth: 1, moon: 2, mars: 3, mercury: 4, io: 5, europa: 6, ganymede: 7 })[s.maps] || 0); // streamed real maps
   F.set([ri.inner || 0, ri.outer || 0, ri.opacity || 0, b.box], o + 52);
   set(14, ri.color || [0, 0, 0], s.specular || 0);
   F.set([bd.speed || at.cloudSpeed || 0, 0, at.cloudHeight || 0.004, 0], o + 60);
@@ -1208,7 +1264,7 @@ async function createEngine(canvas, systemId, opts = {}) {
   const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
   if (!adapter) throw new Error('No WebGPU adapter found.');
   const hasTS = adapter.features.has('timestamp-query');
-  const device = await adapter.requestDevice({ requiredFeatures: hasTS ? ['timestamp-query'] : [] });
+  const device = await adapter.requestDevice({ requiredFeatures: hasTS ? ['timestamp-query'] : [], requiredLimits: { maxTextureArrayLayers: Math.min(512, adapter.limits.maxTextureArrayLayers) } });
   const ctx = canvas.getContext('webgpu'), fmt = navigator.gpu.getPreferredCanvasFormat();
   if (!opts.offscreen) ctx.configure({ device, format: fmt, alphaMode: 'opaque', usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC });
   let hcv = null, hctx = null; // HUD layer: its own transparent canvas at full device resolution, so text and lines stay sharp while the 3D view renders at a lower / adaptive resolution
@@ -1220,9 +1276,9 @@ async function createEngine(canvas, systemId, opts = {}) {
   const U = GPUBufferUsage, T = GPUTextureUsage, VF = GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT;
 
   // ---- preallocated CPU mirrors + GPU buffers ----
-  const gF = new Float32Array(108), bodyF = new Float32Array(MAXB * BSTR), instF = new Float32Array(MAXI * ISTR), hudF = new Float32Array(MAXH * HSTR);
+  const gF = new Float32Array(116), bodyF = new Float32Array(MAXB * BSTR), instF = new Float32Array(MAXI * ISTR), hudF = new Float32Array(MAXH * HSTR);
   const buf = (size, usage) => device.createBuffer({ size, usage });
-  const gBuf = buf(432, U.UNIFORM | U.COPY_DST), bBuf = buf(bodyF.byteLength, U.STORAGE | U.COPY_DST);
+  const gBuf = buf(464, U.UNIFORM | U.COPY_DST), bBuf = buf(bodyF.byteLength, U.STORAGE | U.COPY_DST);
   const iBuf = buf(instF.byteLength, U.STORAGE | U.COPY_DST), hBuf = buf(hudF.byteLength, U.STORAGE | U.COPY_DST);
 
   // ---- glyph atlas (procedural: system monospace font rasterised once) ----
@@ -1233,7 +1289,7 @@ async function createEngine(canvas, systemId, opts = {}) {
   device.queue.copyExternalImageToTexture({ source: oc }, { texture: atlas }, [AW, AH]);
 
   // ---- streamed map tiles: 256x256 texture array + open-addressing hash (key -> layer) ----
-  const NTL = 256, tileTex = device.createTexture({ size: [256, 256, NTL], format: 'rgba8unorm', usage: T.TEXTURE_BINDING | T.COPY_DST | T.RENDER_ATTACHMENT });
+  const NTL = window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? 256 : Math.min(512, device.limits.maxTextureArrayLayers), tileTex = device.createTexture({ size: [256, 256, NTL], format: 'rgba8unorm', usage: T.TEXTURE_BINDING | T.COPY_DST | T.RENDER_ATTACHMENT });
   const thF = new Uint32Array(8192).fill(0xffffffff), thBuf = buf(thF.byteLength, U.STORAGE | U.COPY_DST); device.queue.writeBuffer(thBuf, 0, thF);
   const probeIn = new Float32Array(8), probeBuf = buf(32, U.STORAGE | U.COPY_DST | U.COPY_SRC), probeRd = buf(32, U.MAP_READ | U.COPY_DST);
   const VFC = VF | GPUShaderStage.COMPUTE;
@@ -1366,18 +1422,62 @@ async function createEngine(canvas, systemId, opts = {}) {
       device.queue.writeTexture({ texture: auTex }, a, { bytesPerRow: 360 }, [360, 181]); aur.on = true; aur.when = j['Forecast Time'];
     }).catch(() => {}).finally(() => { aur.busy = false; aur.t = performance.now(); });
   }
+  // ---- big real pictures: Milky Way (NASA Deep Star Maps 2020), Jupiter (Cassini PIA07782), clouds (yesterday's VIIRS photo of the whole Earth) ----
+  const tiny = (f) => device.createTexture({ size: [1, 1], format: f, usage: T.TEXTURE_BINDING | T.COPY_DST }), smr = device.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear', addressModeU: 'repeat' });
+  const big = { sky: tiny('rgba8unorm'), jup: tiny('rgba8unorm'), vc: tiny('rg8unorm'), k: [0, 0, 0], st: [0, 0, 0], day: -1, vt: -1e9, busy: false };
+  const bmp = (u) => fetch(u, { mode: 'cors' }).then((r) => { if (!r.ok) throw new Error(r.status + ' ' + u.slice(0, 80)); return r.blob(); }).then((b) => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }));
+  const cnv = (w, h) => new OffscreenCanvas(w, h);
+  function bigLoad(i, name, url, W0) { if (big.st[i]) return; big.st[i] = 1; // picture -> texture with mip levels (each level drawn at half size)
+    bmp(url).then((bm) => { let w = W0, h = W0 / 2, l = 0; const n = Math.floor(Math.log2(W0)) - 3, tx = device.createTexture({ size: [w, h], format: 'rgba8unorm', mipLevelCount: n, usage: T.TEXTURE_BINDING | T.COPY_DST | T.RENDER_ATTACHMENT });
+      let prev = bm; for (; l < n; l++) { const c = cnv(w, h), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(prev, 0, 0, w, h); device.queue.copyExternalImageToTexture({ source: c }, { texture: tx, mipLevel: l }, [w, h]); prev = c; w >>= 1; h >>= 1; }
+      const old = big[name]; big[name] = tx; bg0 = mkBg0(); old.destroy(); big.st[i] = 2; bm.close(); }).catch((e) => { console.warn('[SpaceTrotter] picture failed', name, e.message); big.st[i] = 3; }); }
+  // clouds = what the daily photo shows on top of the cloud-free Earth. Two satellites pass 50 min apart: the Sun's glitter on the sea is in a different place in each, so the darker of the two is glint-free
+  const vcUrl = (lay, w, day) => `https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=${lay}&STYLES=&CRS=EPSG:4326&BBOX=-90,-180,90,180&WIDTH=${w}&HEIGHT=${w / 2}&FORMAT=image/jpeg` + (day ? '&TIME=' + new Date(day * 864e5).toISOString().slice(0, 10) : '');
+  const cloudBody = () => { // runs in a worker
+    onmessage = async ({ data: { U, W0 } }) => { try { const w = 1024, h = 512;
+      const bmp = (u) => fetch(u, { mode: 'cors' }).then((r) => { if (!r.ok) throw new Error(r.status + ' ' + u.slice(0, 80)); return r.blob(); }).then((b) => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }));
+      const px = (im, a, b) => { const c = new OffscreenCanvas(a, b).getContext('2d', { willReadFrequently: true }); c.drawImage(im, 0, 0, a, b); return c.getImageData(0, 0, a, b).data; };
+      const [A, B, G] = await Promise.all([bmp(U[0]), bmp(U[1]).catch(() => null), bmp(U[2])]);
+      const H0 = W0 / 2, a = px(A, W0, H0), al = px(A, w, h), b = B ? px(B, w, h) : al, g = px(G, w, h);
+      const mn = (d, k) => Math.min(d[k], d[k + 1], d[k + 2]), N = w * h, land = new Float32Array(N), base = new Float32Array(N), ok = new Float32Array(N), fa = new Float32Array(N), fb = new Float32Array(N), tmp = new Float32Array(N);
+      for (let i = 0; i < N; i++) { const q = i * 4, gm = mn(g, q) / 255, L = Math.min(1, Math.max(0, (gm - 0.045) / 0.03)); land[i] = L; base[i] = 0.06 * (1 - L) + (0.1 + 0.76 * gm) * L; ok[i] = Math.max(al[q], al[q + 1], al[q + 2]) > 7 ? 1 : 0; fa[i] = mn(al, q) / 255; fb[i] = mn(b, q) / 255; }
+      const pass = (s, r, op) => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = op ? 9 : 0; for (let k = -r; k <= r; k++) { const u = s[y * w + ((x + k + w) % w)]; if (op) { if (u < v) v = u; } else v += u; } tmp[y * w + x] = op ? v : v / (2 * r + 1); }
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = op ? 9 : 0; for (let k = -r; k <= r; k++) { const u = tmp[Math.min(h - 1, Math.max(0, y + k)) * w + x]; if (op) { if (u < v) v = u; } else v += u; } s[y * w + x] = op ? v : v / (2 * r + 1); } };
+      pass(fa, 3, 1); pass(fb, 3, 1); pass(fa, 3, 0); pass(fb, 3, 0); pass(ok, 3, 1); pass(ok, 5, 0);
+      for (let i = 0; i < N; i++) fa[i] = Math.max(0, fa[i] - Math.min(fa[i], fb[i])) * 1.12 * (1 - land[i]); // smooth light only one satellite sees = glitter
+      let lv = new Uint8Array(W0 * H0 * 2); const s = w / W0;
+      for (let y = 0; y < H0; y++) { const fy = Math.max(0, Math.min(h - 1.001, (y + 0.5) * s - 0.5)), y0 = fy | 0, ay = fy - y0; for (let x = 0; x < W0; x++) { const fx = (x + 0.5) * s - 0.5, x0 = Math.floor(fx), ax = fx - x0, p = y0 * w + ((x0 + w) % w), q = y0 * w + ((x0 + 1) % w), c0 = (1 - ax) * (1 - ay), c1 = ax * (1 - ay), c2 = (1 - ax) * ay, c3 = ax * ay;
+        const lerp = (f) => f[p] * c0 + f[q] * c1 + f[p + w] * c2 + f[q + w] * c3, o = (y * W0 + x), k = o * 4, m = Math.max(0, mn(a, k) / 255 - lerp(fa)), bs = Math.pow(lerp(base) + 0.02, 2.2), v = Math.min(1, Math.max(0, (Math.pow(m, 2.2) - bs) / (0.78 - bs)));
+        lv[o * 2] = v * 255; lv[o * 2 + 1] = lerp(ok) * 255; } }
+      const out = [], nm = Math.log2(W0) - 4; let cw = W0, ch = H0; for (let l = 0; l < nm; l++) { out.push(lv); const nw = cw >> 1, nh = ch >> 1, nx = new Uint8Array(nw * nh * 2); for (let y = 0; y < nh; y++) for (let x = 0; x < nw; x++) for (let j = 0; j < 2; j++) { const u = (y * 2 * cw + x * 2) * 2 + j; nx[(y * nw + x) * 2 + j] = (lv[u] + lv[u + 2] + lv[u + cw * 2] + lv[u + cw * 2 + 2] + 2) >> 2; } lv = nx; cw = nw; ch = nh; }
+      postMessage({ out }, out.map((x) => x.buffer)); } catch (e) { postMessage({ err: String(e.message || e) }); } }; };
+  let cloudW = null;
+  function cloudPhoto(day) { big.busy = true; const W0 = tc.on ? 2048 : 4096, w = 1024, t0 = performance.now(), end = () => { big.busy = false; big.vt = performance.now(); }, fail = (m) => { console.warn('[SpaceTrotter] cloud photo failed', m); big.fail = day; end(); };
+    if (!cloudW) try { cloudW = new Worker(URL.createObjectURL(new Blob(['(', cloudBody.toString(), ')()'], { type: 'text/javascript' }))); } catch (e) { return fail(e.message); }
+    cloudW.onerror = (e) => fail(e.message); cloudW.onmessage = ({ data }) => { if (data.err) return fail(data.err); const t1 = performance.now();
+      const tx = device.createTexture({ size: [W0, W0 / 2], format: 'rg8unorm', mipLevelCount: data.out.length, usage: T.TEXTURE_BINDING | T.COPY_DST }); data.out.forEach((lv, l) => device.queue.writeTexture({ texture: tx, mipLevel: l }, lv, { bytesPerRow: (W0 >> l) * 2 }, [W0 >> l, W0 >> (l + 1)]));
+      const old = big.vc; big.vc = tx; bg0 = mkBg0(); old.destroy(); big.k[2] = 0; big.day = day; big.st[2] = 2; end(); console.log('[SpaceTrotter] cloud photo', new Date(day * 864e5).toISOString().slice(0, 10), Math.round(performance.now() - t0) + ' ms, of which ' + Math.round(performance.now() - t1) + ' ms in the game thread'); };
+    cloudW.postMessage({ U: [vcUrl('VIIRS_NOAA20_CorrectedReflectance_TrueColor', W0, day), vcUrl('VIIRS_NOAA21_CorrectedReflectance_TrueColor', w, day), vcUrl('BlueMarble_NextGeneration', w, 0)], W0 }); }
+  function bigTick(dt) { gF[112] = gF[113] = gF[114] = 1; const Q = new URLSearchParams(location.search); if (Q.has('nopics')) return; bigLoad(0, 'sky', './sky/milkyway' + (tc.on ? '_s' : '') + '.jpg', tc.on ? 2048 : 4096);
+    const j = sys.idx.jupiter; if (j !== undefined && dist(j) < 400 * sys.list[j].R) bigLoad(1, 'jup', 'https://assets.science.nasa.gov/content/dam/science/psd/photojournal/pia/pia07/pia07782/PIA07782.jpg', tc.on ? 2048 : 4096);
+    const e = sys.idx.earth, d = jdNow() - 2440587.5, last = Math.floor(Date.now() / 864e5 - 1.25), day = Math.min(Math.floor(d), last), okD = d < Date.now() / 864e5 + 1.5 && day >= 17567; // photos of whole days, from Feb 2018 on
+    if (e !== undefined && okD && !big.busy && day !== big.day && day !== big.fail && Math.abs(TS) <= 60 / 86400 && dist(e) < 60 * sys.list[e].R && performance.now() - big.vt > 2500) cloudPhoto(day);
+    for (let i = 0; i < 3; i++) big.k[i] = Math.min(1, big.k[i] + (big.st[i] === 2 ? dt / 1.2 : 0)); gF[108] = big.k[0]; gF[109] = big.k[1]; gF[110] = okD && Math.abs(day - big.day) < 2 ? big.k[2] : 0;
+    const eb = sys.idx.earth; let gr = 1, gb = 1, ex = 1; if (eb !== undefined) { const s = sunUp(), hr = dist(eb) / sys.list[eb].R - 1; ex = 1 - 0.36 * Math.max(0, Math.min(1, (hr - 0.004) / 0.04)) * Math.max(0, Math.min(1, (30 - hr) / 20)) * Math.max(0, Math.min(1, (s + 0.25) / 0.35)); const k = 0.65 * Math.max(0, Math.min(1, 1.6 - (dist(eb) / sys.list[eb].R - 1) * 80)) * Math.max(0, Math.min(1, (s - 0.08) / 0.3)); if (k > 0) { const am = 1 / Math.max(0.17, s), tr = Math.exp(-0.088 * am), tg = 0.957 * Math.exp(-0.178 * am), tb = 0.897 * Math.exp(-0.2945 * am); gr = Math.pow(tg / tr, k); gb = Math.pow(tg / tb, k); } }
+    gF[112] = gr * ex; gF[113] = ex; gF[114] = gb * ex; } // daylight white balance, as eyes and cameras do: snow and clouds under a high Sun look white, not cream; low suns keep their colour
   const bgl0 = device.createBindGroupLayout({ entries: [
     { binding: 0, visibility: VFC, buffer: {} }, { binding: 1, visibility: VFC, buffer: { type: 'read-only-storage' } },
     { binding: 2, visibility: VF, buffer: { type: 'read-only-storage' } }, { binding: 3, visibility: VF, buffer: { type: 'read-only-storage' } },
     { binding: 4, visibility: VF, texture: {} }, { binding: 5, visibility: VFC, sampler: {} },
-    { binding: 6, visibility: VFC, buffer: { type: 'read-only-storage' } }, { binding: 7, visibility: VFC, texture: { viewDimension: '2d-array' } }, { binding: 8, visibility: VF, buffer: { type: 'read-only-storage' } }, { binding: 9, visibility: VF, buffer: {} }, { binding: 10, visibility: VF, buffer: {} }, { binding: 11, visibility: VF, texture: {} }, { binding: 12, visibility: VF, texture: {} }] });
+    { binding: 6, visibility: VFC, buffer: { type: 'read-only-storage' } }, { binding: 7, visibility: VFC, texture: { viewDimension: '2d-array' } }, { binding: 8, visibility: VF, buffer: { type: 'read-only-storage' } }, { binding: 9, visibility: VF, buffer: {} }, { binding: 10, visibility: VF, buffer: {} }, { binding: 11, visibility: VF, texture: {} }, { binding: 12, visibility: VF, texture: {} }, { binding: 13, visibility: VF, texture: {} }, { binding: 14, visibility: VF, texture: {} }, { binding: 15, visibility: VF, texture: {} }, { binding: 16, visibility: VF, sampler: {} }] });
   const bgl1 = device.createBindGroupLayout({ entries: [
     { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'unfilterable-float' } },
     { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'depth' } }] });
-  const bg0 = device.createBindGroup({ layout: bgl0, entries: [
+  const mkBg0 = () => device.createBindGroup({ layout: bgl0, entries: [
     { binding: 0, resource: { buffer: gBuf } }, { binding: 1, resource: { buffer: bBuf } }, { binding: 2, resource: { buffer: iBuf } },
     { binding: 3, resource: { buffer: hBuf } }, { binding: 4, resource: atlas.createView() }, { binding: 5, resource: device.createSampler({ magFilter: 'linear', minFilter: 'linear' }) },
-    { binding: 6, resource: { buffer: thBuf } }, { binding: 7, resource: tileTex.createView({ dimension: '2d-array' }) }, { binding: 8, resource: { buffer: tlBuf } }, { binding: 9, resource: { buffer: shBuf } }, { binding: 10, resource: { buffer: hmU } }, { binding: 11, resource: auTex.createView() }, { binding: 12, resource: wxTex.createView() }] });
+    { binding: 6, resource: { buffer: thBuf } }, { binding: 7, resource: tileTex.createView({ dimension: '2d-array' }) }, { binding: 8, resource: { buffer: tlBuf } }, { binding: 9, resource: { buffer: shBuf } }, { binding: 10, resource: { buffer: hmU } }, { binding: 11, resource: auTex.createView() }, { binding: 12, resource: wxTex.createView() }, { binding: 13, resource: big.sky.createView() }, { binding: 14, resource: big.jup.createView() }, { binding: 15, resource: big.vc.createView() }, { binding: 16, resource: smr }] });
+  let bg0 = mkBg0();
   const bglS = device.createBindGroupLayout({ entries: [{ binding: 4, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'depth' } }, { binding: 5, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'comparison' } }] });
   const bglT = device.createBindGroupLayout({ entries: [{ binding: 6, visibility: GPUShaderStage.FRAGMENT, texture: {} }, { binding: 7, visibility: GPUShaderStage.FRAGMENT, sampler: {} }] }), phSmp = device.createSampler({ magFilter: 'linear', minFilter: 'linear', addressModeU: 'clamp-to-edge', addressModeV: 'clamp-to-edge' });
   const bgS = device.createBindGroup({ layout: bglS, entries: [{ binding: 4, resource: shTex.createView() }, { binding: 5, resource: device.createSampler({ compare: 'less', magFilter: 'linear', minFilter: 'linear' }) }] });
@@ -1394,12 +1494,37 @@ async function createEngine(canvas, systemId, opts = {}) {
   const skyP = pipe('vsF', 'fsSky', HDR, undefined, 3), sdfP = pipe('vsS', 'fsS', HDR, undefined, 2, 'front'),
     bodyP = pipe('vsB', 'fsB', HDR, PM, 2, 'front', plS), tailP = pipe('vsS', 'fsT', HDR, ADD, 1, 'front'),
     postP = pipe('vsF', 'fsPost', fmt, undefined, 0, 0, pl1), hudP = pipe('vsH', 'fsH', fmt, AL, 0);
+  const bglA = device.createBindGroupLayout({ entries: [{ binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'depth' } }, { binding: 8, visibility: GPUShaderStage.FRAGMENT, texture: {} }] });
+  const aaP = pipe('vsF', 'fsAA', fmt, undefined, 0, 0, device.createPipelineLayout({ bindGroupLayouts: [bgl0, bglA] })); let ldrT = null, bgA = null; const ldrAtt = { view: null, clearValue: { r: 0, g: 0, b: 0, a: 1 }, loadOp: 'clear', storeOp: 'store' }, ldrDesc = { colorAttachments: [ldrAtt] };
   const cityP = device.createRenderPipeline({ layout: plS, vertex: { module: mod, entryPoint: 'vsC', buffers: [{ arrayStride: 32, attributes: [
     { shaderLocation: 0, offset: 0, format: 'float32x3' }, { shaderLocation: 1, offset: 12, format: 'float32' }, { shaderLocation: 2, offset: 16, format: 'snorm8x4' }, { shaderLocation: 3, offset: 20, format: 'unorm8x4' }, { shaderLocation: 4, offset: 24, format: 'float16x4' }] }] },
     fragment: { module: mod, entryPoint: 'fsC', targets: [{ format: HDR }] }, primitive: { topology: 'triangle-list', cullMode: 'none' }, depthStencil: { format: DF, depthWriteEnabled: true, depthCompare: 'greater' } });
   const photoP = device.createRenderPipeline({ layout: device.createPipelineLayout({ bindGroupLayouts: [bgl0, bglT] }), vertex: { module: mod, entryPoint: 'vsP', buffers: [{ arrayStride: 20, attributes: [
     { shaderLocation: 0, offset: 0, format: 'float32x3' }, { shaderLocation: 1, offset: 12, format: 'float32x2' }] }] },
     fragment: { module: mod, entryPoint: 'fsP', targets: [{ format: HDR }] }, primitive: { topology: 'triangle-list', cullMode: 'none' }, depthStencil: { format: DF, depthWriteEnabled: true, depthCompare: 'greater' } });
+  const mdlP = device.createRenderPipeline({ layout: device.createPipelineLayout({ bindGroupLayouts: [bgl0, bglT] }), vertex: { module: mod, entryPoint: 'vsM', buffers: [{ arrayStride: 24, attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x3' }, { shaderLocation: 1, offset: 12, format: 'snorm8x4' }, { shaderLocation: 2, offset: 16, format: 'float32x2' }] }] },
+    fragment: { module: mod, entryPoint: 'fsM', targets: [{ format: HDR }] }, primitive: { topology: 'triangle-list', cullMode: 'none' }, depthStencil: { format: DF, depthWriteEnabled: true, depthCompare: 'greater' } });
+  const mdl = { iss: { url: './models/iss.glb', near: 60000, st: 0 } }, mdlS = device.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear', addressModeU: 'repeat', addressModeV: 'repeat', maxAnisotropy: 4 }); let mdlQ = [];
+  async function mdlLoad(m) { m.st = 1; // GLB -> one vertex buffer (position, normal, uv) + one textured part per material
+    try { const ab = await fetch(m.url).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }), dv = new DataView(ab); if (dv.getUint32(0, true) !== 0x46546c67) throw new Error('not a GLB'); const jl = dv.getUint32(12, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 20, jl))), b0 = 28 + jl;
+      const acc = (i) => { const a = J.accessors[i], bv = J.bufferViews[a.bufferView], nc = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[a.type], cs = { 5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4 }[a.componentType]; return { o: b0 + (bv.byteOffset || 0) + (a.byteOffset || 0), s: bv.byteStride || nc * cs, n: a.count, ct: a.componentType }; };
+      const M4 = (nd) => { if (nd.matrix) return nd.matrix; const [x, y, z, w] = nd.rotation || [0, 0, 0, 1], [a, b, c] = nd.scale || [1, 1, 1], t = nd.translation || [0, 0, 0]; return [(1 - 2 * (y * y + z * z)) * a, 2 * (x * y + z * w) * a, 2 * (x * z - y * w) * a, 0, 2 * (x * y - z * w) * b, (1 - 2 * (x * x + z * z)) * b, 2 * (y * z + x * w) * b, 0, 2 * (x * z + y * w) * c, 2 * (y * z - x * w) * c, (1 - 2 * (x * x + y * y)) * c, 0, t[0], t[1], t[2], 1]; };
+      const prims = []; let nv = 0; const walk = (i, T) => { const nd = J.nodes[i], W = mat4mul(T, M4(nd)); if (nd.mesh !== undefined) for (const p of J.meshes[nd.mesh].primitives) { if ((p.mode ?? 4) !== 4) continue; const ix = p.indices !== undefined ? acc(p.indices) : null, c = ix ? ix.n : J.accessors[p.attributes.POSITION].count; prims.push({ p, W, ix, c }); nv += c; } for (const k of nd.children || []) walk(k, W); };
+      for (const i of J.scenes[J.scene || 0].nodes) walk(i, I4);
+      const out = new ArrayBuffer(nv * 24), of = new Float32Array(out), ob = new Int8Array(out), parts = [], texOf = new Map(); let w = 0;
+      for (const { p, W, ix, c } of prims) { const P = acc(p.attributes.POSITION), N = p.attributes.NORMAL !== undefined ? acc(p.attributes.NORMAL) : null, V = p.attributes.TEXCOORD_0 !== undefined ? acc(p.attributes.TEXCOORD_0) : null, first = w;
+        for (let k = 0; k < c; k++, w++) { const i = ix ? (ix.ct === 5125 ? dv.getUint32(ix.o + k * 4, true) : ix.ct === 5123 ? dv.getUint16(ix.o + k * 2, true) : dv.getUint8(ix.o + k)) : k, a = P.o + i * P.s, x = dv.getFloat32(a, true), y = dv.getFloat32(a + 4, true), z = dv.getFloat32(a + 8, true), o = w * 6;
+          of[o] = W[0] * x + W[4] * y + W[8] * z + W[12]; of[o + 1] = W[1] * x + W[5] * y + W[9] * z + W[13]; of[o + 2] = W[2] * x + W[6] * y + W[10] * z + W[14];
+          if (N) { const q = N.o + i * N.s, nx = dv.getFloat32(q, true), ny = dv.getFloat32(q + 4, true), nz = dv.getFloat32(q + 8, true), l = 127 / (Math.hypot(W[0], W[1], W[2]) || 1); ob[w * 24 + 12] = (W[0] * nx + W[4] * ny + W[8] * nz) * l; ob[w * 24 + 13] = (W[1] * nx + W[5] * ny + W[9] * nz) * l; ob[w * 24 + 14] = (W[2] * nx + W[6] * ny + W[10] * nz) * l; }
+          if (V && V.ct === 5126) { of[o + 4] = dv.getFloat32(V.o + i * V.s, true); of[o + 5] = dv.getFloat32(V.o + i * V.s + 4, true); } }
+        const pb = (J.materials && J.materials[p.material] && J.materials[p.material].pbrMetallicRoughness) || {}, ti = pb.baseColorTexture, key = ti ? 't' + J.textures[ti.index].source : 'c' + (pb.baseColorFactor || [0.8, 0.8, 0.8]);
+        if (!texOf.has(key)) { let sz = 1, src = null; if (ti) { const im = J.images[J.textures[ti.index].source], bv = J.bufferViews[im.bufferView]; src = await createImageBitmap(new Blob([new Uint8Array(ab, b0 + (bv.byteOffset || 0), bv.byteLength)], { type: im.mimeType })); sz = Math.max(src.width, src.height); }
+          const n = Math.floor(Math.log2(sz)) + 1, tx = device.createTexture({ size: [sz, sz], format: 'rgba8unorm-srgb', mipLevelCount: n, usage: T.TEXTURE_BINDING | T.COPY_DST | T.RENDER_ATTACHMENT });
+          for (let l = 0, q = sz; l < n; l++, q = Math.max(1, q >> 1)) { const cv = cnv(q, q), x = cv.getContext('2d'); if (src) x.drawImage(src, 0, 0, q, q); else { const f = (pb.baseColorFactor || [0.8, 0.8, 0.8]).map((v) => Math.round(255 * Math.pow(v, 1 / 2.2))); x.fillStyle = `rgb(${f[0]},${f[1]},${f[2]})`; x.fillRect(0, 0, q, q); } device.queue.copyExternalImageToTexture({ source: cv }, { texture: tx, mipLevel: l }, [q, q]); }
+          texOf.set(key, device.createBindGroup({ layout: bglT, entries: [{ binding: 6, resource: tx.createView() }, { binding: 7, resource: mdlS }] })); }
+        parts.push({ first, count: c, bg: texOf.get(key) }); }
+      m.buf = device.createBuffer({ size: out.byteLength, usage: U.VERTEX | U.COPY_DST }); device.queue.writeBuffer(m.buf, 0, out); m.parts = parts; m.st = 2; console.log('[SpaceTrotter] model', m.url, nv / 3 + ' triangles');
+    } catch (e) { console.warn('[SpaceTrotter] model failed', m.url, e.message); m.st = 3; } }
   const shadowP = device.createRenderPipeline({ layout: pl0, vertex: { module: mod, entryPoint: 'vsCS', buffers: [{ arrayStride: 32, attributes: [
     { shaderLocation: 0, offset: 0, format: 'float32x3' }, { shaderLocation: 1, offset: 12, format: 'float32' }, { shaderLocation: 4, offset: 24, format: 'float16x4' }] }] },
     primitive: { topology: 'triangle-list', cullMode: 'none' }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'less', depthBias: 2, depthBiasSlopeScale: 2 } });
@@ -1425,6 +1550,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     hdrT = device.createTexture({ size: [W, H], format: HDR, usage: T.RENDER_ATTACHMENT | T.TEXTURE_BINDING });
     depT = device.createTexture({ size: [W, H], format: DF, usage: T.RENDER_ATTACHMENT | T.TEXTURE_BINDING });
     colorAtt.view = hdrT.createView(); depthAtt.view = depT.createView();
+    ldrT && ldrT.destroy(); ldrT = device.createTexture({ size: [W, H], format: fmt, usage: T.RENDER_ATTACHMENT | T.TEXTURE_BINDING }); ldrAtt.view = ldrT.createView(); bgA = device.createBindGroup({ layout: bglA, entries: [{ binding: 1, resource: depthAtt.view }, { binding: 8, resource: ldrAtt.view }] });
     bg1 = device.createBindGroup({ layout: bgl1, entries: [{ binding: 0, resource: colorAtt.view }, { binding: 1, resource: depthAtt.view }] });
   };
 
@@ -1454,23 +1580,25 @@ async function createEngine(canvas, systemId, opts = {}) {
   let sys = null, wxW = 0, nAst = 0, simT = 0, target = 1, tgtT = 9, cruise = false, cruiseV = 0, warpVis = 0, thirdPerson = false, showHelp = true, lastDist = 0, closing = 0;
   let capReq = null, capBusy = false;
   // ---- tile streaming (only network use; procedural surface stays as fallback/offline) ----
+  const TRK = (l, z, x, y) => `https://trek.nasa.gov/tiles/${l}/1.0.0/default/default028mm/${z}/${y}/${x}.png`;
   const TSRC = [(z, x, y) => `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2023_3857/default/g/${z}/${y}/${x}.jpg`, // Sentinel-2 cloudless (EOX), ~10 m/px
     (z, x, y) => `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`,
-    (z, x, y) => `https://trek.nasa.gov/tiles/Moon/EQ/LRO_WAC_Mosaic_Global_303ppd_v02/1.0.0/default/default028mm/${z}/${y}/${x}.jpg`,
-    (z, x, y) => `https://trek.nasa.gov/tiles/Mars/EQ/Mars_Viking_MDIM21_ClrMosaic_global_232m/1.0.0/default/default028mm/${z}/${y}/${x}.jpg`,
+    (z, x, y) => z > 8 ? TRK('Moon/EQ/Kaguya_TCortho_Mosaic_Global_4096ppd', z, x, y) : `https://trek.nasa.gov/tiles/Moon/EQ/LRO_WAC_Mosaic_Global_303ppd_v02/1.0.0/default/default028mm/${z}/${y}/${x}.jpg`,
+    (z, x, y) => z > 7 ? `https://astro.arcgis.com/arcgis/rest/services/OnMars/CTX/MapServer/tile/${z - 1}/${y >> 1}/${x >> 1}` : `https://trek.nasa.gov/tiles/Mars/EQ/Mars_Viking_MDIM21_ClrMosaic_global_232m/1.0.0/default/default028mm/${z}/${y}/${x}.jpg`,
     (z, x, y) => `https://trek.nasa.gov/tiles/Moon/EQ/LRO_LOLA_DEM_Global_128ppd_v04/1.0.0/default/default028mm/${z}/${y}/${x}.png`, // LOLA DEM, 8-bit grey: -9100..10800 m
     (z, x, y) => `https://trek.nasa.gov/tiles/Mars/EQ/mola128_mola64_merge_90Nto90S_SimpleC_clon0/1.0.0/default/default028mm/${z}/${y}/${x}.png`, // MOLA DEM, 8-bit grey: -8200..21200 m
     (z, x, y) => { const s = 40075016.686 / (1 << z), x0 = -20037508.343 + x * s, y1 = 20037508.343 - y * s; // Helsinki orthophoto via WMS (transparent outside the city)
       return `https://kartta.hel.fi/ws/geoserver/avoindata/wms?service=WMS&version=1.1.1&request=GetMap&layers=avoindata:Ortoilmakuva_2025_5cm&styles=&srs=EPSG:3857&bbox=${x0.toFixed(3)},${(y1 - s).toFixed(3)},${(x0 + s).toFixed(3)},${y1.toFixed(3)}&width=256&height=256&format=image/vnd.jpeg-png&transparent=true`; },
     (z, x, y) => `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/${z}/${y}/${x}.png`,
-    (z, x, y) => `https://trek.nasa.gov/tiles/Mercury/EQ/Mercury_MESSENGER_MDIS_Basemap_BDR_Mosaic_Global_166m/1.0.0/default/default028mm/${z}/${y}/${x}.jpg`]; // MESSENGER MDIS global mosaic, ~230 m/px at z7
-  const TZM = [13, 12, 8, 7, 5, 5, 16, 8, 7], tKey = new Uint32Array(NTL).fill(0xffffffff), tUse = new Int32Array(NTL), tmap = new Map();
-  let tFly = 0, thDirty = false, tilesSeen = false;
+    (z, x, y) => `https://trek.nasa.gov/tiles/Mercury/EQ/Mercury_MESSENGER_MDIS_Basemap_BDR_Mosaic_Global_166m/1.0.0/default/default028mm/${z}/${y}/${x}.jpg`,
+    (z, x, y) => TRK('Io/EQ/Io_GalileoSSI_Voyager_Global_Mosaic_ClrMerge_1km', z, x, y), (z, x, y) => TRK('Europa/EQ/20150218_europa_global_map_20000x10000', z, x, y), (z, x, y) => TRK('Ganymede/EQ/Ganymede_Voyager_GalileoSSI_Global_ClrMosaic_1435m', z, x, y)]; // MESSENGER MDIS global mosaic, ~230 m/px at z7
+  const TZM = [13, 12, 10, 12, 5, 5, 16, 8, 7, 4, 5, 4], WK = { mercury: 8, io: 9, europa: 10, ganymede: 11 }, tKey = new Uint32Array(NTL).fill(0xffffffff), tUse = new Int32Array(NTL), tmap = new Map();
+  let tRoom = 0, tFly = 0, thDirty = false, tilesSeen = false;
   const tileLoad = (k, kind, z, x, y) => {
     tFly++; tmap.set(k, -1);
     const ac = new AbortController(), to = setTimeout(() => ac.abort(), 20000); // a hung request must not hold a download slot forever
     fetch(TSRC[kind](z, x, y), { mode: 'cors', signal: ac.signal }).then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); }).finally(() => clearTimeout(to))
-      .then((bl) => createImageBitmap(bl, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })).then((bm) => {
+      .then((bl) => createImageBitmap(bl, ...(kind === 3 && z > 7 ? [(x & 1) * 256, (y & 1) * 256, 256, 256] : []), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })).then((bm) => {
         tFly--; if (dead) { bm.close(); return; } let sl = -1, old = Infinity;
         for (let i = 0; i < NTL; i++) { if (tKey[i] === 0xffffffff) { sl = i; break; } if (tUse[i] < old) { old = tUse[i]; sl = i; } }
         if (sl < 0 || (tKey[sl] !== 0xffffffff && frame - tUse[sl] < 4)) { bm.close(); tmap.delete(k); return; } // cache full of visible tiles: drop this one, ask again later
@@ -1496,7 +1624,7 @@ async function createEngine(canvas, systemId, opts = {}) {
     for (let i = 0; i < 65536; i++) { const v = Math.round(Math.min(1, Math.max(0, rh[i])) * 65535); rbuf[i * 4] = v >> 8; rbuf[i * 4 + 1] = v & 255; rbuf[i * 4 + 2] = 0; rbuf[i * 4 + 3] = 255; }
     device.queue.writeTexture({ texture: tileTex, origin: [0, 0, sl] }, rbuf, { bytesPerRow: 1024, rowsPerImage: 256 }, [256, 256, 1]);
   }
-  const want = (kind, z, x, y) => { const k = kind === 8 ? ((2 << 30) | (z << 26) | ((y + 2048) << 13) | x) >>> 0 : kind === 7 ? ((3 << 30) | ((z < 8 ? 8 + z : 15) << 26) | ((z < 8 ? y : y + 4096) << 13) | x) >>> 0 : (kind >= 4 ? ((kind - 2) << 30) | (z << 26) | ((y + 4096) << 13) | x : (kind << 30) | (z << 26) | (y << 13) | x) >>> 0, v = tmap.get(k); if (v === undefined) { if (tFly < 12) tileLoad(k, kind, z, x, y); } else if (v >= 0) tUse[v] = frame; };
+  const want = (kind, z, x, y) => { const k = kind >= 8 ? ((2 << 30) | (z << 26) | ((y + 2048 + 256 * (kind - 8)) << 13) | x) >>> 0 : kind === 7 ? ((3 << 30) | ((z < 8 ? 8 + z : 15) << 26) | ((z < 8 ? y : y + 4096) << 13) | x) >>> 0 : (kind >= 4 ? ((kind - 2) << 30) | (z << 26) | ((y + 4096) << 13) | x : (kind << 30) | (z << 26) | (y << 13) | x) >>> 0, v = tmap.get(k); if (v === undefined) { if (tFly < 20 && tRoom > 0) { tRoom--; tileLoad(k, kind, z, x, y); } } else if (v >= 0) tUse[v] = frame; };
   const wantH = (z, x, y) => { const lx = x - (HOR.x14 << (z - 14)), ly = y - (HOR.y14 << (z - 14)); if (lx < 0 || ly < 0) return; // Helsinki photo tiles share the hash: z 14/15 -> kind 0 slots 14/15, z 16..18 -> kind 1 slots 13..15
     const k = (((z >= 16 ? 1 : 0) << 30) | ((z >= 16 ? z - 3 : z) << 26) | (ly << 13) | lx) >>> 0, v = tmap.get(k); if (v === undefined) { if (tFly < 12) tileLoad(k, 6, z, x, y); } else if (v >= 0) tUse[v] = frame; };
   const helZmax = () => tc.on ? 17 : 18;
@@ -1513,14 +1641,26 @@ async function createEngine(canvas, systemId, opts = {}) {
     gF[64] = t3[0] * h; gF[65] = t3[1] * h; gF[66] = t3[2] * h; gF[67] = helZmax(); gF[68] = -so; gF[69] = 0; gF[70] = -co; gF[71] = sa; gF[72] = -sa * co; gF[73] = ca; gF[74] = sa * so; gF[75] = ca;
     gF[76] = t3[0]; gF[77] = t3[1]; gF[78] = t3[2]; gF[79] = 0; const Z = 1 << 18;
     gF[80] = (((lo + Math.PI) / (2 * Math.PI)) * Z - (HOR.x14 << 4)) * 256; gF[81] = (((1 - Math.log(Math.tan(la) + 1 / ca) / Math.PI) / 2) * Z - (HOR.y14 << 4)) * 256; gF[82] = 1 / ca; gF[83] = sa / ca; }
+  const lodQ = new Int32Array(6144), lodV = new Float64Array(3);
+  function lodTiles(kind, eq, zmax, i, d, fine, budget) { // walk down from the whole globe and split every visible tile whose pixels would look bigger than screen pixels (coarse first). t3 = direction to the camera, tq = into the body's frame
+    const b = sys.list[i], dn = d / b.R, an = Math.max(dn - 1, 1e-6), hor = dn > 1 ? Math.acos(1 / dn) : 0.02, half = Math.atan(Math.hypot(gF[19], gF[23])), PIx = Math.PI; let a = 0, e = 0;
+    qrot(lodV, 0, tq, 0, fw[0], fw[1], fw[2]); for (let r = 0; r < (eq ? 2 : 1); r++) { lodQ[e++] = 0; lodQ[e++] = r; lodQ[e++] = 0; }
+    while (a < e && budget > 0) { const z = lodQ[a++], x = lodQ[a++], y = lodQ[a++], n = 1 << z, w = (eq ? PIx : 2 * PIx) / n;
+      const la1 = eq ? PIx / 2 - y * w : Math.atan(Math.sinh(PIx * (1 - (2 * y) / n))), la0 = eq ? la1 - w : Math.atan(Math.sinh(PIx * (1 - (2 * (y + 1)) / n))), la = (la0 + la1) / 2, lo = (x + 0.5) * w - PIx, cl = Math.cos(la), px = cl * Math.cos(lo), py = Math.sin(la), pz = -cl * Math.sin(lo);
+      const rad = Math.hypot((la1 - la0) / 2, (w / 2) * (la0 * la1 < 0 ? 1 : Math.max(Math.cos(la0), Math.cos(la1)))), near = Math.max(0, Math.acos(Math.max(-1, Math.min(1, px * t3[0] + py * t3[1] + pz * t3[2]))) - rad); if (near > hor + 0.03) continue; // behind the horizon
+      const far = Math.max(an, Math.sqrt(Math.max(0, dn * dn + 1 - 2 * dn * Math.cos(near)))), vx = px - t3[0] * dn, vy = py - t3[1] * dn, vz = pz - t3[2] * dn, vl = Math.hypot(vx, vy, vz);
+      if (z > 1 && vl > rad && Math.acos(Math.max(-1, Math.min(1, (vx * lodV[0] + vy * lodV[1] + vz * lodV[2]) / vl))) - Math.asin(rad / vl) > half + 0.04) continue; // out of view
+      want(kind, z, x, y); budget--; const tilt = Math.sqrt(Math.max(0.12, Math.min(1, (dn * Math.cos(near) - 1) / far)));
+      if (z < zmax && ((w / 256) * (eq ? 1 : cl)) * tilt > fine * gF[43] * far && e < 6100) for (let k = 0; k < 4; k++) { lodQ[e++] = z + 1; lodQ[e++] = x * 2 + (k & 1); lodQ[e++] = y * 2 + (k >> 1); } } }
   function tiles() { // LOD request set: whole globe at low zoom + 3x3 window per level around the sub-camera point
+    tRoom = -tFly; for (let i = 0; i < NTL; i++) if (tKey[i] === 0xffffffff || frame - tUse[i] > 6) tRoom++; // places not needed right now: a tile that would have nowhere to go is not even asked for
     let near = -1, nd = Infinity; for (let i = 0; i < sys.n; i++) { const b = sys.list[i]; if (b.def && b.def.surface && b.def.surface.maps && dist(i) / b.R < nd) { nd = dist(i) / b.R; near = i; } }
     for (let pass = 0; pass < 2; pass++) for (let i = 0; i < sys.n; i++) { // nearest mapped body first
       if ((pass === 0) !== (i === near)) continue;
       const b = sys.list[i], mp = b.def && b.def.surface && b.def.surface.maps; if (!mp) continue;
-      const eq = mp !== 'earth', ek = mp === 'mars' ? 3 : 2, o = i * 3, d = dist(i), nk = mp === 'mercury' ? 1 : eq ? 2 : 3;
-      for (let kk = 0; kk < nk; kk++) { const kind = mp === 'mercury' ? 8 : eq ? (kk ? ek : ek + 2) : (kk === 2 ? 7 : kk ? 0 : 1); // elevation / relief first, Earth: night lights last; Mercury: imagery only
-        const zb = eq ? 1 : 2; for (let z = 0; z <= zb; z++) { const n = 1 << z; for (let y = 0; y < n; y++) for (let x = 0; x < n * (eq ? 2 : 1); x++) want(kind, z, x, y); }
+      const eq = mp !== 'earth', ek = mp === 'mars' ? 3 : 2, o = i * 3, d = dist(i), nk = WK[mp] ? 1 : eq ? 2 : 3;
+      for (let kk = 0; kk < nk; kk++) { const kind = WK[mp] || (eq ? (kk ? ek : ek + 2) : (kk === 2 ? 7 : kk ? 0 : 1)); // elevation / relief first, Earth: night lights last; Mercury: imagery only
+        const pxR = b.R / d / gF[43], zb = i === near ? (eq ? 1 : 2) : pxR < 3 ? -1 : pxR < 90 ? 0 : eq ? 1 : 2; for (let z = 0; z <= zb; z++) { const n = 1 << z; for (let y = 0; y < n; y++) for (let x = 0; x < n * (eq ? 2 : 1); x++) want(kind, z, x, y); }
         if (d > 8 * b.R) continue;
         const cx = cam[0] - pos[o], cy = cam[1] - pos[o + 1], cz = cam[2] - pos[o + 2], q = i * 4;
         tq[0] = -bq[q]; tq[1] = -bq[q + 1]; tq[2] = -bq[q + 2]; tq[3] = bq[q + 3]; qrot(t3, 0, tq, 0, cx / d, cy / d, cz / d);
@@ -1530,8 +1670,9 @@ async function createEngine(canvas, systemId, opts = {}) {
           const n = 1 << z, w = eq ? 2 * n : n; let u, v;
           if (eq) { u = ((lon + Math.PI) / Math.PI) * n; v = ((Math.PI / 2 - lat) / Math.PI) * n; }
           else { const la = Math.max(-1.4844, Math.min(1.4844, lat)); u = ((lon + Math.PI) / (2 * Math.PI)) * n; v = ((1 - Math.log(Math.tan(la) + 1 / Math.cos(la)) / Math.PI) / 2) * n; }
-          const rr = z > zt - 3 ? 1 : 0; for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) { const y = Math.floor(v) + dy; if (y >= 0 && y < n) want(kind, z, (((Math.floor(u) + dx) % w) + w) % w, y); }
+          const rr = z === zt - (kind === 1 || kind === 4 || kind === 5 ? 0 : 1) ? 1 : 0; for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) { const y = Math.floor(v) + dy; if (y >= 0 && y < n) want(kind, z, (((Math.floor(u) + dx) % w) + w) % w, y); }
         }
+        const hgtK = kind === 1 || kind === 4 || kind === 5; if (kind !== 7 || sunUp() < 0.3) lodTiles(kind, eq, TZM[kind], i, d, hgtK ? 2.6 : 1.42, Math.round((i !== near ? 24 : hgtK ? 64 : kind === 7 ? 40 : 130) * Math.min(1, NTL / 460)));
         if (!eq && kind === 0) helTiles(lat, lon, an);
       }
     }
@@ -2708,6 +2849,7 @@ async function createEngine(canvas, systemId, opts = {}) {
       gF[32] = bx + (wx2 / wl) * rl; gF[33] = by + (wy2 / wl) * rl; gF[34] = bz + (wz2 / wl) * rl; }
     gF[48] = warpVis; gF[49] = flash; gF[52] = heat; gF[53] = eflash; gF[54] = tc.on ? 0 : 1; gF[55] = (1 - 0.85 * mp.a) * (1 - wp.fold) * (1 - lw.k * lw.p[0]); gxObs(); if (gx.a > 0) { gF[60] = gx.cam[0]; gF[61] = gx.cam[1]; gF[62] = gx.cam[2]; } else { gF[60] = gx.obs[0]; gF[61] = gx.obs[1]; gF[62] = gx.obs[2]; } gF[63] = gx.a > 0.5 ? smooth(0.5, 1, gx.a) : 0; gF[56] = wp.beta; gF[57] = wp.on ? wp.streak : 0; gF[58] = wp.flash; gF[59] = wp.fold; // sun glare dimmed in map view; warp optics
 
+    bigTick(dt);
     // ---- bodies: dynamic block (camera-relative centre computed in f64), sorted far → near ----
     let nb = 0; const L = sys.def.scale;
     for (let i = 0; i < sys.n; i++) {
@@ -2732,13 +2874,15 @@ async function createEngine(canvas, systemId, opts = {}) {
       const b = sys.list[i], p = i * 3; if (b.sphere || b.off) continue;
       const x = pos[p] - cam[0], y = pos[p + 1] - cam[1], z = pos[p + 2] - cam[2];
       if (b.type === 'station') { const q = i * 4; tq[0] = -bq[q]; tq[1] = -bq[q + 1]; tq[2] = -bq[q + 2]; tq[3] = bq[q + 3]; qrot(t3, 0, tq, 0, -pos[p], -pos[p + 1], -pos[p + 2]); // solar wings turn about the truss (local x) to face the Sun
+        const M = mdl[b.id]; if (M && M.st === 0 && Math.hypot(x, y, z) < M.near) mdlLoad(M); if (M && M.st === 2) { mdlQ.push({ M, x, y, z, R: b.R, q, li: lightAt(pos[p], pos[p + 1], pos[p + 2], b.parent) }); continue; }
         inst(x, y, z, b.R, bq, q, 1, b.def.model || 0, lightAt(pos[p], pos[p + 1], pos[p + 2], b.parent), Math.atan2(t3[2], t3[1])); }
       else { qaxis(tq, 0, 0.3, 0.9, 0.3, simT * 0.05); qnorm(tq, 0); inst(x, y, z, b.R, tq, 0, 2, 0.71, lightAt(pos[p], pos[p + 1], pos[p + 2], 0), 0); }
     }
     if (thirdPerson && !bench.on) inst(abs[0] - cam[0], abs[1] - cam[1], abs[2] - cam[2], 22, ship.q, 0, 3, 0.5, lightAt(abs[0], abs[1], abs[2], ship.ref), ship.thrust);
-    for (let k = 0; k < nAst; k++) { // far belt: elements in f64 → camera-relative
+    let dayAir = false; if (prValid && sys.list[prBody].def.atmosphere) { const o = prBody * 3, ux = cam[0] - pos[o], uy = cam[1] - pos[o + 1], uz = cam[2] - pos[o + 2], ul = Math.hypot(ux, uy, uz); dayAir = ul < sys.list[prBody].R * (1 + sys.list[prBody].def.atmosphere.height) && -(ux * cam[0] + uy * cam[1] + uz * cam[2]) / (ul * Math.hypot(cam[0], cam[1], cam[2])) > -0.12; }
+    if (!dayAir) for (let k = 0; k < nAst; k++) { // far belt: elements in f64 → camera-relative
       const o = k * 8, a = astr[o], M = astr[o + 1] + simT * astr[o + 2], x = a * Math.cos(M), z = a * Math.sin(M), y = astr[o + 3] + z * astr[o + 6] * 0.05;
-      const rx = x - cam[0], ry = y - cam[1], rz = z - cam[2];
+      const rx = x - cam[0], ry = y - cam[1], rz = z - cam[2]; if (astr[o + 4] < Math.hypot(rx, ry, rz) * gF[43] * 0.75) continue; // smaller than a pixel: nothing to see
       qaxis(tq, 0, 0.57735, 0.57735, 0.57735, astr[o + 7] + simT * 0.1 * astr[o + 5]); inst(rx, ry, rz, astr[o + 4], tq, 0, 0, astr[o + 5], lightAt(x, y, z, 0), 0);
     }
     if (sys.beltOut > 0) { // local field: deterministic rocks in a cell grid around the camera when inside the belt
@@ -2756,7 +2900,7 @@ async function createEngine(canvas, systemId, opts = {}) {
           }
         }
     }
-    nOpaque = ni; nTail = 0;
+    nOpaque = ni; nTail = 0; const mdlN = mdlQ; mdlQ = [];
     for (let i = 1; i < sys.n; i++) { // comet tails (additive volumes; local +z points away from the star)
       const b = sys.list[i]; if (b.type !== 'comet') continue; const p = i * 3, r = Math.hypot(pos[p], pos[p + 1], pos[p + 2]);
       const len = Math.min(3e8, 4e17 / Math.max(r, 1e8)), act = Math.min(1.5, 0.15 + Math.pow(6e9 / r, 2));
@@ -2764,6 +2908,7 @@ async function createEngine(canvas, systemId, opts = {}) {
       inst(pos[p] + (pos[p] / r) * len - cam[0], pos[p + 1] + (pos[p + 1] / r) * len - cam[1], pos[p + 2] + (pos[p + 2] / r) * len - cam[2], len, dq, 0, 4, 0, act, 0); nTail++;
     }
 
+    for (const e of mdlN) { e.slot = ni; inst(e.x, e.y, e.z, e.R, bq, e.q, 9, 0, e.li, 0); }
     buildHud(dt, spd);
     const Q = device.queue;
     helFrame(); shadowFrame(); hmFrame(); Q.writeBuffer(gBuf, 0, gF); Q.writeBuffer(bBuf, 0, bodyF, 0, sys.nSph * BSTR);
@@ -2797,12 +2942,13 @@ async function createEngine(canvas, systemId, opts = {}) {
     if (gx.a < 1) { if (nOpaque) { p.setPipeline(sdfP); p.draw(36, nOpaque, 0, 0); }
     if (city.n) { let ph = false; p.setPipeline(cityP); for (let k = 0; k < city.n; k++) { const d = city.draws[k]; if (d.ph) { ph = true; continue; } p.setVertexBuffer(0, d.buf); p.draw(d.n, 1, 0, k); }
       if (ph) { p.setPipeline(photoP); for (let k = 0; k < city.n; k++) { const d = city.draws[k]; if (!d.ph) continue; p.setVertexBuffer(0, d.buf); for (const pt of d.parts) { p.setBindGroup(1, pt.bg); p.draw(pt.count, 1, pt.first, k); } } p.setBindGroup(1, bgS); } }
+    if (mdlN.length) { p.setPipeline(mdlP); for (const e of mdlN) { p.setVertexBuffer(0, e.M.buf); for (const pt of e.M.parts) { p.setBindGroup(1, pt.bg); p.draw(pt.count, 1, pt.first, e.slot); } } p.setBindGroup(1, bgS); }
     p.setPipeline(bodyP); for (let k = 0; k < nb; k++) p.draw(36, 1, 0, order[k]); }
     if (nTail) { p.setPipeline(tailP); p.draw(36, nTail, 0, nOpaque); }
     p.end();
     const sc = outT || ctx.getCurrentTexture(); finalAtt.view = sc.createView();
-    p = enc.beginRenderPass(finalDesc);
-    p.setBindGroup(0, bg0); p.setBindGroup(1, bg1); p.setPipeline(postP); p.draw(3);
+    p = enc.beginRenderPass(ldrDesc); p.setBindGroup(0, bg0); p.setBindGroup(1, bg1); p.setPipeline(postP); p.draw(3); p.end();
+    p = enc.beginRenderPass(finalDesc); p.setBindGroup(0, bg0); p.setBindGroup(1, bgA); p.setPipeline(aaP); p.draw(3);
     if (hn && !hctx) { p.setPipeline(hudP); p.draw(6, hn, 0, 0); }
     p.end();
     if (hctx) { hudAtt.view = hctx.getCurrentTexture().createView(); p = enc.beginRenderPass(hudDesc); if (hn) { p.setBindGroup(0, bg0); p.setPipeline(hudP); p.draw(6, hn, 0, 0); } p.end(); } // HUD in NDC from W×H coords: same layout, sharper raster
@@ -2961,7 +3107,7 @@ async function createEngine(canvas, systemId, opts = {}) {
       badges: BADGES.map(([id, name, desc]) => ({ id, name, desc, got: !!pass.badges[id] })), recent: Object.entries(pass.lm).filter(([n]) => pass.kinds[n]).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([n]) => n) }; }
   const api = {
     switchStarSystem, startBenchmark: startBench,
-    get benchmark() { return bench.res; }, get frame() { return frame; }, get stats() { return { benchT: bench.on ? bench.t : -1, instances: nOpaque, tails: nTail, hud: hn, cam: Array.from(cam), att: (() => { const o = ship.ref * 3, d = dist(ship.ref) || 1, nx = (abs[0] - pos[o]) / d, ny = (abs[1] - pos[o + 1]) / d, nz = (abs[2] - pos[o + 2]) / d; qrot(t3, 0, ship.q, 0, 1, 0, 0); const r = Math.asin(Math.max(-1, Math.min(1, t3[0] * nx + t3[1] * ny + t3[2] * nz))) / D2R; qrot(t3, 0, ship.q, 0, 0, 0, -1); const pt = Math.round(Math.asin(Math.max(-1, Math.min(1, t3[0] * nx + t3[1] * ny + t3[2] * nz))) / D2R); qrot(t3, 0, ship.q, 0, 0, 1, 0); return [Math.round(r), pt, +(t3[0] * nx + t3[1] * ny + t3[2] * nz).toFixed(2)]; })(), hdg: (() => { qrot(t3, 0, ship.q, 0, 0, 0, -1); return Math.round(Math.atan2(t3[2], t3[0]) / D2R); })(), ref: sys.list[ship.ref].id, cruiseV, tv: Math.hypot(tv[0], tv[1], tv[2]), al: (fw[0] * (pos[target * 3] - abs[0]) + fw[1] * (pos[target * 3 + 1] - abs[1]) + fw[2] * (pos[target * 3 + 2] - abs[2])) / dist(target), altT, clr, landed, heat, prValid, vel: Array.from(ship.vel) }; },
+    get benchmark() { return bench.res; }, get busy() { return big.busy || big.st.includes(1); }, get frame() { return frame; }, get stats() { return { benchT: bench.on ? bench.t : -1, instances: nOpaque, tails: nTail, hud: hn, cam: Array.from(cam), att: (() => { const o = ship.ref * 3, d = dist(ship.ref) || 1, nx = (abs[0] - pos[o]) / d, ny = (abs[1] - pos[o + 1]) / d, nz = (abs[2] - pos[o + 2]) / d; qrot(t3, 0, ship.q, 0, 1, 0, 0); const r = Math.asin(Math.max(-1, Math.min(1, t3[0] * nx + t3[1] * ny + t3[2] * nz))) / D2R; qrot(t3, 0, ship.q, 0, 0, 0, -1); const pt = Math.round(Math.asin(Math.max(-1, Math.min(1, t3[0] * nx + t3[1] * ny + t3[2] * nz))) / D2R); qrot(t3, 0, ship.q, 0, 0, 1, 0); return [Math.round(r), pt, +(t3[0] * nx + t3[1] * ny + t3[2] * nz).toFixed(2)]; })(), hdg: (() => { qrot(t3, 0, ship.q, 0, 0, 0, -1); return Math.round(Math.atan2(t3[2], t3[0]) / D2R); })(), ref: sys.list[ship.ref].id, cruiseV, tv: Math.hypot(tv[0], tv[1], tv[2]), al: (fw[0] * (pos[target * 3] - abs[0]) + fw[1] * (pos[target * 3 + 1] - abs[1]) + fw[2] * (pos[target * 3 + 2] - abs[2])) / dist(target), altT, clr, landed, heat, prValid, vel: Array.from(ship.vel) }; },
     capture: () => new Promise((res) => { capReq = { res }; }),
     get shadow() { return { on: shadowsOn, p: Array.from(shF.slice(16)) }; }, timeNow: () => { const eb = sys.idx.earth; let lat = null, lon = null; if (eb !== undefined) { const o = eb * 3, q = eb * 4, dc = dist(eb); tq[0] = -bq[q]; tq[1] = -bq[q + 1]; tq[2] = -bq[q + 2]; tq[3] = bq[q + 3];
       qrot(t3, 0, tq, 0, (cam[0] - pos[o]) / dc, (cam[1] - pos[o + 1]) / dc, (cam[2] - pos[o + 2]) / dc); lat = Math.asin(Math.max(-1, Math.min(1, t3[1]))) / D2R; lon = Math.atan2(-t3[2], t3[0]) / D2R; }
@@ -3450,7 +3596,7 @@ const DATA = [ // shown under Menu > Data & credits
   ['Earth imagery', 'Sentinel-2 cloudless by EOX (Copernicus Sentinel data 2023)', 'CC BY-NC-SA 4.0'], ['Earth terrain', 'AWS Terrain Tiles (Mapzen Terrarium)', 'open data'],
   ['Night lights', 'NASA Black Marble (GIBS)', 'public'], ['Moon, Mars, Mercury', 'NASA Moon / Mars / Mercury Trek (LRO, Viking, MOLA, MESSENGER)', 'public'],
   ['Buildings worldwide', 'Cesium OSM Buildings via Cesium ion, © OpenStreetMap contributors', 'ODbL'], ['Photorealistic 3D cities', 'Google Photorealistic 3D Tiles via Cesium ion, © Google and data providers', 'Google terms'],
-  ['Helsinki 3D model and aerial photo', 'City of Helsinki', 'CC BY 4.0'], ['Clouds and storms (live)', '© EUMETSAT, geostationary-ring IR 10.8 µm image', 'EUMETSAT data policy'], ['Tropical storm names and tracks', 'GDACS (European Commission JRC and UN OCHA), tracks from JTWC and NOAA NHC', 'GDACS terms of use'],
+  ['Helsinki 3D model and aerial photo', 'City of Helsinki', 'CC BY 4.0'], ['Clouds and storms (live)', '© EUMETSAT, geostationary-ring IR 10.8 µm image', 'EUMETSAT data policy'], ['Clouds (daily photo)', 'NASA GIBS / Worldview, VIIRS on NOAA-20 and NOAA-21', 'public'], ['Milky Way', 'NASA/Goddard Space Flight Center Scientific Visualization Studio, Deep Star Maps 2020; Gaia DR2: ESA/Gaia/DPAC', 'public'], ['Jupiter', 'NASA/JPL/Space Science Institute, Cassini map PIA07782', 'public'], ['Io, Europa, Ganymede', 'NASA Trek (Galileo, Voyager; USGS)', 'public'], ['Moon and Mars close up', 'JAXA/SELENE Kaguya; NASA/JPL/MSSS/Murray Lab CTX mosaic', 'public, credit asked'], ['Space station 3D model', 'NASA 3D Resources', 'public'], ['Tropical storm names and tracks', 'GDACS (European Commission JRC and UN OCHA), tracks from JTWC and NOAA NHC', 'GDACS terms of use'],
   ['Weather on the ground (live)', 'Open-Meteo', 'CC BY 4.0'], ['Aurora (live)', 'NOAA SWPC OVATION', 'public'], ['ISS, Tiangong, Hubble (live)', 'CelesTrak', 'free to use'],
   ['Planets, moons, axis tilts', 'NASA/JPL (Standish; satellite mean elements), IAU WGCCRE', 'public'], ['Stars', 'HYG database v4.1', 'CC BY-SA'], ['Constellation lines', 'd3-celestial', 'BSD-3-Clause'],
 ];
