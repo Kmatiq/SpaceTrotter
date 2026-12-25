@@ -39,7 +39,15 @@ Judge like a stranger would: what looks fake first? Write down what you see, not
 node .claude/skills/visual-check/scripts/cost.cjs .claude/skills/visual-check/scenes/quick.json <address of the old build> <address of the new build>
 ```
 
-It draws the same scenes in both and prints the time per frame and the ratio. Only the ratio means something here. Space scenes are cheap and low flight over mountains is the worst case, so always include one of those. Above about x1.3, look for savings before showing it to players with phones.
+It draws the same scenes in both and prints the time per frame and the ratio. Only the ratio means something here. Space scenes are cheap and low flight over mountains is the worst case, so always include one of those. Add `--phone 1` to measure what a touch screen draws, which is less. Above about x1.3, look for savings before showing it to players with phones.
+
+## Would Firefox take it?
+
+```bash
+node .claude/skills/visual-check/scripts/firefox-check.cjs <address of the build>
+```
+
+Firefox reads shaders with its own program, which refuses some things that Chrome allows. This runs the game's shader text through that program and prints `fine` or the mistake with its place. Do it after every change to WGSL. It says nothing about speed or about Safari.
 
 ## Make a scene
 
