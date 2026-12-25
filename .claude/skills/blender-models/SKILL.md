@@ -10,12 +10,12 @@ Planets come from photos and need no models. **Things that people built** do: th
 ## Shrink a model
 
 ```bash
-blender -b --factory-startup -P .claude/skills/blender-models/scripts/shrink_glb.py -- in.glb out.glb --tris 34000 --tex 512 --quality 70 --png preview.png
+blender -b --factory-startup -P .claude/skills/blender-models/scripts/shrink_glb.py -- in.glb out.glb --tris 36000 --tex 512 --quality 70 --png preview.png
 ```
 
-It joins everything, makes one part per material, removes triangles, shrinks the pictures and saves one `.glb`. It prints the triangle count, size and measurements, and `--png` renders a preview. **Look at the preview**: too few triangles first shows as torn solar panels and railings. `--turn 180` turns the model so that its front points the right way.
+It joins everything, merges faces that lie in one plane, throws away loose bits too small to see (bolts, handles), removes triangles from the rest, makes one part per material, shrinks the pictures and saves one `.glb`. Thin flat parts such as solar panels are kept as they are, because "fewer triangles" would make them vanish. It prints the triangle count, the measurements and how much of the surface is left, with a line that starts with `LOOK` when a material lost a lot. `--png` renders a preview: **look at it**, and then look at the model in the game too. `--turn 180` turns the model so that its front points the right way.
 
-Tested with Blender 5.3 on NASA's space station: 247,529 triangles and 44.5 MB became 34,208 triangles and 3.4 MB in 17 seconds.
+Tested with Blender 5.3 on NASA's space station: 247,525 triangles and 44.5 MB became 35,932 triangles and 3.3 MB in 8 seconds, with all solar panels in place.
 
 No Blender? On Linux it needs no installation: unpack `blender-…-linux-x64.tar.xz` from `https://download.blender.org/release/` and run it from there. On Windows the program is `"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe"`.
 

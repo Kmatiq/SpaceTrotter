@@ -29,6 +29,7 @@ Good: "You are looking at a volcano as wide as Poland. Its slope is so gentle th
 - Some numbers change: how many moons, how many exoplanets, which missions are active. Look these up again each time and write them so that they age well ("more than 270 moons").
 - Landing sites and craters: check the position on the map picture, not only in a table, because the game puts the player exactly there (`visual-check` can take the picture).
 - Say in the commit message where each new fact comes from.
+- **Never copy a number from the height meter.** Height, speed and target distance on screen are in game metres: beside the space station the meter says 80 km, in reality it is about 420. Near any world the real value is 5.31 times larger. The info cards are right.
 
 ## Formats (all in `src/SpaceTrotter.jsx`)
 
