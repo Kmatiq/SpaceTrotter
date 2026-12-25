@@ -3614,7 +3614,7 @@ function Tutorial({ ui, st, eng, onClose, setTours, setMenu }) {
       <div style={{ display: 'flex', alignItems: 'baseline', marginBottom: 6 }}><span style={{ fontSize: 17, color: C.acc, flex: 1 }}>{s.t}</span><span style={{ fontSize: 11, color: C.dim }}>{i} / {S.length - 2}</span></div>
       <div>{s.b}</div>
       <div style={{ display: 'flex', alignItems: 'center', marginTop: 12, gap: 10 }}>{skip}<span style={{ flex: 1 }} />
-        {s.ok ? <div onClick={next} style={btnS(true)}>{s.ok.toUpperCase()}</div> : stuck ? <div onClick={next} style={btnS(true)}>CONTINUE</div> : <span style={{ fontSize: 11, color: C.warn, letterSpacing: 1 }}>{hole ? 'TAP THE HIGHLIGHTED BUTTON' : 'DO IT TO CONTINUE'}</span>}</div>
+        {s.ok ? <div onClick={next} style={btnS(true)}>{s.ok.toUpperCase()}</div> : stuck ? <div onClick={next} style={btnS(true)}>CONTINUE</div> : <span style={{ fontSize: 11, color: C.warn, letterSpacing: 1 }}>{hole && s.sel !== 'find-panel' ? 'TAP THE HIGHLIGHTED BUTTON' : 'DO IT TO CONTINUE'}</span>}</div>
     </div>
     <style>{'@keyframes tutpulse{0%,100%{opacity:1}50%{opacity:.45}}'}</style>
   </>);
