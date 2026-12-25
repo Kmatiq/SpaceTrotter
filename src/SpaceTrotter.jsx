@@ -3545,7 +3545,7 @@ function Tutorial({ ui, st, eng, onClose, setTours, setMenu }) {
     { t: 'Look around', b: T ? 'Drag in the marked area to turn the ship.' : 'Click the screen to capture the mouse, then move it to turn. (Esc releases the mouse.)', area: T ? 'right' : null, done: () => ui.tut.look - base.current.look > 1.2 },
     { t: 'Fly forward', b: T ? 'Put your left thumb anywhere in the marked area and push up.' : 'Hold W to thrust forward. S brakes, A / D strafe, Space / X go up and down.', area: T ? 'left' : null, done: () => ui.tut.move - base.current.move > 1.2 },
     { t: 'Choose a target', b: 'This shows where you are heading. Tap it to see every planet and moon.', sel: 'target', done: () => st.list },
-    { t: 'Pick Mars', b: 'Tap Mars in the list. You can also tap any planet directly on screen.', sel: 'body-mars', done: () => ui.target === 'mars' },
+    { t: 'Pick Mars', b: T ? 'Tap Mars in the list. You can also tap any planet directly on screen.' : 'Click Mars in the list. While you fly you can also aim at a planet and click.', sel: 'body-mars', done: () => ui.target === 'mars' },
     { t: 'Cruise there', b: T ? 'Tap CRUISE. The ship turns, charges and jumps toward Mars at incredible speed.' : 'Press F to cruise. The ship turns, charges and jumps toward Mars at incredible speed.', sel: T ? 'cruise' : null, done: () => { if (ui.cruise || ui.charging) was.current = true; return was.current; } },
     { t: 'Arriving', b: 'Cruise slows down by itself and drops you out near the target. Tap CRUISE again (or press F) to stop early.', sel: T ? 'cruise' : null, done: () => !ui.cruise && !ui.charging },
     { t: 'Find any place', b: 'FIND searches cities, mountains, seas, craters, planets and stars. GO flies you there by autopilot.', sel: 'find', done: () => st.find },
@@ -3560,7 +3560,7 @@ function Tutorial({ ui, st, eng, onClose, setTours, setMenu }) {
     { t: 'The clock', b: 'Everything runs on the real clock: LIVE means you see the Earth, Moon, planets and the ISS as they are right now. Tap the clock to speed time up, pause it, or jump to any date, sunrise or sunset.', sel: 'clock', ok: 'Got it' },
     { t: 'The menu', b: 'Share this view, photo mode, sound, 3D settings and this tutorial live here.', sel: 'menu', done: () => st.menu },
     { t: 'Photo mode', b: 'Photo mode hides everything so you can take clean pictures. Replay tutorial is under Help.', ok: 'Got it', pos: 'left', low: true, after: () => setMenu(false) },
-    { t: 'Real cities in 3D', b: 'Welcome to Helsinki on a sunny day. By day more than 2,500 cities appear in photorealistic 3D, everywhere else real buildings from OpenStreetMap (they take a few seconds to load). You can fly right down to street level. ' + (T ? 'Fly over the rooftops with the left stick' : 'Fly over the rooftops with W and the mouse') + ', then tap NEXT.', ok: 'Next', pos: 'left', enter: () => eng.tutHelsinki('day') },
+    { t: 'Real cities in 3D', b: 'Welcome to Helsinki on a sunny day. By day more than 2,500 cities appear in photorealistic 3D, everywhere else real buildings from OpenStreetMap (they take a few seconds to load). You can fly right down to street level. ' + (T ? 'Fly over the rooftops with the left stick' : 'Fly over the rooftops with W and the mouse (Esc frees the mouse)') + ', then tap NEXT.', ok: 'Next', pos: 'left', enter: () => eng.tutHelsinki('day') },
     { t: 'When the sun goes down', b: 'Time speeds up to the evening. The city switches to its night look with lit windows, the ship looks up to the sky and the constellations appear: real star patterns with their names. Aim at one to read about it. ' + (T ? 'The menu shows them always or turns them off.' : 'Press C (or use the menu) to show them always or turn them off.'), ok: 'Got it', pos: 'left', enter: () => eng.tutHelsinki('dusk') },
     { end: true },
   ];
@@ -3568,7 +3568,7 @@ function Tutorial({ ui, st, eng, onClose, setTours, setMenu }) {
   const stuck = !s.ok && !s.welcome && !s.end && performance.now() - t0.current > 20000; // safety net: never leave the player stuck on a step
   if (!base.current) base.current = { ...ui.tut };
   useEffect(() => { if (s.done && s.done()) next(); }); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (s.enter) s.enter(); }, [i]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (s.enter) s.enter(); if (s.sel || s.ok || s.end) eng.unlockMouse(); }, [i]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const id = setInterval(() => force((x) => x + 1), 250); return () => clearInterval(id); }, []);
   const finish = () => { try { localStorage.setItem(TUT_KEY, '1'); } catch (e) { /* storage unavailable */ } eng.tutHelsinki('end'); onClose(); }; // back to today's date and the player's settings
   const el = s.sel ? document.querySelector('[data-tut="' + s.sel + '"]') : null;
@@ -3603,18 +3603,18 @@ function Tutorial({ ui, st, eng, onClose, setTours, setMenu }) {
   const dim = { position: 'absolute', background: 'rgba(2,6,14,.62)', pointerEvents: 'auto', zIndex: 20 };
   const VW = window.innerWidth, VH = window.innerHeight, BW = Math.min(420, VW - 32), side = hole && VH < 620 && VW > 700 && hole.t + hole.h > 150; // short landscape screens: bubble beside the control
   const left = s.pos === 'left', bubbleTop = left ? (s.low && VW < 700 ? { bottom: 12 } : { top: VH < 420 ? 12 : 84 }) : !hole ? { top: 84 } : side ? { top: Math.max(12, Math.min(VH - 220, hole.t + hole.h / 2 - 90)) } : hole.t + hole.h / 2 > VH / 2 ? { bottom: VH - hole.t + 12 } : { top: hole.t + hole.h + 12 };
-  const bubbleLeft = left ? 16 : !hole ? null : side ? (hole.l + hole.w / 2 > VW / 2 ? Math.max(16, hole.l - BW - 16) : Math.min(VW - BW - 16, hole.l + hole.w + 16)) : Math.max(16, Math.min(VW - BW - 16, hole.l + hole.w / 2 - BW / 2));
+  const beside = !hole && s.area && VW > 700, bubbleLeft = left ? 16 : beside ? (s.area === 'left' ? Math.round(VW * 0.4) + 6 : 14) : !hole ? null : side ? (hole.l + hole.w / 2 > VW / 2 ? Math.max(16, hole.l - BW - 16) : Math.min(VW - BW - 16, hole.l + hole.w + 16)) : Math.max(16, Math.min(VW - BW - 16, hole.l + hole.w / 2 - BW / 2));
   return (<>
     {hole && <> {/* four panels around the spotlight: only the highlighted control can be pressed */}
       <div style={{ ...dim, left: 0, top: 0, right: 0, height: Math.max(0, hole.t) }} /><div style={{ ...dim, left: 0, top: hole.t + hole.h, right: 0, bottom: 0 }} />
       <div style={{ ...dim, left: 0, top: hole.t, width: Math.max(0, hole.l), height: hole.h }} /><div style={{ ...dim, left: hole.l + hole.w, top: hole.t, right: 0, height: hole.h }} />
       <div style={{ position: 'absolute', zIndex: 20, left: hole.l, top: hole.t, width: hole.w, height: hole.h, borderRadius: 14, border: '2px solid ' + C.warn, boxShadow: '0 0 18px rgba(255,195,90,.7)', pointerEvents: 'none', animation: 'tutpulse 1.2s ease-in-out infinite' }} /></>}
     {!hole && s.area && <div style={{ position: 'absolute', zIndex: 19, top: 0, bottom: 0, width: s.area === 'left' ? '40%' : '60%', [s.area === 'left' ? 'left' : 'right']: 0, border: '2px dashed rgba(255,195,90,.55)', background: 'rgba(255,195,90,.05)', pointerEvents: 'none' }} />}
-    <div style={{ ...box, ...bubbleTop, ...(bubbleLeft !== null ? { left: bubbleLeft } : { left: '50%', transform: 'translateX(-50%)' }) }}>
+    <div style={{ ...box, ...bubbleTop, ...(beside && s.area !== 'left' ? { width: Math.min(420, Math.round(VW * 0.4) - 28) } : {}), ...(bubbleLeft !== null ? { left: bubbleLeft } : { left: '50%', transform: 'translateX(-50%)' }) }}>
       <div style={{ display: 'flex', alignItems: 'baseline', marginBottom: 6 }}><span style={{ fontSize: 17, color: C.acc, flex: 1 }}>{s.t}</span><span style={{ fontSize: 11, color: C.dim }}>{i} / {S.length - 2}</span></div>
-      <div>{s.b}</div>
+      <div>{T ? s.b : s.b.replace(/\bTap\b/g, 'Click').replace(/\btap\b/g, 'click')}</div>
       <div style={{ display: 'flex', alignItems: 'center', marginTop: 12, gap: 10 }}>{skip}<span style={{ flex: 1 }} />
-        {s.ok ? <div onClick={next} style={btnS(true)}>{s.ok.toUpperCase()}</div> : stuck ? <div onClick={next} style={btnS(true)}>CONTINUE</div> : <span style={{ fontSize: 11, color: C.warn, letterSpacing: 1 }}>{hole && s.sel !== 'find-panel' ? 'TAP THE HIGHLIGHTED BUTTON' : 'DO IT TO CONTINUE'}</span>}</div>
+        {s.ok ? <div onClick={next} style={btnS(true)}>{s.ok.toUpperCase()}</div> : stuck ? <div onClick={next} style={btnS(true)}>CONTINUE</div> : <span style={{ fontSize: 11, color: C.warn, letterSpacing: 1 }}>{hole && s.sel !== 'find-panel' ? (T ? 'TAP' : 'CLICK') + ' THE HIGHLIGHTED BUTTON' : 'DO IT TO CONTINUE'}</span>}</div>
     </div>
     <style>{'@keyframes tutpulse{0%,100%{opacity:1}50%{opacity:.45}}'}</style>
   </>);
