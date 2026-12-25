@@ -8,7 +8,7 @@ if (pos.length < 2) { console.log('usage: shoot.cjs <scenes.json> <outdir> [--si
 const [W, H] = opt.size.split('x').map(Number), out = path.resolve(pos[1]), only = opt.only ? opt.only.split(',') : null;
 const queue = JSON.parse(fs.readFileSync(pos[0], 'utf8')).filter((s) => !only || only.some((o) => s.name.includes(o))); fs.mkdirSync(out, { recursive: true });
 const DEG_PER_H = { earth: 15, mars: 14.598, luna: 0.50795 }; // how fast the ground turns under the Sun
-const SCREENS = { phone: { viewport: { width: 393, height: 851 }, isMobile: true, hasTouch: true }, fold: { viewport: { width: 768, height: 884 }, isMobile: true, hasTouch: true } };
+const SCREENS = { phone: { viewport: { width: 393, height: 851 }, isMobile: true, hasTouch: true }, fold: { viewport: { width: 768, height: 884 }, isMobile: true, hasTouch: true }, cover: { viewport: { width: 344, height: 882 }, isMobile: true, hasTouch: true } }; // fold = inner screen of a folding phone, cover = its narrow front screen
 const HARMLESS = /tle\.json|celestrak|cesium|favicon/i; // expected on a test server: no saved satellite file, and Cesium only answers on the live site and port 5173
 function satellites() { // where the space stations are: CelesTrak does not answer browsers on test servers, so ask it from here (kept for 12 hours, as they wish)
   const f = path.join(os.tmpdir(), 'spacetrotter-tle.json'); try { if (Date.now() - fs.statSync(f).mtimeMs < 432e5) return fs.readFileSync(f, 'utf8'); } catch (e) { /* not saved yet */ }
@@ -40,7 +40,7 @@ async function worker(id, browser) {
     try {
       if (page) await blind(true); const want = s.ui && s.ui !== true ? s.ui : s.ui ? 'desktop-ui' : 'clean';
       if (!page || screen !== want) { await start(want); if (!s.ui) { await page.keyboard.press('KeyH'); await page.keyboard.press('KeyP'); } } // clean = no help, no HUD (photo mode)
-      if (s.date && s.date !== last) { await page.evaluate((d) => spaceroam.setDate(d), s.date); last = s.date; await frames(3); }
+      const date = s.date || '2026-06-20T12:00:00Z'; if (date !== last) { await page.evaluate((d) => spaceroam.setDate(d), date); last = date; await frames(3); } // never the date of the scene before: two lists would show two different moments
       if (s.sun) { // turn the clock until the Sun stands sun.elev degrees above the horizon at lat/lon, in the morning (am) or evening (pm)
         await page.evaluate((b) => spaceroam.teleport(b, 3, 0, 0), s.body); await frames(2); const v = await page.evaluate(() => spaceroam.view()), D = Math.PI / 180; // az 0 = straight above the sub-solar point
         const c = (Math.sin(s.sun.elev * D) - Math.sin(s.lat * D) * Math.sin(v.lat * D)) / (Math.cos(s.lat * D) * Math.cos(v.lat * D)), hour = Math.acos(Math.max(-1, Math.min(1, c))) / D;
@@ -51,7 +51,7 @@ async function worker(id, browser) {
       if (s.weather) { await frames(3); await page.evaluate((w) => spaceroam.setWeather(w, true), s.weather); } // the chosen weather applies to where the ship is now
       if (s.js) await page.evaluate(s.js);
       await settle(s);
-      const png = await page.evaluate(() => spaceroam.capture()), file = path.join(out, s.name + '.png');
+      const png = await page.evaluate(() => spaceroam.capture()), file = path.join(out, s.name + '.png'); await blind(true); // the picture is taken: stop drawing, or the browser is too busy to photograph the menus
       if (s.ui) { // the browser cannot photograph a WebGPU canvas: lay the captured picture over it, under the buttons, then take the page
         await page.evaluate(async (u) => { const c = document.querySelector('canvas'), i = new Image(); i.src = u; i.id = 'shot'; i.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none'; await i.decode(); c.after(i); }, png);
         await page.screenshot({ path: file }); await page.evaluate(() => document.getElementById('shot').remove());

@@ -21,7 +21,7 @@ Allow about 45 seconds per scene, so run it in the background and keep working. 
 | `quick.json` | 3 scenes: does it start, do Earth, the Moon and Jupiter look right |
 | `space.json` | planets, moons and the Milky Way from space |
 | `ground.json` | low flight and ground on Earth, the Moon and Mars |
-| `ui.json` | the menus on desktop, phone and Fold |
+| `ui.json` | the menus on desktop, phone and Fold (inner and narrow front screen) |
 
 Options: `--only alps,io` picks scenes by name, `--size 640x360` is faster, `--query "&nog3d"` adds switches to the address, `--url` points to another server. Leave `--jobs` at 1 on a cloud machine: drawing without a graphics card already uses every processor core, and two browsers at once got stuck in tests.
 
@@ -61,9 +61,9 @@ Firefox reads shaders with its own program, which refuses some things that Chrom
 - `sun: {"elev": 10, "side": "am"}` turns the clock until the Sun stands 10 degrees up in the morning (or `pm`). Low Sun shows shapes best on the Moon and Mars.
 - `weather`: `clear`, `cloudy`, `rain`, `snow`, `storm`. `js`: any extra line to run in the page.
 - `day: 1` turns the clock until the space station is over the day side; then `"tele": ["iss", 3.4, 0.7, 0.35]` looks at it.
-- `ui`: `true`, `"phone"` or `"fold"` keeps the menus in the picture.
+- `ui`: `true`, `"phone"`, `"fold"` (inner screen of a folding phone) or `"cover"` (its narrow front screen, 344 wide) keeps the menus in the picture. After any change to buttons or on-screen text, look at all of them: the front screen breaks first.
 - The script loads all maps with drawing switched off, which is fast, and then draws only the last `minF` frames (3). `quiet` (seconds without downloads) and `max` (longest wait in seconds, 60) decide when loading is over. If ground looks blurry, raise `max` first.
-- Keep dates in the list explicit. A scene without a date keeps the date of the scene before it, which once gave a picture of the Moon at midnight.
+- Give each scene its own date when light, clouds or the turn of a planet matter. Without one it uses 20 June 2026, 12:00 UTC. For before and after pictures use the same list for both versions: Saturn from two lists once showed two different seasons.
 
 ## Things that will fool you
 

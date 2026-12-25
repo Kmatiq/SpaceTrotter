@@ -30,6 +30,7 @@ The Sun is at the origin of the maths, but all positions sent to the graphics ca
 - **Sharp near, simple far.** Pass the size of one pixel on the ground (`fp`) to every pattern and stop adding detail finer than that. Otherwise the picture crawls and flickers when you fly.
 - **Repeating grain** (a crosshatch on the sea or on Venus) comes from starting every ray at a jittered place with too few steps. Use less jitter from far away or more steps, not blur.
 - **Dirty ridges.** Dashes in the sky above far mountains are rays that skimmed along a ridge until their steps ran out: let the last steps grow. A thin dark line along a ridge is the slope just behind it, which faces away from the eye: bend that normal back towards the viewer.
+- **A thin straight line across the ground that never moves** is the edge between two height tiles. Every tile is read and smoothed on its own, and a filter that repeats the edge pixel ends too high or too low on a slope: on Mars that made false cliffs of up to 2.9 km. Let the slope go on past the edge instead (mirror through the edge pixel), when you smooth and when you read the outer half pixel.
 
 ## Numbers from nature
 
