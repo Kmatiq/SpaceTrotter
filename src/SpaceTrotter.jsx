@@ -2106,7 +2106,7 @@ async function createEngine(canvas, systemId, opts = {}) {
         qaxis(tq, 0, 0, 0, 1, b.tilt); qaxis(sq, 0, 0, 1, 0, lon + Math.PI); qmul(bq, i * 4, tq, 0, sq, 0); continue; } // tidally locked: same face to Earth
       if (b.norad) { const se = SATS[b.norad]; if (!se) continue; // real satellite: Earth-fixed position on the scaled Earth; in fast mode, satellite time follows the fast Earth spin so the ground track stays right
         const pe = b.parent, pb = sys.list[pe], js = jd, ks = pb.R / 6371.0088;
-        b.off = Math.abs(js - se.jd) > 10; if (b.off) continue; // only near the elements' epoch (it's a real position, not a guess)
+        b.off = Math.abs(js - se.jd) > 10; if (b.off) { if (i === target) target = b.parent; continue; } // only near the elements' epoch (it's a real position, not a guess)
         for (let h = 0; h < 2; h++) { satECEF(se, js + h * 2 / 86400, kp); qrot(h ? t3 : sq, 0, bq, pe * 4, kp[0] * ks, kp[2] * ks, -kp[1] * ks); }
         pos[o] = pos[pe * 3] + sq[0]; pos[o + 1] = pos[pe * 3 + 1] + sq[1]; pos[o + 2] = pos[pe * 3 + 2] + sq[2];
         const ul = Math.hypot(sq[0], sq[1], sq[2]); qlook(bq, i * 4, t3[0] - sq[0], t3[1] - sq[1], t3[2] - sq[2], sq[0] / ul, sq[1] / ul, sq[2] / ul); continue; } // flies modules-first, belly to Earth
@@ -2124,7 +2124,7 @@ async function createEngine(canvas, systemId, opts = {}) {
   }
 
   // ---- input ----
-  function setTgt(i) { if (i === target || i < 0) return; target = i; tgtT = 0; blip(880, 1320, 0.12, 'sine', 0.06); blip(1320, 1320, 0.15, 'sine', 0.05, 0.09); }
+  function setTgt(i) { if (i === target || i < 0 || sys.list[i].off) return; target = i; tgtT = 0; blip(880, 1320, 0.12, 'sine', 0.06); blip(1320, 1320, 0.15, 'sine', 0.05, 0.09); }
   function pick(x, y, rad) { // select a body: a tap on a visible disc picks that body (nearest one in front); else the closest marker; stars only when really visible
     let bi = -1, bd = rad * rad, di = -1, dd = Infinity;
     for (let i = 0; i < sys.n; i++) {
@@ -2152,8 +2152,7 @@ async function createEngine(canvas, systemId, opts = {}) {
   }
   const act = (code, back) => { // discrete actions shared by keyboard and touch buttons
     switch (code) {
-      case 'Tab': setTgt((target + (back ? sys.n - 1 : 1)) % sys.n); break;
-      case 'TabBack': setTgt((target + sys.n - 1) % sys.n); break;
+      case 'Tab': case 'TabBack': { const step = back || code === 'TabBack' ? sys.n - 1 : 1; let i = target; do i = (i + step) % sys.n; while (sys.list[i].off && i !== target); setTgt(i); break; } // skips satellites without data
       case 'Full': if (document.fullscreenElement) document.exitFullscreen(); else { const el = canvas.parentElement || canvas; if (el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); } break; // wrapper, so the UI overlay stays visible
       case 'KeyF':
         if (cruise) dropCruise(Math.min(cruiseV, 5000)); else if (charge >= 0) { charge = -1; blip(500, 120, 0.3, 'sine', 0.07); }
@@ -3166,7 +3165,7 @@ async function createEngine(canvas, systemId, opts = {}) {
         return { id: b.id, name: b.name, type: b.type, dist: realTo(mp.sel), fact: b.def && b.def.fact, found: !!disc[mp.sel], kids: sys.list.some((x) => x.parent === mp.sel) && mp.sel !== mp.focus }; })() } }; },
     bodyInfo, bodies: () => sys.list.map((b, i) => b.off ? null : ({ id: b.id, name: b.name, type: b.type, parent: b.parent >= 0 ? sys.list[b.parent].id : null, dist: realTo(i), found: !!disc[i], fact: (b.def && b.def.fact) || '',
       color: b.type === 'star' ? b.star.color : (b.def.surface && b.def.surface.c && b.def.surface.c[0]) || null })).filter(Boolean),
-    cruiseTo: (id) => { const i = sys.idx[id]; if (i === undefined || bench.on) return false; audioInit(); setTgt(i); // from the map: lock + charge (or retarget an active cruise)
+    cruiseTo: (id) => { const i = sys.idx[id]; if (i === undefined || bench.on || sys.list[i].off) return false; audioInit(); setTgt(i); // from the map: lock + charge (or retarget an active cruise)
       if (cruise || charge >= 0) return true; if (dist(i) > sys.list[i].arrive * 1.2) { charge = 1.2; cruiseV = 0; return true; } return false; },
     mapOpen: () => { if (mp.on || bench.on) return; mp.on = true; mp.sel = -1; mp.focus = 0; mp.zoom = Math.max(0.6, 0.72 * H / W); mp.b = 1; mp.pitch = 1.05; mp.yaw = Math.atan2(-fw0[0], -fw0[2]); mp.ptrs.clear(); tc.jid = tc.lid = -1; tc.jx = tc.jy = 0; },
     mapClose: () => { mp.on = false; mp.ptrs.clear(); },
