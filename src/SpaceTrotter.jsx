@@ -3542,8 +3542,8 @@ function Tutorial({ ui, st, eng, onClose, setTours, setMenu }) {
   const [i, setI] = useState(() => +(new URLSearchParams(location.search).get('tutstep') || 0)), base = useRef(null), was = useRef(false), [, force] = useState(0);
   const T = ui.touch, S = [
     { welcome: true },
-    { t: 'Look around', b: T ? 'Drag on the right half of the screen to turn the ship.' : 'Click the screen to capture the mouse, then move it to turn. (Esc releases the mouse.)', area: T ? 'right' : null, done: () => ui.tut.look - base.current.look > 1.2 },
-    { t: 'Fly forward', b: T ? 'Put your left thumb anywhere on the left half and push the stick up.' : 'Hold W to thrust forward. S brakes, A / D strafe, Space / X go up and down.', area: T ? 'left' : null, done: () => ui.tut.move - base.current.move > 1.2 },
+    { t: 'Look around', b: T ? 'Drag in the marked area to turn the ship.' : 'Click the screen to capture the mouse, then move it to turn. (Esc releases the mouse.)', area: T ? 'right' : null, done: () => ui.tut.look - base.current.look > 1.2 },
+    { t: 'Fly forward', b: T ? 'Put your left thumb anywhere in the marked area and push up.' : 'Hold W to thrust forward. S brakes, A / D strafe, Space / X go up and down.', area: T ? 'left' : null, done: () => ui.tut.move - base.current.move > 1.2 },
     { t: 'Choose a target', b: 'This shows where you are heading. Tap it to see every planet and moon.', sel: 'target', done: () => st.list },
     { t: 'Pick Mars', b: 'Tap Mars in the list. You can also tap any planet directly on screen.', sel: 'body-mars', done: () => ui.target === 'mars' },
     { t: 'Cruise there', b: T ? 'Tap CRUISE. The ship turns, charges and jumps toward Mars at incredible speed.' : 'Press F to cruise. The ship turns, charges and jumps toward Mars at incredible speed.', sel: T ? 'cruise' : null, done: () => { if (ui.cruise || ui.charging) was.current = true; return was.current; } },
@@ -3587,7 +3587,7 @@ function Tutorial({ ui, st, eng, onClose, setTours, setMenu }) {
             Fly your own ship through space, from orbit down to the ground.<br /><br />
             Everything here is <b style={{ color: C.acc }}>real</b>: the planets are where they are today, Earth, the Moon and Mars use real satellite
             photos and heights, and the stars and galaxies sit at their true positions.<br /><br />
-            Visit cities and mountains, walk the Apollo landing sites, take a guided tour, or warp to another star.
+            Visit cities, mountains and the Apollo landing sites, take a guided tour, or warp to another star.
             Learn as you go, and take beautiful pictures along the way.
           </div>
           <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 'clamp(10px, 3vh, 20px)', flexWrap: 'wrap' }}>
@@ -3609,7 +3609,7 @@ function Tutorial({ ui, st, eng, onClose, setTours, setMenu }) {
       <div style={{ ...dim, left: 0, top: 0, right: 0, height: Math.max(0, hole.t) }} /><div style={{ ...dim, left: 0, top: hole.t + hole.h, right: 0, bottom: 0 }} />
       <div style={{ ...dim, left: 0, top: hole.t, width: Math.max(0, hole.l), height: hole.h }} /><div style={{ ...dim, left: hole.l + hole.w, top: hole.t, right: 0, height: hole.h }} />
       <div style={{ position: 'absolute', zIndex: 20, left: hole.l, top: hole.t, width: hole.w, height: hole.h, borderRadius: 14, border: '2px solid ' + C.warn, boxShadow: '0 0 18px rgba(255,195,90,.7)', pointerEvents: 'none', animation: 'tutpulse 1.2s ease-in-out infinite' }} /></>}
-    {!hole && s.area && <div style={{ position: 'absolute', zIndex: 19, top: 0, bottom: 0, width: '50%', [s.area === 'left' ? 'left' : 'right']: 0, border: '2px dashed rgba(255,195,90,.55)', background: 'rgba(255,195,90,.05)', pointerEvents: 'none' }} />}
+    {!hole && s.area && <div style={{ position: 'absolute', zIndex: 19, top: 0, bottom: 0, width: s.area === 'left' ? '40%' : '60%', [s.area === 'left' ? 'left' : 'right']: 0, border: '2px dashed rgba(255,195,90,.55)', background: 'rgba(255,195,90,.05)', pointerEvents: 'none' }} />}
     <div style={{ ...box, ...bubbleTop, ...(bubbleLeft !== null ? { left: bubbleLeft } : { left: '50%', transform: 'translateX(-50%)' }) }}>
       <div style={{ display: 'flex', alignItems: 'baseline', marginBottom: 6 }}><span style={{ fontSize: 17, color: C.acc, flex: 1 }}>{s.t}</span><span style={{ fontSize: 11, color: C.dim }}>{i} / {S.length - 2}</span></div>
       <div>{s.b}</div>

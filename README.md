@@ -1,6 +1,6 @@
 # SpaceTrotter
 
-**The real Solar System in your browser, in about 200 KB.**
+**The real Solar System in your browser, in about 220 KB.**
 
 Fly your own ship from orbit down to street level: real satellite imagery and terrain, real 3D cities, planets
 where they are today, 900 real stars and other galaxies. No install, no account. It runs on phones too.
