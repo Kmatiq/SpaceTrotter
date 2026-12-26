@@ -63,6 +63,14 @@ node .claude/skills/visual-check/scripts/tutorial.cjs <address> out/tutorial cov
 
 All three draw nothing while they work, that is why they are quick. If you write another test like this, let every frame wait for the one before (`onSubmittedWorkDone`, see the top of `tutorial.cjs`): without a real screen nothing slows the game down, thousands of frames pile up, and one picture takes a minute. They say nothing about real speed or how it feels in the hand: ask the user to try that.
 
+## Do the 3D cities come in fast, and without holes?
+
+```bash
+node .claude/skills/visual-check/scripts/city-load.cjs http://localhost:5173/ --move tour --log 1
+```
+
+Counts seconds: first block on screen, ground covered within 500 m and 3 km, everything loaded, and for how long bare ground was close to you. `--move` can be `still`, `turn` (half a turn), `fly` (250 m/s, low) or `tour` (the autopilot flies from the Eiffel Tower to Big Ben, the hardest one). Run the old and the new build one after the other, never at the same time. The address has to be `localhost:5173` or the real site, because the key for the cities only works there. **Every start uses one of the 1,000 free city loads a month that all players share**, so do not run it in a loop.
+
 ## Would Firefox take it?
 
 ```bash
